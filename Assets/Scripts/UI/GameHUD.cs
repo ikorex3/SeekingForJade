@@ -1,0 +1,798 @@
+using SeekingForJade.Jade;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace SeekingForJade.UI
+{
+    /// <summary>
+    /// Cozy, high-contrast uGUI + TextMeshPro HUD for SeekingForJade.
+    /// Replaces legacy OnGUI overlays with zero per-frame allocations and responsive scaling.
+    /// Anchored to the Master Chen emerald-and-gold bazaar palette.
+    /// </summary>
+    public class GameHUD : MonoBehaviour
+    {
+        public static GameHUD Instance { get; private set; }
+
+        // Cozy Jade Bazaar Color Palette
+        private static readonly Color PanelBgColor = new Color(0.086f, 0.133f, 0.110f, 0.90f);      // #16221C @ 90%
+        private static readonly Color PanelBgDeepColor = new Color(0.063f, 0.098f, 0.082f, 0.94f);  // #101915 @ 94%
+        private static readonly Color GoldBorderColor = new Color(0.820f, 0.675f, 0.275f, 0.95f);   // #D1AC46
+        private static readonly Color JadeAccentColor = new Color(0.320f, 0.850f, 0.560f, 1.00f);   // #52D98F
+        private static readonly Color CreamTextColor = new Color(0.984f, 0.941f, 0.851f, 1.00f);    // #FBF0D9
+        private static readonly Color MutedTextColor = new Color(0.760f, 0.780f, 0.730f, 1.00f);    // #C2C7BA
+        private static readonly Color WarningRedColor = new Color(0.960f, 0.420f, 0.280f, 1.00f);   // #F56B47
+        private static readonly Color PositiveGreenColor = new Color(0.430f, 0.920f, 0.510f, 1.00f);// #6EEB82
+
+        [Header("Optional Pre-Built Assets")]
+        [SerializeField] private Sprite roundedPanelSprite;
+
+        private Canvas hudCanvas;
+
+        // Crosshair
+        private UnityEngine.UI.Image crosshairDot;
+        private UnityEngine.UI.Image crosshairRing;
+
+        // Interaction Prompt
+        private GameObject promptRoot;
+        private CanvasGroup promptGroup;
+        private TextMeshProUGUI promptText;
+        private string lastPromptRaw = "";
+
+        // Master Chen Dialogue Box
+        private GameObject dialogueRoot;
+        private CanvasGroup dialogueGroup;
+        private TextMeshProUGUI dialogueSpeakerText;
+        private TextMeshProUGUI dialogueBodyText;
+        private string dialogueFullText = "";
+        private float dialogueRevealChars = 0f;
+        private float dialogueTimer = 0f;
+        private const float TypewriterCharsPerSecond = 58f;
+
+        // Torch Inspection Card
+        private GameObject torchRoot;
+        private CanvasGroup torchGroup;
+        private UnityEngine.UI.Image torchModeBadgeBg;
+        private TextMeshProUGUI torchModeBadgeText;
+        private TextMeshProUGUI torchTitleText;
+        private GameObject torchTapeWarningRoot;
+        private GameObject torchDataRoot;
+        private UnityEngine.UI.Image torchWaterFill;
+        private TextMeshProUGUI torchWaterText;
+        private UnityEngine.UI.Image torchHueSwatch;
+        private TextMeshProUGUI torchHueText;
+        private TextMeshProUGUI torchDetailLine1;
+        private TextMeshProUGUI torchDetailLine2;
+        private float torchHideTimer = 0f;
+
+        // Wallet & Transaction Toast
+        private TextMeshProUGUI walletAmountText;
+        private GameObject toastRoot;
+        private CanvasGroup toastGroup;
+        private TextMeshProUGUI toastText;
+        private float toastTimer = 0f;
+
+        public bool IsDialogueTyping => dialogueRoot != null && dialogueRoot.activeSelf && dialogueRevealChars < dialogueFullText.Length;
+
+        public static GameHUD EnsureExists()
+        {
+            if (Instance != null) return Instance;
+
+            GameHUD existing = Object.FindAnyObjectByType<GameHUD>();
+            if (existing != null)
+            {
+                Instance = existing;
+                return existing;
+            }
+
+            GameObject go = new GameObject("GameHUD");
+            Instance = go.AddComponent<GameHUD>();
+            return Instance;
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+
+            if (roundedPanelSprite == null)
+            {
+                roundedPanelSprite = CreateRuntimeRoundedSprite();
+            }
+
+            BuildCanvasHierarchy();
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+
+            // Smooth Dialogue Typewriter & Auto-Fade
+            if (dialogueTimer > 0f)
+            {
+                dialogueTimer -= dt;
+                if (dialogueRevealChars < dialogueFullText.Length)
+                {
+                    dialogueRevealChars = Mathf.Min(dialogueFullText.Length, dialogueRevealChars + dt * TypewriterCharsPerSecond);
+                    dialogueBodyText.maxVisibleCharacters = Mathf.FloorToInt(dialogueRevealChars);
+                }
+
+                float targetAlpha = dialogueTimer < 0.6f ? Mathf.Clamp01(dialogueTimer / 0.6f) : 1f;
+                dialogueGroup.alpha = Mathf.MoveTowards(dialogueGroup.alpha, targetAlpha, dt * 6f);
+            }
+            else if (dialogueRoot != null && dialogueRoot.activeSelf)
+            {
+                dialogueGroup.alpha = Mathf.MoveTowards(dialogueGroup.alpha, 0f, dt * 5f);
+                if (dialogueGroup.alpha <= 0.01f)
+                {
+                    dialogueRoot.SetActive(false);
+                }
+            }
+
+            // Smooth Torch Panel Auto-Hide
+            if (torchHideTimer > 0f)
+            {
+                torchHideTimer -= dt;
+                torchGroup.alpha = Mathf.MoveTowards(torchGroup.alpha, 1f, dt * 8f);
+            }
+            else if (torchRoot != null && torchRoot.activeSelf)
+            {
+                torchGroup.alpha = Mathf.MoveTowards(torchGroup.alpha, 0f, dt * 7f);
+                if (torchGroup.alpha <= 0.01f)
+                {
+                    torchRoot.SetActive(false);
+                }
+            }
+
+            // Transaction Toast Fade
+            if (toastTimer > 0f)
+            {
+                toastTimer -= dt;
+                float targetAlpha = toastTimer < 0.5f ? Mathf.Clamp01(toastTimer / 0.5f) : 1f;
+                toastGroup.alpha = Mathf.MoveTowards(toastGroup.alpha, targetAlpha, dt * 8f);
+            }
+            else if (toastRoot != null && toastRoot.activeSelf)
+            {
+                toastGroup.alpha = Mathf.MoveTowards(toastGroup.alpha, 0f, dt * 6f);
+                if (toastGroup.alpha <= 0.01f)
+                {
+                    toastRoot.SetActive(false);
+                }
+            }
+        }
+
+        public void SetPrompt(string rawPrompt)
+        {
+            if (promptRoot == null) return;
+
+            bool hasPrompt = !string.IsNullOrEmpty(rawPrompt);
+            if (crosshairRing != null)
+            {
+                crosshairRing.color = hasPrompt ? GoldBorderColor : new Color(0.08f, 0.12f, 0.10f, 0.75f);
+                crosshairDot.color = hasPrompt ? JadeAccentColor : CreamTextColor;
+            }
+
+            if (!hasPrompt)
+            {
+                if (promptRoot.activeSelf)
+                {
+                    promptRoot.SetActive(false);
+                    lastPromptRaw = "";
+                }
+                return;
+            }
+
+            if (!promptRoot.activeSelf)
+            {
+                promptRoot.SetActive(true);
+                promptGroup.alpha = 1f;
+            }
+
+            if (rawPrompt != lastPromptRaw)
+            {
+                lastPromptRaw = rawPrompt;
+                promptText.text = FormatKeyBadges(rawPrompt);
+            }
+        }
+
+        public void ShowDialogue(string speaker, string message, float duration = 7.5f)
+        {
+            if (dialogueRoot == null) return;
+
+            dialogueSpeakerText.text = speaker;
+            dialogueFullText = message;
+            dialogueBodyText.text = message;
+            dialogueRevealChars = 0f;
+            dialogueBodyText.maxVisibleCharacters = 0;
+            dialogueTimer = duration;
+
+            if (!dialogueRoot.activeSelf)
+            {
+                dialogueRoot.SetActive(true);
+            }
+        }
+
+        public void CompleteDialogueInstant()
+        {
+            if (dialogueBodyText == null) return;
+            dialogueRevealChars = dialogueFullText.Length;
+            dialogueBodyText.maxVisibleCharacters = dialogueFullText.Length;
+        }
+
+        public void SetTorchInspection(ProceduralRock rock, int mode, bool isTapeBlocked)
+        {
+            if (torchRoot == null) return;
+
+            if (rock == null)
+            {
+                torchHideTimer = 0f;
+                return;
+            }
+
+            torchHideTimer = 0.15f;
+            if (!torchRoot.activeSelf)
+            {
+                torchRoot.SetActive(true);
+            }
+
+            // Spectrum Mode Badge
+            switch (mode)
+            {
+                case 0:
+                    torchModeBadgeText.text = "WARM 3000K";
+                    torchModeBadgeBg.color = new Color(0.84f, 0.64f, 0.22f, 1f);
+                    break;
+                case 1:
+                    torchModeBadgeText.text = "COOL 6500K";
+                    torchModeBadgeBg.color = new Color(0.45f, 0.74f, 0.90f, 1f);
+                    break;
+                default:
+                    torchModeBadgeText.text = "UV 365NM";
+                    torchModeBadgeBg.color = new Color(0.60f, 0.34f, 0.92f, 1f);
+                    break;
+            }
+
+            string stoneName = rock.Data != null ? rock.Data.rockName : "Raw Boulder";
+            string priceSuffix = rock.IsMarketDisplay ? $"  <color=#F2CB63>${rock.MarketPrice:N0}</color>" : "";
+            torchTitleText.text = $"{stoneName} <color=#B8C4B8>({rock.WeightKg:F1} kg)</color>{priceSuffix}";
+
+            torchTapeWarningRoot.SetActive(isTapeBlocked);
+            torchDataRoot.SetActive(!isTapeBlocked);
+
+            if (isTapeBlocked) return;
+
+            JadeQuality q = rock.Quality;
+            torchWaterFill.fillAmount = Mathf.Clamp01(q.translucency);
+            torchWaterFill.color = Color.Lerp(new Color(0.55f, 0.58f, 0.54f), JadeAccentColor, q.translucency);
+
+            string waterTier = q.translucency > 0.8f ? "Glass Species (Crystal Clear)" :
+                               q.translucency > 0.45f ? "Ice Species (Bright Glow)" :
+                               q.translucency > 0.2f ? "Fine Sand (Shallow)" : "Dry Stone (Opaque)";
+            torchWaterText.text = $"Water Level: <color=#FBF0D9>{waterTier}</color>";
+
+            Color swatchCol = q.primaryColor;
+            swatchCol.a = 1f;
+            torchHueSwatch.color = swatchCol;
+
+            string hueLabel = q.rarity == JadeRarity.ImperialGlass ? "Imperial Emerald (Legendary!)" :
+                              q.rarity == JadeRarity.AppleGreen ? "Fresh Apple Green" :
+                              q.rarity == JadeRarity.Lavender ? "Soft Violet / Lavender" :
+                              q.rarity == JadeRarity.BeanGreen ? "Muted Bean Green" : "Chalky Grey Stone";
+            torchHueText.text = $"Core Hue: <color=#{ColorUtility.ToHtmlStringRGB(swatchCol)}>{hueLabel}</color>";
+
+            if (mode == 0)
+            {
+                torchDetailLine1.text = $"Depth: ~{Mathf.Lerp(0.2f, 2.8f, q.translucency):F1} cm optical penetration";
+                torchDetailLine2.text = "Tip: Check hue consistency around all faces.";
+                torchDetailLine2.color = MutedTextColor;
+            }
+            else if (mode == 1)
+            {
+                string grain = q.purity > 0.7f ? "Fine Crystalline Sand (Tight Grain)" :
+                               q.purity > 0.4f ? "Medium Grain (Light Cotton Flecks)" : "Coarse Grain (Rough Inclusions)";
+                torchDetailLine1.text = $"Crust Grain: {grain}";
+                bool highCrack = q.crackSeverity > 0.4f;
+                torchDetailLine2.text = highCrack ? "Risk: Noticeable surface fissures detected!" : "Fissures: Clean outer crust (low risk)";
+                torchDetailLine2.color = highCrack ? WarningRedColor : PositiveGreenColor;
+            }
+            else
+            {
+                torchDetailLine1.text = "UV Reaction: Inert / Natural (Type-A Jadeite)";
+                torchDetailLine2.text = "Scan: No polymer resin or dye injection detected.";
+                torchDetailLine2.color = PositiveGreenColor;
+            }
+        }
+
+        public void SetWallet(int cash, string transactionMsg = null)
+        {
+            if (walletAmountText != null)
+            {
+                walletAmountText.text = $"${cash:N0}";
+            }
+
+            if (!string.IsNullOrEmpty(transactionMsg) && toastRoot != null)
+            {
+                toastText.text = transactionMsg;
+                toastText.color = transactionMsg.StartsWith("+") ? PositiveGreenColor : WarningRedColor;
+                toastTimer = 3.2f;
+                if (!toastRoot.activeSelf)
+                {
+                    toastRoot.SetActive(true);
+                }
+            }
+        }
+
+        private static string FormatKeyBadges(string input)
+        {
+            return input
+                .Replace("[E]", "<color=#F2CB63><b>[E]</b></color>")
+                .Replace("[B]", "<color=#F2CB63><b>[B]</b></color>")
+                .Replace("[F]", "<color=#F2CB63><b>[F]</b></color>")
+                .Replace("[T]", "<color=#F2CB63><b>[T]</b></color>")
+                .Replace("[Q]", "<color=#F2CB63><b>[Q]</b></color>")
+                .Replace("[L-Click]", "<color=#F2CB63><b>[L-Click]</b></color>")
+                .Replace("[R-Click]", "<color=#F2CB63><b>[R-Click]</b></color>");
+        }
+
+        private void BuildCanvasHierarchy()
+        {
+            GameObject canvasObj = new GameObject("GameHUDCanvas");
+            canvasObj.transform.SetParent(transform, false);
+
+            hudCanvas = canvasObj.AddComponent<Canvas>();
+            hudCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            hudCanvas.sortingOrder = 50;
+
+            UnityEngine.UI.CanvasScaler scaler = canvasObj.AddComponent<UnityEngine.UI.CanvasScaler>();
+            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = UnityEngine.UI.CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+
+            canvasObj.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+
+            BuildCrosshair(canvasObj.transform);
+            BuildInteractionPrompt(canvasObj.transform);
+            BuildDialoguePanel(canvasObj.transform);
+            BuildTorchInspectionPanel(canvasObj.transform);
+            BuildWalletPanel(canvasObj.transform);
+        }
+
+        private void BuildCrosshair(Transform parent)
+        {
+            GameObject ringObj = new GameObject("CrosshairRing");
+            ringObj.transform.SetParent(parent, false);
+            RectTransform ringRt = ringObj.AddComponent<RectTransform>();
+            ringRt.anchorMin = new Vector2(0.5f, 0.5f);
+            ringRt.anchorMax = new Vector2(0.5f, 0.5f);
+            ringRt.pivot = new Vector2(0.5f, 0.5f);
+            ringRt.sizeDelta = new Vector2(12f, 12f);
+
+            crosshairRing = ringObj.AddComponent<UnityEngine.UI.Image>();
+            crosshairRing.sprite = roundedPanelSprite;
+            crosshairRing.type = UnityEngine.UI.Image.Type.Sliced;
+            crosshairRing.color = new Color(0.08f, 0.12f, 0.10f, 0.75f);
+            crosshairRing.raycastTarget = false;
+
+            GameObject dotObj = new GameObject("CrosshairDot");
+            dotObj.transform.SetParent(ringObj.transform, false);
+            RectTransform dotRt = dotObj.AddComponent<RectTransform>();
+            dotRt.anchorMin = new Vector2(0.5f, 0.5f);
+            dotRt.anchorMax = new Vector2(0.5f, 0.5f);
+            dotRt.pivot = new Vector2(0.5f, 0.5f);
+            dotRt.sizeDelta = new Vector2(6f, 6f);
+
+            crosshairDot = dotObj.AddComponent<UnityEngine.UI.Image>();
+            crosshairDot.sprite = roundedPanelSprite;
+            crosshairDot.type = UnityEngine.UI.Image.Type.Sliced;
+            crosshairDot.color = CreamTextColor;
+            crosshairDot.raycastTarget = false;
+        }
+
+        private void BuildInteractionPrompt(Transform parent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, "InteractionPrompt", out RectTransform borderRt, out RectTransform innerRt, PanelBgColor, GoldBorderColor, 2f);
+            promptRoot = borderObj;
+            promptGroup = borderObj.AddComponent<CanvasGroup>();
+            promptGroup.blocksRaycasts = false;
+            promptGroup.interactable = false;
+
+            borderRt.anchorMin = new Vector2(0.5f, 0.5f);
+            borderRt.anchorMax = new Vector2(0.5f, 0.5f);
+            borderRt.pivot = new Vector2(0.5f, 1f);
+            borderRt.anchoredPosition = new Vector2(0f, -44f);
+            borderRt.sizeDelta = new Vector2(640f, 52f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.ContentSizeFitter borderFitter = borderObj.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            borderFitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.Unconstrained;
+            borderFitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            UnityEngine.UI.VerticalLayoutGroup innerVlg = innerRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            innerVlg.padding = new RectOffset(20, 20, 10, 10);
+            innerVlg.childControlWidth = true;
+            innerVlg.childControlHeight = true;
+            innerVlg.childForceExpandWidth = true;
+            innerVlg.childForceExpandHeight = false;
+
+            promptText = CreateTMPText(innerRt, "PromptText", "", 20f, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Center);
+            promptText.textWrappingMode = TextWrappingModes.Normal;
+            promptText.lineSpacing = 8f;
+
+            promptRoot.SetActive(false);
+        }
+
+        private void BuildDialoguePanel(Transform parent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, "DialoguePanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgDeepColor, GoldBorderColor, 3f);
+            dialogueRoot = borderObj;
+            dialogueGroup = borderObj.AddComponent<CanvasGroup>();
+            dialogueGroup.alpha = 0f;
+            dialogueGroup.blocksRaycasts = false;
+            dialogueGroup.interactable = false;
+
+            borderRt.anchorMin = new Vector2(0.5f, 0f);
+            borderRt.anchorMax = new Vector2(0.5f, 0f);
+            borderRt.pivot = new Vector2(0.5f, 0f);
+            borderRt.anchoredPosition = new Vector2(0f, 36f);
+            borderRt.sizeDelta = new Vector2(860f, 150f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(3, 3, 3, 3);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.ContentSizeFitter borderFitter = borderObj.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            borderFitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.Unconstrained;
+            borderFitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            UnityEngine.UI.VerticalLayoutGroup innerVlg = innerRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            innerVlg.padding = new RectOffset(26, 26, 18, 16);
+            innerVlg.spacing = 10f;
+            innerVlg.childControlWidth = true;
+            innerVlg.childControlHeight = true;
+            innerVlg.childForceExpandWidth = true;
+            innerVlg.childForceExpandHeight = false;
+
+            // Header row: Speaker + hint
+            GameObject headerRow = new GameObject("HeaderRow");
+            headerRow.transform.SetParent(innerRt, false);
+            UnityEngine.UI.HorizontalLayoutGroup hlg = headerRow.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = true;
+            hlg.childForceExpandHeight = false;
+
+            dialogueSpeakerText = CreateTMPText(headerRow.transform, "SpeakerName", "Master Chen · Jade Merchant", 20f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            TextMeshProUGUI nextHint = CreateTMPText(headerRow.transform, "NextHint", "<color=#F2CB63><b>[E]</b></color> Next Tip", 16f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Right);
+            nextHint.richText = true;
+
+            // Thin gold divider line
+            GameObject divider = new GameObject("Divider");
+            divider.transform.SetParent(innerRt, false);
+            UnityEngine.UI.Image divImg = divider.AddComponent<UnityEngine.UI.Image>();
+            divImg.color = new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.35f);
+            divImg.raycastTarget = false;
+            UnityEngine.UI.LayoutElement divLe = divider.AddComponent<UnityEngine.UI.LayoutElement>();
+            divLe.minHeight = 2f;
+            divLe.preferredHeight = 2f;
+
+            dialogueBodyText = CreateTMPText(innerRt, "DialogueBody", "", 23f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            dialogueBodyText.textWrappingMode = TextWrappingModes.Normal;
+            dialogueBodyText.lineSpacing = 12f;
+
+            dialogueRoot.SetActive(false);
+        }
+
+        private void BuildTorchInspectionPanel(Transform parent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, "TorchInspectionPanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgDeepColor, GoldBorderColor, 2f);
+            torchRoot = borderObj;
+            torchGroup = borderObj.AddComponent<CanvasGroup>();
+            torchGroup.alpha = 0f;
+            torchGroup.blocksRaycasts = false;
+            torchGroup.interactable = false;
+
+            borderRt.anchorMin = new Vector2(1f, 0.5f);
+            borderRt.anchorMax = new Vector2(1f, 0.5f);
+            borderRt.pivot = new Vector2(1f, 0.5f);
+            borderRt.anchoredPosition = new Vector2(-32f, -40f);
+            borderRt.sizeDelta = new Vector2(410f, 220f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.ContentSizeFitter borderFitter = borderObj.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            borderFitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.Unconstrained;
+            borderFitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            UnityEngine.UI.VerticalLayoutGroup innerVlg = innerRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            innerVlg.padding = new RectOffset(18, 18, 14, 14);
+            innerVlg.spacing = 8f;
+            innerVlg.childControlWidth = true;
+            innerVlg.childControlHeight = true;
+            innerVlg.childForceExpandWidth = true;
+            innerVlg.childForceExpandHeight = false;
+
+            // Top row: Title label + Mode pill
+            GameObject topRow = new GameObject("TopRow");
+            topRow.transform.SetParent(innerRt, false);
+            UnityEngine.UI.HorizontalLayoutGroup topHlg = topRow.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            topHlg.spacing = 10f;
+            topHlg.childAlignment = TextAnchor.MiddleLeft;
+            topHlg.childControlWidth = true;
+            topHlg.childControlHeight = true;
+            topHlg.childForceExpandWidth = false;
+            topHlg.childForceExpandHeight = false;
+
+            TextMeshProUGUI scanLabel = CreateTMPText(topRow.transform, "ScanHeader", "TORCH INSPECTION", 14f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            UnityEngine.UI.LayoutElement scanLe = scanLabel.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+            scanLe.flexibleWidth = 1f;
+
+            GameObject badgeObj = new GameObject("ModeBadge");
+            badgeObj.transform.SetParent(topRow.transform, false);
+            torchModeBadgeBg = badgeObj.AddComponent<UnityEngine.UI.Image>();
+            torchModeBadgeBg.sprite = roundedPanelSprite;
+            torchModeBadgeBg.type = UnityEngine.UI.Image.Type.Sliced;
+            torchModeBadgeBg.color = GoldBorderColor;
+            torchModeBadgeBg.raycastTarget = false;
+            UnityEngine.UI.LayoutElement badgeLe = badgeObj.AddComponent<UnityEngine.UI.LayoutElement>();
+            badgeLe.minWidth = 112f;
+            badgeLe.preferredHeight = 24f;
+
+            torchModeBadgeText = CreateTMPText(badgeObj.transform, "ModeText", "WARM 3000K", 13f, FontStyles.Bold, new Color(0.08f, 0.08f, 0.08f, 1f), TextAlignmentOptions.Center);
+            RectTransform badgeTextRt = torchModeBadgeText.rectTransform;
+            badgeTextRt.anchorMin = Vector2.zero;
+            badgeTextRt.anchorMax = Vector2.one;
+            badgeTextRt.offsetMin = Vector2.zero;
+            badgeTextRt.offsetMax = Vector2.zero;
+
+            torchTitleText = CreateTMPText(innerRt, "StoneTitle", "Raw Boulder", 19f, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Left);
+            torchTitleText.textWrappingMode = TextWrappingModes.Normal;
+
+            // Tape Warning Block
+            torchTapeWarningRoot = new GameObject("TapeWarning");
+            torchTapeWarningRoot.transform.SetParent(innerRt, false);
+            UnityEngine.UI.Image warnBg = torchTapeWarningRoot.AddComponent<UnityEngine.UI.Image>();
+            warnBg.sprite = roundedPanelSprite;
+            warnBg.type = UnityEngine.UI.Image.Type.Sliced;
+            warnBg.color = new Color(0.32f, 0.11f, 0.08f, 0.92f);
+            warnBg.raycastTarget = false;
+            UnityEngine.UI.VerticalLayoutGroup warnVlg = torchTapeWarningRoot.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            warnVlg.padding = new RectOffset(12, 12, 10, 10);
+            warnVlg.spacing = 4f;
+            warnVlg.childControlWidth = true;
+            warnVlg.childControlHeight = true;
+            warnVlg.childForceExpandWidth = true;
+
+            TextMeshProUGUI warnTitle = CreateTMPText(torchTapeWarningRoot.transform, "WarnTitle", "OPAQUE INDUSTRIAL TAPE", 16f, FontStyles.Bold, WarningRedColor, TextAlignmentOptions.Left);
+            TextMeshProUGUI warnSub = CreateTMPText(torchTapeWarningRoot.transform, "WarnSub", "Light cannot penetrate the wrapped crust — 100% blind gamble!", 15f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            warnSub.textWrappingMode = TextWrappingModes.Normal;
+            torchTapeWarningRoot.SetActive(false);
+
+            // Inspectable Data Block
+            torchDataRoot = new GameObject("InspectableData");
+            torchDataRoot.transform.SetParent(innerRt, false);
+            UnityEngine.UI.VerticalLayoutGroup dataVlg = torchDataRoot.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            dataVlg.spacing = 7f;
+            dataVlg.childControlWidth = true;
+            dataVlg.childControlHeight = true;
+            dataVlg.childForceExpandWidth = true;
+
+            torchWaterText = CreateTMPText(torchDataRoot.transform, "WaterLabel", "Water Level", 16f, FontStyles.Bold, MutedTextColor, TextAlignmentOptions.Left);
+
+            // Water level bar
+            GameObject barBgObj = new GameObject("WaterBarBg");
+            barBgObj.transform.SetParent(torchDataRoot.transform, false);
+            UnityEngine.UI.Image barBg = barBgObj.AddComponent<UnityEngine.UI.Image>();
+            barBg.sprite = roundedPanelSprite;
+            barBg.type = UnityEngine.UI.Image.Type.Sliced;
+            barBg.color = new Color(0.03f, 0.05f, 0.04f, 0.95f);
+            barBg.raycastTarget = false;
+            UnityEngine.UI.LayoutElement barLe = barBgObj.AddComponent<UnityEngine.UI.LayoutElement>();
+            barLe.minHeight = 12f;
+            barLe.preferredHeight = 12f;
+
+            GameObject barFillObj = new GameObject("WaterBarFill");
+            barFillObj.transform.SetParent(barBgObj.transform, false);
+            torchWaterFill = barFillObj.AddComponent<UnityEngine.UI.Image>();
+            torchWaterFill.sprite = roundedPanelSprite;
+            torchWaterFill.type = UnityEngine.UI.Image.Type.Filled;
+            torchWaterFill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+            torchWaterFill.fillOrigin = 0;
+            torchWaterFill.fillAmount = 0.5f;
+            torchWaterFill.color = JadeAccentColor;
+            torchWaterFill.raycastTarget = false;
+            RectTransform fillRt = barFillObj.GetComponent<RectTransform>();
+            fillRt.anchorMin = Vector2.zero;
+            fillRt.anchorMax = Vector2.one;
+            fillRt.offsetMin = new Vector2(2f, 2f);
+            fillRt.offsetMax = new Vector2(-2f, -2f);
+
+            // Core Hue Row with Swatch
+            GameObject hueRow = new GameObject("HueRow");
+            hueRow.transform.SetParent(torchDataRoot.transform, false);
+            UnityEngine.UI.HorizontalLayoutGroup hueHlg = hueRow.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            hueHlg.spacing = 10f;
+            hueHlg.childAlignment = TextAnchor.MiddleLeft;
+            hueHlg.childControlWidth = true;
+            hueHlg.childControlHeight = true;
+            hueHlg.childForceExpandWidth = false;
+
+            GameObject swatchObj = new GameObject("HueSwatch");
+            swatchObj.transform.SetParent(hueRow.transform, false);
+            torchHueSwatch = swatchObj.AddComponent<UnityEngine.UI.Image>();
+            torchHueSwatch.sprite = roundedPanelSprite;
+            torchHueSwatch.type = UnityEngine.UI.Image.Type.Sliced;
+            torchHueSwatch.color = JadeAccentColor;
+            torchHueSwatch.raycastTarget = false;
+            UnityEngine.UI.LayoutElement swLe = swatchObj.AddComponent<UnityEngine.UI.LayoutElement>();
+            swLe.minWidth = 20f;
+            swLe.preferredWidth = 20f;
+            swLe.minHeight = 20f;
+            swLe.preferredHeight = 20f;
+
+            torchHueText = CreateTMPText(hueRow.transform, "HueText", "Core Hue", 16f, FontStyles.Bold, MutedTextColor, TextAlignmentOptions.Left);
+            UnityEngine.UI.LayoutElement hueTextLe = torchHueText.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+            hueTextLe.flexibleWidth = 1f;
+
+            torchDetailLine1 = CreateTMPText(torchDataRoot.transform, "Detail1", "", 15f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            torchDetailLine1.textWrappingMode = TextWrappingModes.Normal;
+            torchDetailLine2 = CreateTMPText(torchDataRoot.transform, "Detail2", "", 15f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Left);
+            torchDetailLine2.textWrappingMode = TextWrappingModes.Normal;
+
+            TextMeshProUGUI footer = CreateTMPText(innerRt, "TorchFooter", "<color=#F2CB63><b>[T]</b></color> Switch Spectrum   ·   <color=#F2CB63><b>[F]</b></color> Toggle Torch", 14f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Left);
+            footer.richText = true;
+
+            torchRoot.SetActive(false);
+        }
+
+        private void BuildWalletPanel(Transform parent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, "WalletPanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgColor, GoldBorderColor, 2f);
+            borderRt.anchorMin = new Vector2(1f, 1f);
+            borderRt.anchorMax = new Vector2(1f, 1f);
+            borderRt.pivot = new Vector2(1f, 1f);
+            borderRt.anchoredPosition = new Vector2(-28f, -24f);
+            borderRt.sizeDelta = new Vector2(230f, 56f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.HorizontalLayoutGroup innerHlg = innerRt.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            innerHlg.padding = new RectOffset(16, 16, 8, 8);
+            innerHlg.spacing = 8f;
+            innerHlg.childAlignment = TextAnchor.MiddleCenter;
+            innerHlg.childControlWidth = true;
+            innerHlg.childControlHeight = true;
+            innerHlg.childForceExpandWidth = false;
+
+            TextMeshProUGUI label = CreateTMPText(innerRt, "WalletLabel", "CASH", 15f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            UnityEngine.UI.LayoutElement lblLe = label.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+            lblLe.preferredWidth = 52f;
+
+            walletAmountText = CreateTMPText(innerRt, "WalletAmount", "$150", 24f, FontStyles.Bold, PositiveGreenColor, TextAlignmentOptions.Right);
+            UnityEngine.UI.LayoutElement amtLe = walletAmountText.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+            amtLe.flexibleWidth = 1f;
+
+            // Floating Transaction Toast below wallet
+            GameObject toastBorder = CreateFramedPanel(parent, "TransactionToast", out RectTransform toastRt, out RectTransform toastInner, PanelBgDeepColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.55f), 1.5f);
+            toastRoot = toastBorder;
+            toastGroup = toastBorder.AddComponent<CanvasGroup>();
+            toastGroup.alpha = 0f;
+            toastGroup.blocksRaycasts = false;
+            toastGroup.interactable = false;
+
+            toastRt.anchorMin = new Vector2(1f, 1f);
+            toastRt.anchorMax = new Vector2(1f, 1f);
+            toastRt.pivot = new Vector2(1f, 1f);
+            toastRt.anchoredPosition = new Vector2(-28f, -88f);
+            toastRt.sizeDelta = new Vector2(360f, 38f);
+
+            UnityEngine.UI.VerticalLayoutGroup tbVlg = toastBorder.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            tbVlg.padding = new RectOffset(2, 2, 2, 2);
+            tbVlg.childControlWidth = true;
+            tbVlg.childControlHeight = true;
+
+            UnityEngine.UI.VerticalLayoutGroup tiVlg = toastInner.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            tiVlg.padding = new RectOffset(14, 14, 6, 6);
+            tiVlg.childControlWidth = true;
+            tiVlg.childControlHeight = true;
+
+            toastText = CreateTMPText(toastInner, "ToastText", "", 17f, FontStyles.Bold, PositiveGreenColor, TextAlignmentOptions.Right);
+            toastRoot.SetActive(false);
+        }
+
+        private GameObject CreateFramedPanel(Transform parent, string name, out RectTransform outerRt, out RectTransform innerRt, Color bgColor, Color borderColor, float borderPx)
+        {
+            GameObject outer = new GameObject(name);
+            outer.transform.SetParent(parent, false);
+            outerRt = outer.AddComponent<RectTransform>();
+
+            UnityEngine.UI.Image borderImg = outer.AddComponent<UnityEngine.UI.Image>();
+            borderImg.sprite = roundedPanelSprite;
+            borderImg.type = UnityEngine.UI.Image.Type.Sliced;
+            borderImg.color = borderColor;
+            borderImg.raycastTarget = false;
+
+            GameObject inner = new GameObject("Inner");
+            inner.transform.SetParent(outer.transform, false);
+            innerRt = inner.AddComponent<RectTransform>();
+            innerRt.anchorMin = Vector2.zero;
+            innerRt.anchorMax = Vector2.one;
+            innerRt.offsetMin = new Vector2(borderPx, borderPx);
+            innerRt.offsetMax = new Vector2(-borderPx, -borderPx);
+
+            UnityEngine.UI.Image bgImg = inner.AddComponent<UnityEngine.UI.Image>();
+            bgImg.sprite = roundedPanelSprite;
+            bgImg.type = UnityEngine.UI.Image.Type.Sliced;
+            bgImg.color = bgColor;
+            bgImg.raycastTarget = false;
+
+            return outer;
+        }
+
+        private static TextMeshProUGUI CreateTMPText(Transform parent, string name, string initialText, float fontSize, FontStyles style, Color color, TextAlignmentOptions alignment)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<RectTransform>();
+
+            TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
+            tmp.text = initialText;
+            tmp.fontSize = fontSize;
+            tmp.fontStyle = style;
+            tmp.color = color;
+            tmp.alignment = alignment;
+            tmp.richText = true;
+            tmp.raycastTarget = false;
+            return tmp;
+        }
+
+        private static Sprite CreateRuntimeRoundedSprite()
+        {
+            const int size = 32;
+            const int radius = 8;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            Color32[] pixels = new Color32[size * size];
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float cx = Mathf.Abs(x - (size - 1) * 0.5f) - ((size - 1) * 0.5f - radius);
+                    float cy = Mathf.Abs(y - (size - 1) * 0.5f) - ((size - 1) * 0.5f - radius);
+                    float dist = Mathf.Sqrt(Mathf.Max(cx, 0f) * Mathf.Max(cx, 0f) + Mathf.Max(cy, 0f) * Mathf.Max(cy, 0f)) - radius + 1f;
+                    byte a = (byte)(Mathf.Clamp01(0.5f - dist) * 255f);
+                    pixels[y * size + x] = new Color32(255, 255, 255, a);
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+        }
+    }
+}

@@ -92,7 +92,6 @@ public class PlayerMovement : NetworkBehaviour
             }
         }
 
-        var keyboard = Keyboard.current;
         if (keyboard != null)
         {
             bool isGrounded = controller.isGrounded;

@@ -46,6 +46,9 @@ namespace SeekingForJade.Editor
             // 6. Spawn Diverse Test Rocks (including Tape-Wrapped Boulder!)
             SpawnTestRocks();
 
+            // 7. Apply Stylized Bazaar Canopy, Dressing & GameHUD
+            VisualImprovementsSetup.ApplyVisualUpgradesToScene();
+
             EditorSceneManager.MarkSceneDirty(activeScene);
             EditorSceneManager.SaveScene(activeScene);
 
@@ -409,19 +412,52 @@ namespace SeekingForJade.Editor
                         flashlight = cam.gameObject.AddComponent<InspectionFlashlight>();
                     }
 
-                    // Build stylized first-person arms on camera
-                    GameObject fpHands = LowPolyCharacterBuilder.BuildFirstPersonHands(cam.transform, mats.skin, mats.character, mats.metal);
+                    // Replace legacy cylinder FPHands with custom faceted FPHands_Prospector (inactive in prefab, enabled only for local FPS owner!)
+                    ConfigureFPHandsFbxImportSettings();
+                    Transform oldFpHands = cam.transform.Find("FPHands");
+                    if (oldFpHands != null) Object.DestroyImmediate(oldFpHands.gameObject);
+
+                    GameObject fpPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FPHandsModelFbxPath);
+                    GameObject fpHands;
+                    if (fpPrefab != null)
+                    {
+                        fpHands = (GameObject)PrefabUtility.InstantiatePrefab(fpPrefab, cam.transform);
+                        fpHands.name = "FPHands";
+                        fpHands.transform.localPosition = Vector3.zero;
+                        fpHands.transform.localRotation = Quaternion.identity;
+                        fpHands.transform.localScale = Vector3.one;
+                        foreach (var r in fpHands.GetComponentsInChildren<Renderer>(true))
+                        {
+                            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                        }
+                    }
+                    else
+                    {
+                        fpHands = LowPolyCharacterBuilder.BuildFirstPersonHands(cam.transform, mats.skin, mats.character, mats.metal);
+                    }
+
+                    // Inactive by default in prefab so Prefab Preview & remote clients never see extra arms!
+                    // PlayerVisuals.ApplyLocalOwnerVisibility() activates FPHands exclusively for the local first-person player.
+                    fpHands.SetActive(false);
                     visuals.FirstPersonHands = fpHands;
                 }
 
-                // Rigged & animated third-person avatar from Blink LowPolyHumans
-                string charPrefabPath = "Assets/Blink/Art/Characters/LowPoly/FREE_HumanLowPoly/Prefabs_Humans/HumanMale_Character_FREE.prefab";
-                GameObject charPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(charPrefabPath);
+                // Clean up BOTH legacy procedural AvatarVisuals and any existing ThirdPersonAvatar to prevent double-avatar overlap!
+                Transform oldProcedural = playerPrefab.transform.Find("AvatarVisuals");
+                if (oldProcedural != null) Object.DestroyImmediate(oldProcedural.gameObject);
+                Transform oldAvatar = playerPrefab.transform.Find("ThirdPersonAvatar");
+                if (oldAvatar != null) Object.DestroyImmediate(oldAvatar.gameObject);
+
+                // Prefer custom rigged Jade Prospector Player_Character.fbx, fallback to Blink HumanMale
+                ConfigurePlayerFbxImportSettings();
+                GameObject charPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerModelFbxPath);
+                if (charPrefab == null)
+                {
+                    charPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Blink/Art/Characters/LowPoly/FREE_HumanLowPoly/Prefabs_Humans/HumanMale_Character_FREE.prefab");
+                }
+
                 if (charPrefab != null)
                 {
-                    Transform oldAvatar = playerPrefab.transform.Find("ThirdPersonAvatar");
-                    if (oldAvatar != null) Object.DestroyImmediate(oldAvatar.gameObject);
-
                     GameObject avatar = (GameObject)PrefabUtility.InstantiatePrefab(charPrefab, playerPrefab.transform);
                     avatar.name = "ThirdPersonAvatar";
                     avatar.transform.localPosition = new Vector3(0f, -1.0f, 0f);
@@ -429,24 +465,45 @@ namespace SeekingForJade.Editor
                     avatar.transform.localScale = Vector3.one;
 
                     var controller = EnsurePlayerAnimatorController();
-                    Animator anim = avatar.GetComponent<Animator>();
-                    if (anim != null && controller != null)
+                    if (!avatar.TryGetComponent<Animator>(out var anim))
+                    {
+                        anim = avatar.AddComponent<Animator>();
+                    }
+                    Avatar playerAvatar = AssetDatabase.LoadAssetAtPath<Avatar>(PlayerModelFbxPath);
+                    if (playerAvatar != null)
+                    {
+                        anim.avatar = playerAvatar;
+                    }
+                    if (controller != null)
                     {
                         anim.runtimeAnimatorController = controller;
                     }
+                    anim.applyRootMotion = false;
 
                     visuals.ThirdPersonAvatar = avatar;
                 }
                 else
                 {
-                    // Fallback to procedural builder
                     GameObject avatar = LowPolyCharacterBuilder.BuildThirdPersonAvatar(playerPrefab, mats.skin, mats.character, mats.dirt, mats.wood);
                     visuals.ThirdPersonAvatar = avatar;
                 }
 
+                // Match first-person sleeve material to the Prospector's indigo tunic
+                Material indigoSleeveMat = AssetDatabase.LoadAssetAtPath<Material>($"{PlayerMaterialsFolder}/Mat_prospector_indigo.mat");
+                if (indigoSleeveMat != null && visuals.FirstPersonHands != null)
+                {
+                    foreach (Transform t in visuals.FirstPersonHands.GetComponentsInChildren<Transform>(true))
+                    {
+                        if ((t.name == "LeftSleeve" || t.name == "RightSleeve") && t.TryGetComponent<MeshRenderer>(out var smrSleeve))
+                        {
+                            smrSleeve.sharedMaterial = indigoSleeveMat;
+                        }
+                    }
+                }
+
                 PrefabUtility.SaveAsPrefabAsset(playerPrefab, prefabPath);
                 PrefabUtility.UnloadPrefabContents(playerPrefab);
-                Debug.Log("[SeekingForJade] Player prefab updated with Blink HumanMale animated avatar and first-person hands.");
+                Debug.Log("[SeekingForJade] Player prefab updated with single rigged Jade Prospector avatar (removed duplicate AvatarVisuals).");
             }
         }
 
@@ -700,16 +757,12 @@ namespace SeekingForJade.Editor
                 if (cCol != null) Object.DestroyImmediate(cCol);
             }
 
-            // Spawn Master Chen (Jade Merchant) character model standing proudly behind the counter!
-            SeekingForJade.Player.LowPolyCharacterBuilder.BuildMerchantNPC(
+            // Spawn Master Chen (Jade Merchant) rigged character model standing behind the counter!
+            SpawnRiggedMasterChen(
                 trader.transform,
-                new Vector3(0.15f, 0f, 0.95f),
+                new Vector3(0.15f, 0f, 1.12f),
                 Quaternion.Euler(0f, 180f, 0f),
-                mats.skin,
-                mats.merchantSilk,
-                mats.gold,
-                mats.darkHair,
-                mats.jade
+                mats
             );
 
             var npc = trader.AddComponent<SeekingForJade.Economy.JadeTraderNPC>();
@@ -926,15 +979,15 @@ namespace SeekingForJade.Editor
         {
             string animPath = "Assets/Settings/PlayerAnimatorController.controller";
             var controller = AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(animPath);
+            AnimationClip idleClip = GetClipFromAsset("Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Idle.fbx", "Idle");
+            AnimationClip runClip = GetClipFromAsset("Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/RunForward.fbx", "RunForward");
+            AnimationClip miningClip = GetClipFromAsset("Assets/Blink/Art/Animations/Animations_Starter_Pack/Gathering/MiningLoop.fbx", "MiningLoop");
+
             if (controller == null)
             {
                 controller = UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath(animPath);
                 controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
                 controller.AddParameter("Mining", AnimatorControllerParameterType.Trigger);
-
-                AnimationClip idleClip = GetClipFromAsset("Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Idle.fbx");
-                AnimationClip runClip = GetClipFromAsset("Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/RunForward.fbx");
-                AnimationClip miningClip = GetClipFromAsset("Assets/Blink/Art/Animations/Animations_Starter_Pack/Gathering/MiningLoop.fbx");
 
                 var rootSm = controller.layers[0].stateMachine;
 
@@ -973,20 +1026,56 @@ namespace SeekingForJade.Editor
                 EditorUtility.SetDirty(controller);
                 AssetDatabase.SaveAssets();
             }
+            else if (controller.layers.Length > 0)
+            {
+                // Ensure existing PlayerAnimatorController doesn't reference legacy 'tpose' sub-clips!
+                bool changed = false;
+                foreach (var childState in controller.layers[0].stateMachine.states)
+                {
+                    if (childState.state.name == "Idle" && idleClip != null && childState.state.motion != idleClip)
+                    {
+                        childState.state.motion = idleClip;
+                        changed = true;
+                    }
+                    else if (childState.state.name == "Run" && runClip != null && childState.state.motion != runClip)
+                    {
+                        childState.state.motion = runClip;
+                        changed = true;
+                    }
+                    else if (childState.state.name == "Mining" && miningClip != null && childState.state.motion != miningClip)
+                    {
+                        childState.state.motion = miningClip;
+                        changed = true;
+                    }
+                }
+                if (changed)
+                {
+                    EditorUtility.SetDirty(controller);
+                    AssetDatabase.SaveAssets();
+                }
+            }
             return controller;
         }
 
-        private static AnimationClip GetClipFromAsset(string path)
+        private static AnimationClip GetClipFromAsset(string path, string preferredName = null)
         {
             var assets = AssetDatabase.LoadAllAssetsAtPath(path);
+            AnimationClip fallback = null;
             foreach (var a in assets)
             {
                 if (a is AnimationClip clip && !clip.name.StartsWith("__preview__"))
                 {
-                    return clip;
+                    if (!string.IsNullOrEmpty(preferredName) && string.Equals(clip.name, preferredName, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        return clip;
+                    }
+                    if (fallback == null && !string.Equals(clip.name, "tpose", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        fallback = clip;
+                    }
                 }
             }
-            return null;
+            return fallback;
         }
 
         [MenuItem("SeekingForJade/Networking/Create Rock Network Prefab")]
@@ -1088,6 +1177,433 @@ namespace SeekingForJade.Editor
                 AssetDatabase.SaveAssets();
                 Debug.Log($"<color=green>[SceneSetupHelper]</color> Registered {prefab.name} into DefaultNetworkPrefabs.asset");
             }
+        }
+
+        private const string TraderModelFbxPath = "Assets/Models/Characters/Trader_Character/Trader_Character.fbx";
+        private const string TraderMaterialsFolder = "Assets/Models/Characters/Trader_Character/Materials";
+        private const string PlayerModelFbxPath = "Assets/Models/Characters/Player_Character/Player_Character.fbx";
+        private const string PlayerMaterialsFolder = "Assets/Models/Characters/Player_Character/Materials";
+        private const string FPHandsModelFbxPath = "Assets/Models/Characters/Player_Character/FPHands_Prospector.fbx";
+
+        private static void ConfigureFPHandsFbxImportSettings()
+        {
+            ModelImporter importer = AssetImporter.GetAtPath(FPHandsModelFbxPath) as ModelImporter;
+            if (importer == null) return;
+
+            if (!AssetDatabase.IsValidFolder(PlayerMaterialsFolder))
+            {
+                AssetDatabase.CreateFolder("Assets/Models/Characters/Player_Character", "Materials");
+            }
+
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(FPHandsModelFbxPath);
+            bool remappedAny = false;
+
+            foreach (Object subAsset in subAssets)
+            {
+                if (subAsset is Material embeddedMat)
+                {
+                    string matPath = $"{PlayerMaterialsFolder}/{embeddedMat.name}.mat";
+                    Material externalMat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                    if (externalMat == null)
+                    {
+                        string extractError = AssetDatabase.ExtractAsset(embeddedMat, matPath);
+                        if (string.IsNullOrEmpty(extractError))
+                        {
+                            AssetDatabase.WriteImportSettingsIfDirty(FPHandsModelFbxPath);
+                            externalMat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                            remappedAny = true;
+                        }
+                    }
+                    else
+                    {
+                        importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), embeddedMat.name), externalMat);
+                        remappedAny = true;
+                    }
+
+                    if (externalMat != null)
+                    {
+                        if (urpLit != null && externalMat.shader != urpLit) externalMat.shader = urpLit;
+                        if (embeddedMat.name == "Mat_torch_iron")
+                        {
+                            externalMat.SetFloat("_Metallic", 0.78f);
+                            externalMat.SetFloat("_Smoothness", 0.58f);
+                        }
+                        else if (embeddedMat.name == "Mat_torch_brass")
+                        {
+                            externalMat.SetFloat("_Metallic", 0.72f);
+                            externalMat.SetFloat("_Smoothness", 0.65f);
+                        }
+                        else if (embeddedMat.name == "Mat_torch_lens")
+                        {
+                            externalMat.SetFloat("_Smoothness", 0.85f);
+                            externalMat.EnableKeyword("_EMISSION");
+                            externalMat.SetColor("_EmissionColor", new Color(0.95f, 0.85f, 0.55f) * 0.6f);
+                        }
+                        EditorUtility.SetDirty(externalMat);
+                    }
+                }
+            }
+
+            if (remappedAny)
+            {
+                importer.SaveAndReimport();
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem("SeekingForJade/Setup Rigged Player Avatar")]
+        public static void SetupRiggedPlayerAvatarMenu()
+        {
+            MaterialMaterials mats = EnsureMaterials();
+            SetupPlayerPrefab(mats);
+            AssetDatabase.SaveAssets();
+
+            Avatar av = AssetDatabase.LoadAssetAtPath<Avatar>(PlayerModelFbxPath);
+            bool validHuman = av != null && av.isValid && av.isHuman;
+            Debug.Log($"<color=green>[SceneSetupHelper]</color> Setup Rigged Jade Prospector on Player.prefab! Avatar={(av != null ? av.name : "None")}, ValidHumanoid={validHuman}");
+        }
+
+        private static void ConfigurePlayerFbxImportSettings()
+        {
+            ModelImporter importer = AssetImporter.GetAtPath(PlayerModelFbxPath) as ModelImporter;
+            if (importer == null) return;
+
+            bool needsReimport = false;
+            if (importer.animationType != ModelImporterAnimationType.Human)
+            {
+                importer.animationType = ModelImporterAnimationType.Human;
+                needsReimport = true;
+            }
+            if (importer.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel)
+            {
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                needsReimport = true;
+            }
+
+            HumanDescription hd = importer.humanDescription;
+            if (hd.upperArmTwist <= 0f)
+            {
+                hd.upperArmTwist = 0.5f;
+                hd.lowerArmTwist = 0.5f;
+                hd.upperLegTwist = 0.5f;
+                hd.lowerLegTwist = 0.5f;
+                hd.armStretch = 0.05f;
+                hd.legStretch = 0.05f;
+                hd.feetSpacing = 0f;
+                importer.humanDescription = hd;
+                needsReimport = true;
+            }
+
+            if (needsReimport || AssetDatabase.LoadAssetAtPath<Avatar>(PlayerModelFbxPath) == null || !AssetDatabase.LoadAssetAtPath<Avatar>(PlayerModelFbxPath).isHuman)
+            {
+                importer.SaveAndReimport();
+            }
+
+            if (!AssetDatabase.IsValidFolder(PlayerMaterialsFolder))
+            {
+                AssetDatabase.CreateFolder("Assets/Models/Characters/Player_Character", "Materials");
+            }
+
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(PlayerModelFbxPath);
+            bool remappedAny = false;
+
+            foreach (Object subAsset in subAssets)
+            {
+                if (subAsset is Material embeddedMat)
+                {
+                    string matPath = $"{PlayerMaterialsFolder}/{embeddedMat.name}.mat";
+                    Material externalMat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                    if (externalMat == null)
+                    {
+                        string extractError = AssetDatabase.ExtractAsset(embeddedMat, matPath);
+                        if (string.IsNullOrEmpty(extractError))
+                        {
+                            AssetDatabase.WriteImportSettingsIfDirty(PlayerModelFbxPath);
+                            externalMat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                            remappedAny = true;
+                        }
+                    }
+
+                    if (externalMat != null)
+                    {
+                        if (urpLit != null && externalMat.shader != urpLit)
+                        {
+                            externalMat.shader = urpLit;
+                        }
+
+                        float smoothness = embeddedMat.name switch
+                        {
+                            "Mat_backpack_burlap" => 0.16f,
+                            "Mat_prospector_indigo" => 0.22f,
+                            "Mat_prospector_pants" => 0.20f,
+                            "Mat_straw_hat" => 0.24f,
+                            "Mat_straw_band" => 0.22f,
+                            "Mat_explorer_boots" => 0.22f,
+                            "Mat_explorer_sole" => 0.15f,
+                            "Mat_strap_leather" => 0.25f,
+                            "Mat_prospector_hair" => 0.24f,
+                            "Mat_prospector_skin" => 0.35f,
+                            "Mat_canteen_green" => 0.48f,
+                            "Mat_canteen_cap" => 0.40f,
+                            "Mat_prospector_gold" => 0.58f,
+                            "Mat_jade_stone" => 0.70f,
+                            "Mat_jade_light" => 0.72f,
+                            "Mat_prospector_eyeball" => 0.55f,
+                            "Mat_prospector_pupil" => 0.65f,
+                            _ => 0.30f
+                        };
+
+                        if (externalMat.HasProperty("_Smoothness"))
+                        {
+                            externalMat.SetFloat("_Smoothness", smoothness);
+                        }
+                        if (embeddedMat.name == "Mat_prospector_gold" && externalMat.HasProperty("_Metallic"))
+                        {
+                            externalMat.SetFloat("_Metallic", 0.25f);
+                        }
+
+                        EditorUtility.SetDirty(externalMat);
+                    }
+                }
+            }
+
+            if (remappedAny)
+            {
+                AssetDatabase.ImportAsset(PlayerModelFbxPath, ImportAssetOptions.ForceUpdate);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem("SeekingForJade/Replace Trader Model With Rigged Character")]
+        public static void ReplaceTraderModelInScene()
+        {
+            GameObject stall = GameObject.Find("TraderStall");
+            if (stall == null)
+            {
+                Debug.LogError("[SceneSetupHelper] TraderStall not found in active scene!");
+                return;
+            }
+
+            Vector3 localPos = new Vector3(0.15f, 0f, 1.12f);
+            Quaternion localRot = Quaternion.Euler(0f, 180f, 0f);
+
+            Transform existing = stall.transform.Find("MasterChenNPC");
+            if (existing != null)
+            {
+                localRot = existing.localRotation;
+                Undo.DestroyObjectImmediate(existing.gameObject);
+            }
+
+            GameObject spawned = SpawnRiggedMasterChen(stall.transform, localPos, localRot, null);
+            if (spawned == null) return;
+
+            Undo.RegisterCreatedObjectUndo(spawned, "Replace Master Chen With Rigged Trader");
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            EditorSceneManager.SaveOpenScenes();
+
+            SkinnedMeshRenderer smr = spawned.GetComponentInChildren<SkinnedMeshRenderer>();
+            Animator anim = spawned.GetComponent<Animator>();
+            int boneCount = smr != null && smr.bones != null ? smr.bones.Length : 0;
+            Bounds bounds = smr != null ? smr.bounds : new Bounds();
+            bool validHuman = anim != null && anim.avatar != null && anim.avatar.isValid && anim.avatar.isHuman;
+            Debug.Log($"<color=green>[SceneSetupHelper]</color> Replaced MasterChenNPC with rigged Trader_Character! Bones={boneCount}, Avatar={(anim != null && anim.avatar != null ? anim.avatar.name : "None")}, ValidHumanoid={validHuman}, Controller={(anim != null && anim.runtimeAnimatorController != null ? anim.runtimeAnimatorController.name : "None")}, WorldBounds center={bounds.center}, size={bounds.size}");
+        }
+
+        private static RuntimeAnimatorController EnsureTraderAnimatorController()
+        {
+            string animPath = "Assets/Models/Characters/Trader_Character/TraderAnimatorController.controller";
+            var controller = AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(animPath);
+            AnimationClip idleClip = GetClipFromAsset("Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Idle.fbx", "Idle");
+
+            if (controller == null)
+            {
+                controller = UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath(animPath);
+                var rootSm = controller.layers[0].stateMachine;
+                var idleState = rootSm.AddState("Idle");
+                if (idleClip != null)
+                {
+                    idleState.motion = idleClip;
+                }
+                rootSm.defaultState = idleState;
+
+                EditorUtility.SetDirty(controller);
+                AssetDatabase.SaveAssets();
+            }
+            else if (idleClip != null && controller.layers.Length > 0)
+            {
+                var rootSm = controller.layers[0].stateMachine;
+                foreach (var childState in rootSm.states)
+                {
+                    if (childState.state.name == "Idle" && childState.state.motion != idleClip)
+                    {
+                        childState.state.motion = idleClip;
+                        EditorUtility.SetDirty(controller);
+                        AssetDatabase.SaveAssets();
+                        break;
+                    }
+                }
+            }
+            return controller;
+        }
+
+        private static void ConfigureTraderFbxImportSettings()
+        {
+            ModelImporter importer = AssetImporter.GetAtPath(TraderModelFbxPath) as ModelImporter;
+            if (importer == null) return;
+
+            bool needsReimport = false;
+            if (importer.animationType != ModelImporterAnimationType.Human)
+            {
+                importer.animationType = ModelImporterAnimationType.Human;
+                needsReimport = true;
+            }
+            if (importer.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel)
+            {
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                needsReimport = true;
+            }
+
+            HumanDescription hd = importer.humanDescription;
+            if (hd.upperArmTwist <= 0f)
+            {
+                hd.upperArmTwist = 0.5f;
+                hd.lowerArmTwist = 0.5f;
+                hd.upperLegTwist = 0.5f;
+                hd.lowerLegTwist = 0.5f;
+                hd.armStretch = 0.05f;
+                hd.legStretch = 0.05f;
+                hd.feetSpacing = 0f;
+                importer.humanDescription = hd;
+                needsReimport = true;
+            }
+
+            if (needsReimport || AssetDatabase.LoadAssetAtPath<Avatar>(TraderModelFbxPath) == null || !AssetDatabase.LoadAssetAtPath<Avatar>(TraderModelFbxPath).isHuman)
+            {
+                importer.SaveAndReimport();
+            }
+
+            // Ensure editable URP Lit materials exist and are remapped cleanly
+            if (!AssetDatabase.IsValidFolder(TraderMaterialsFolder))
+            {
+                AssetDatabase.CreateFolder("Assets/Models/Characters/Trader_Character", "Materials");
+            }
+
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(TraderModelFbxPath);
+            bool remappedAny = false;
+
+            foreach (Object subAsset in subAssets)
+            {
+                if (subAsset is Material embeddedMat)
+                {
+                    string matPath = $"{TraderMaterialsFolder}/{embeddedMat.name}.mat";
+                    Material externalMat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                    if (externalMat == null)
+                    {
+                        string extractError = AssetDatabase.ExtractAsset(embeddedMat, matPath);
+                        if (string.IsNullOrEmpty(extractError))
+                        {
+                            AssetDatabase.WriteImportSettingsIfDirty(TraderModelFbxPath);
+                            externalMat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                            remappedAny = true;
+                        }
+                    }
+
+                    if (externalMat != null)
+                    {
+                        if (urpLit != null && externalMat.shader != urpLit)
+                        {
+                            externalMat.shader = urpLit;
+                        }
+
+                        // Tune URP smoothness to match Blender Principled BSDF roughness (1 - roughness)
+                        float smoothness = embeddedMat.name switch
+                        {
+                            "Mat_black_cloth" => 0.16f,
+                            "Mat_brown_leather" => 0.18f,
+                            "Mat_green_cloth" => 0.27f,
+                            "Mat_hair" => 0.28f,
+                            "Mat_skin" => 0.35f,
+                            "Mat_eyeball" => 0.50f,
+                            "Mat_eye_pupil" => 0.55f,
+                            "Mat_gold_cloth" => 0.61f,
+                            "Mat_glass" => 0.85f,
+                            _ => 0.35f
+                        };
+
+                        if (externalMat.HasProperty("_Smoothness"))
+                        {
+                            externalMat.SetFloat("_Smoothness", smoothness);
+                        }
+                        if (embeddedMat.name == "Mat_gold_cloth" && externalMat.HasProperty("_Metallic"))
+                        {
+                            externalMat.SetFloat("_Metallic", 0.35f);
+                        }
+
+                        EditorUtility.SetDirty(externalMat);
+                    }
+                }
+            }
+
+            if (remappedAny)
+            {
+                AssetDatabase.ImportAsset(TraderModelFbxPath, ImportAssetOptions.ForceUpdate);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        private static GameObject SpawnRiggedMasterChen(Transform parent, Vector3 localPosition, Quaternion localRotation, MaterialMaterials fallbackMats)
+        {
+            Transform existing = parent.Find("MasterChenNPC");
+            if (existing != null)
+            {
+                Object.DestroyImmediate(existing.gameObject);
+            }
+
+            ConfigureTraderFbxImportSettings();
+
+            GameObject traderPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(TraderModelFbxPath);
+            if (traderPrefab == null)
+            {
+                Debug.LogWarning($"[SceneSetupHelper] Rigged trader FBX not found at '{TraderModelFbxPath}'. Falling back to procedural merchant.");
+                MaterialMaterials mats = fallbackMats ?? EnsureMaterials();
+                return SeekingForJade.Player.LowPolyCharacterBuilder.BuildMerchantNPC(
+                    parent, localPosition, localRotation,
+                    mats.skin, mats.merchantSilk, mats.gold, mats.darkHair, mats.jade
+                );
+            }
+
+            GameObject npc = (GameObject)PrefabUtility.InstantiatePrefab(traderPrefab, parent);
+            npc.name = "MasterChenNPC";
+            npc.transform.localPosition = localPosition;
+            npc.transform.localRotation = localRotation;
+            npc.transform.localScale = Vector3.one * 1.2f;
+
+            // Character Capsule Collider for player interaction raycasts
+            if (!npc.TryGetComponent<CapsuleCollider>(out var col))
+            {
+                col = npc.AddComponent<CapsuleCollider>();
+            }
+            col.center = new Vector3(0f, 0.92f, 0f);
+            col.height = 1.85f;
+            col.radius = 0.42f;
+
+            // Ensure Animator has the generated Humanoid Avatar and Idle AnimatorController
+            if (!npc.TryGetComponent<Animator>(out var animator))
+            {
+                animator = npc.AddComponent<Animator>();
+            }
+            Avatar rigAvatar = AssetDatabase.LoadAssetAtPath<Avatar>(TraderModelFbxPath);
+            if (rigAvatar != null)
+            {
+                animator.avatar = rigAvatar;
+            }
+            animator.runtimeAnimatorController = EnsureTraderAnimatorController();
+            animator.applyRootMotion = false;
+
+            return npc;
         }
     }
 }
