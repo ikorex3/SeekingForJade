@@ -511,14 +511,15 @@ namespace SeekingForJade.Jade
                 haloLight.shadows = LightShadows.None;
             }
 
-            // Position optical halo just slightly inside the crust at contact point
-            haloObj.transform.position = hitPoint - hitNormal * 0.03f;
+            // Position optical halo gently off the crust surface (0.14m) so URP 1/d^2 falloff
+            // illuminates a broad, rich jade tint without blowing out the nearest vertex to white.
+            haloObj.transform.position = hitPoint + hitNormal * 0.14f;
 
-            // Halo color is tinted by the internal jade hue, blended with the flashlight beam
-            Color haloColor = Color.Lerp(quality.primaryColor, torchColor, 0.25f);
+            // Halo color strongly carries the internal jade hue so players read the core color cleanly
+            Color haloColor = Color.Lerp(quality.primaryColor, torchColor, 0.15f);
             haloLight.color = haloColor;
-            haloLight.range = Mathf.Lerp(0.25f, 1.15f, quality.translucency);
-            haloLight.intensity = Mathf.Lerp(1.2f, 4.5f, quality.translucency);
+            haloLight.range = Mathf.Lerp(0.35f, 0.95f, quality.translucency);
+            haloLight.intensity = Mathf.Lerp(0.22f, 1.15f, quality.translucency);
             haloLight.enabled = true;
 
             haloTimer = 0.15f;

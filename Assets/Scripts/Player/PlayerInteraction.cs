@@ -1,6 +1,7 @@
 using SeekingForJade.Economy;
 using SeekingForJade.Environment;
 using SeekingForJade.Jade;
+using SeekingForJade.UI;
 using SeekingForJade.Workstations;
 using Unity.Netcode;
 using UnityEngine;
@@ -130,8 +131,24 @@ namespace SeekingForJade.Player
 
             currentPrompt = "";
 
-            if (playerCamera == null) return;
+            if (playerCamera == null)
+            {
+                GameHUD.Instance?.SetPrompt("");
+                return;
+            }
 
+            try
+            {
+                HandleLocalInteraction();
+            }
+            finally
+            {
+                GameHUD.EnsureExists().SetPrompt(currentPrompt);
+            }
+        }
+
+        private void HandleLocalInteraction()
+        {
             Ray ray = new Ray(playerCamera.position, playerCamera.forward);
             bool hitSomething = Physics.Raycast(ray, out RaycastHit hit, reachDistance);
 
@@ -262,7 +279,16 @@ namespace SeekingForJade.Player
                             currentPrompt = trader.GetGreetingPrompt();
                             if (interactPressed)
                             {
-                                trader.SpeakNextAdvice();
+                                GameHUD hud = GameHUD.EnsureExists();
+                                if (hud.IsDialogueTyping)
+                                {
+                                    hud.CompleteDialogueInstant();
+                                }
+                                else
+                                {
+                                    string advice = trader.SpeakNextAdvice();
+                                    hud.ShowDialogue("Master Chen · Jade Merchant", advice, 7.5f);
+                                }
                                 return;
                             }
                             if (buyPressed)
@@ -322,7 +348,7 @@ namespace SeekingForJade.Player
             }
 
             // 2. Server updates rock position on network so NetworkTransform replicates it
-            if (IsServer && netCarriedRock.Value.TryGet(out NetworkObject rockNetObj))
+            if (IsSpawned && IsServer && netCarriedRock.Value.TryGet(out NetworkObject rockNetObj))
             {
                 rockNetObj.transform.position = holdPoint.position;
                 rockNetObj.transform.rotation = holdPoint.rotation;
@@ -597,7 +623,7 @@ namespace SeekingForJade.Player
         [ServerRpc]
         private void RequestMineRockPositionServerRpc(Vector3 position)
         {
-            MiningPile[] piles = Object.FindObjectsByType<MiningPile>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            MiningPile[] piles = Object.FindObjectsByType<MiningPile>(FindObjectsInactive.Include);
             foreach (var mine in piles)
             {
                 if (Vector3.Distance(mine.transform.position, position) < 2.5f && mine.IsReady)
@@ -608,30 +634,6 @@ namespace SeekingForJade.Player
                     }
                     break;
                 }
-            }
-        }
-
-        private void OnGUI()
-        {
-            if (IsSpawned && !IsOwner) return;
-
-            // Draw simple center crosshair
-            float cx = Screen.width / 2f;
-            float cy = Screen.height / 2f;
-            GUI.Box(new Rect(cx - 2, cy - 2, 4, 4), GUIContent.none);
-
-            // Draw interaction prompt
-            if (!string.IsNullOrEmpty(currentPrompt))
-            {
-                GUIStyle promptStyle = new GUIStyle(GUI.skin.box);
-                promptStyle.fontSize = 18;
-                promptStyle.fontStyle = FontStyle.Bold;
-                promptStyle.normal.textColor = Color.white;
-                promptStyle.alignment = TextAnchor.MiddleCenter;
-
-                float width = 420;
-                float height = 36;
-                GUI.Box(new Rect(cx - width / 2f, cy + 30f, width, height), currentPrompt, promptStyle);
             }
         }
     }
