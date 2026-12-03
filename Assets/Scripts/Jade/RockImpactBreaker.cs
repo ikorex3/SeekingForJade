@@ -1,4 +1,5 @@
 using SeekingForJade.Slicing;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace SeekingForJade.Jade
@@ -10,6 +11,9 @@ namespace SeekingForJade.Jade
         [SerializeField] private float minImpactVelocity = 1.5f;
         [SerializeField] private Material jadeCapMaterial;
         [SerializeField] private bool isArmed = false;
+
+        [Header("Audio")]
+        [SerializeField] private AudioClip smashImpactSound;
 
         private ProceduralRock rock;
         private Rigidbody rb;
@@ -27,6 +31,12 @@ namespace SeekingForJade.Jade
             set => jadeCapMaterial = value;
         }
 
+        public AudioClip SmashImpactSound
+        {
+            get => smashImpactSound;
+            set => smashImpactSound = value;
+        }
+
         private void Awake()
         {
             rock = GetComponent<ProceduralRock>();
@@ -35,6 +45,11 @@ namespace SeekingForJade.Jade
 
         private void OnCollisionEnter(Collision collision)
         {
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening && !NetworkManager.Singleton.IsServer)
+            {
+                return;
+            }
+
             if (hasBroken || !isArmed || rock.IsSliced) return;
 
             float impactSpeed = collision.relativeVelocity.magnitude;
@@ -50,6 +65,21 @@ namespace SeekingForJade.Jade
         {
             hasBroken = false;
             isArmed = false;
+        }
+
+        public void PlaySmashAudio(Vector3 position)
+        {
+            AudioClip clip = smashImpactSound;
+#if UNITY_EDITOR
+            if (clip == null)
+            {
+                clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX_RockImpactSmash.wav");
+            }
+#endif
+            if (clip != null)
+            {
+                AudioSource.PlayClipAtPoint(clip, position, 0.9f);
+            }
         }
 
         public void BreakOnImpact(Vector3 impactPoint, Vector3 surfaceNormal)
@@ -153,11 +183,20 @@ namespace SeekingForJade.Jade
             if (rbB != null) rbB.AddForce((-cutNormal1 + Vector3.up * 0.4f) * 2.8f, ForceMode.Impulse);
 
             // Network spawn shattered pieces in multiplayer
-            if (Unity.Netcode.NetworkManager.Singleton != null && Unity.Netcode.NetworkManager.Singleton.IsListening && Unity.Netcode.NetworkManager.Singleton.IsServer)
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening && NetworkManager.Singleton.IsServer)
             {
                 EnsureNetworkObjectAndSpawn(pieceA);
                 EnsureNetworkObjectAndSpawn(pieceB);
                 if (pieceC != null) EnsureNetworkObjectAndSpawn(pieceC);
+
+                if (rockA != null && rockA.IsSpawned)
+                {
+                    rockA.BroadcastSmashEffectClientRpc(impactPoint, surfaceNormal);
+                }
+            }
+            else if (Application.isPlaying)
+            {
+                PlaySmashAudio(impactPoint);
             }
 
             Debug.Log($"<color=orange>[RockImpactBreaker]</color> Rock smashed into multiple jagged pieces! Crude break penalty applied (-60% valuation).");

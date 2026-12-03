@@ -1,11 +1,14 @@
-using System;
 using System.Collections.Generic;
 using SeekingForJade.Jade;
+using SeekingForJade.Player;
+using SeekingForJade.UI;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace SeekingForJade.Economy
 {
-    public class JadeTraderNPC : MonoBehaviour
+    [RequireComponent(typeof(NetworkObject))]
+    public class JadeTraderNPC : NetworkBehaviour
     {
         [Header("Trader Identity")]
         [SerializeField] private string traderName = "Master Chen (Jade Merchant)";
@@ -28,11 +31,38 @@ namespace SeekingForJade.Economy
         private float[] restockTimers;
         private const float RESTOCK_DELAY = 12f;
 
+        private readonly HashSet<ProceduralRock> scaleRockBuffer = new();
+
         public string TraderName => traderName;
+
+        private void Awake()
+        {
+            if (audioSource == null)
+            {
+                audioSource = GetComponent<AudioSource>();
+            }
+            if (audioSource != null)
+            {
+                audioSource.spatialBlend = 1.0f;
+                audioSource.playOnAwake = false;
+            }
+        }
 
         private void Start()
         {
-            InitializeDisplayTable();
+            // Offline / non-networked testing fallback only
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsListening)
+            {
+                InitializeDisplayTable();
+            }
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            if (IsServer)
+            {
+                InitializeDisplayTable();
+            }
         }
 
         private void Update()
@@ -42,13 +72,15 @@ namespace SeekingForJade.Economy
                 adviceDisplayTimer -= Time.deltaTime;
             }
 
-            // Handle automatic restock timers for purchased slots
-            if (displaySlots == null || displaySlots.Length == 0) return;
+            // Only server (or offline host) manages display restock timers
+            if (IsSpawned && !IsServer) return;
+            if (displaySlots == null || displaySlots.Length == 0 || activeDisplayRocks == null) return;
 
             for (int i = 0; i < displaySlots.Length; i++)
             {
-                if (activeDisplayRocks[i] == null)
+                if (activeDisplayRocks[i] == null || !activeDisplayRocks[i].IsMarketDisplay)
                 {
+                    activeDisplayRocks[i] = null;
                     restockTimers[i] -= Time.deltaTime;
                     if (restockTimers[i] <= 0f)
                     {
@@ -62,6 +94,24 @@ namespace SeekingForJade.Economy
         {
             if (displaySlots == null || displaySlots.Length == 0) return;
 
+            if (activeDisplayRocks != null)
+            {
+                for (int i = 0; i < activeDisplayRocks.Length; i++)
+                {
+                    if (activeDisplayRocks[i] != null)
+                    {
+                        if (activeDisplayRocks[i].TryGetComponent<NetworkObject>(out var netObj) && netObj.IsSpawned)
+                        {
+                            netObj.Despawn(true);
+                        }
+                        else
+                        {
+                            Destroy(activeDisplayRocks[i].gameObject);
+                        }
+                    }
+                }
+            }
+
             activeDisplayRocks = new ProceduralRock[displaySlots.Length];
             restockTimers = new float[displaySlots.Length];
 
@@ -73,13 +123,13 @@ namespace SeekingForJade.Economy
 
         private void RestockSlot(int slotIndex)
         {
+            if (IsSpawned && !IsServer) return;
             if (displaySlots == null || slotIndex < 0 || slotIndex >= displaySlots.Length) return;
             if (availableBoulders == null || availableBoulders.Length == 0) return;
 
             Transform slot = displaySlots[slotIndex];
             if (slot == null) return;
 
-            // Pick a boulder type based on slot index or catalog
             int catIdx = slotIndex % availableBoulders.Length;
             RockData data = availableBoulders[catIdx];
             int price = (boulderPrices != null && catIdx < boulderPrices.Length) ? boulderPrices[catIdx] : 200;
@@ -88,12 +138,80 @@ namespace SeekingForJade.Economy
             GameObject rockObj = ProceduralRockGenerator.CreateRockGameObject(data, seed, slot.position);
             rockObj.transform.rotation = slot.rotation;
 
-            ProceduralRock rock = rockObj.GetComponent<ProceduralRock>();
-            if (rock != null)
+            if (rockObj.TryGetComponent<ProceduralRock>(out var rock))
             {
                 rock.SetMarketDisplay(true, price);
                 activeDisplayRocks[slotIndex] = rock;
             }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void RequestBuyDisplayRockServerRpc(NetworkObjectReference rockRef, RpcParams rpcParams = default)
+        {
+            if (!rockRef.TryGet(out NetworkObject rockNetObj)) return;
+            if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
+
+            ServerBuyDisplayRock(rock, rpcParams.Receive.SenderClientId);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void RequestBuyFirstAvailableServerRpc(RpcParams rpcParams = default)
+        {
+            if (activeDisplayRocks == null) return;
+
+            for (int i = 0; i < activeDisplayRocks.Length; i++)
+            {
+                if (activeDisplayRocks[i] != null && activeDisplayRocks[i].IsMarketDisplay)
+                {
+                    ServerBuyDisplayRock(activeDisplayRocks[i], rpcParams.Receive.SenderClientId);
+                    return;
+                }
+            }
+
+            PlayerWallet buyerWallet = PlayerWallet.GetForClient(rpcParams.Receive.SenderClientId);
+            buyerWallet?.ServerNotifyToast("All display slots are restocking — wait a moment!", false);
+        }
+
+        private bool ServerBuyDisplayRock(ProceduralRock rock, ulong buyerClientId)
+        {
+            if (rock == null || !rock.IsMarketDisplay) return false;
+
+            PlayerWallet buyerWallet = PlayerWallet.GetForClient(buyerClientId);
+            PlayerInteraction buyerInteraction = GetPlayerInteractionForClient(buyerClientId);
+
+            if (buyerInteraction != null && buyerInteraction.IsCarryingRock)
+            {
+                buyerWallet?.ServerNotifyToast("Drop or clamp your current rock first!", false);
+                return false;
+            }
+
+            int price = rock.MarketPrice;
+            string stoneName = rock.Data != null ? rock.Data.rockName : "Rough Boulder";
+
+            if (buyerWallet == null || !buyerWallet.ServerTrySpendMoney(price, stoneName))
+            {
+                buyerWallet?.ServerNotifyToast($"Need ${price:N0} for {stoneName}!", false);
+                return false;
+            }
+
+            ClearDisplaySlotForRock(rock);
+            rock.PurchaseFromMarket();
+
+            if (buyerInteraction != null && rock.TryGetComponent<NetworkObject>(out var rockNetObj))
+            {
+                buyerInteraction.ServerGiveRockToPlayer(rockNetObj);
+            }
+
+            if (IsSpawned)
+            {
+                PlayCoinAudioClientRpc();
+                ShowTraderDialogueClientRpc(
+                    $"Good eye! That {stoneName} is yours for ${price:N0}. Take it to the saw or inspect it closely!",
+                    BuildClientRpcParams(buyerClientId)
+                );
+            }
+
+            return true;
         }
 
         public bool TryBuyDisplayRock(ProceduralRock rock)
@@ -105,24 +223,11 @@ namespace SeekingForJade.Economy
 
             if (PlayerWallet.Instance == null || !PlayerWallet.Instance.TrySpendMoney(price, stoneName))
             {
-                Debug.LogWarning("[JadeTraderNPC] Player cannot afford boulder.");
+                PlayerWallet.Instance?.ServerNotifyToast($"Need ${price:N0} for {stoneName}!", false);
                 return false;
             }
 
-            // Find and clear slot
-            if (activeDisplayRocks != null)
-            {
-                for (int i = 0; i < activeDisplayRocks.Length; i++)
-                {
-                    if (activeDisplayRocks[i] == rock)
-                    {
-                        activeDisplayRocks[i] = null;
-                        restockTimers[i] = RESTOCK_DELAY;
-                        break;
-                    }
-                }
-            }
-
+            ClearDisplaySlotForRock(rock);
             rock.PurchaseFromMarket();
 
             if (audioSource != null && coinSound != null)
@@ -130,34 +235,85 @@ namespace SeekingForJade.Economy
                 audioSource.PlayOneShot(coinSound);
             }
 
-            Debug.Log($"<color=yellow>[JadeTraderNPC]</color> Master Chen: 'Good eye, traveler! May that stone bring you a green fortune!'");
             return true;
+        }
+
+        private void ClearDisplaySlotForRock(ProceduralRock rock)
+        {
+            if (activeDisplayRocks == null) return;
+            for (int i = 0; i < activeDisplayRocks.Length; i++)
+            {
+                if (activeDisplayRocks[i] == rock)
+                {
+                    activeDisplayRocks[i] = null;
+                    restockTimers[i] = RESTOCK_DELAY;
+                    break;
+                }
+            }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void RequestSellPlacedSlicesServerRpc(RpcParams rpcParams = default)
+        {
+            ulong sellerClientId = rpcParams.Receive.SenderClientId;
+            PlayerWallet sellerWallet = PlayerWallet.GetForClient(sellerClientId);
+
+            if (TrySellPlacedSlicesInternal(sellerWallet, out int totalEarnings, out int count, out int smashCount))
+            {
+                if (IsSpawned)
+                {
+                    PlayCoinAudioClientRpc();
+                    string methodMsg = smashCount > 0
+                        ? $"Sold {count} piece{(count > 1 ? "s" : "")} for ${totalEarnings:N0}. Shame about the smash cracks — use the saw next time!"
+                        : $"Clean work! Paid ${totalEarnings:N0} for {count} precision-cut jade piece{(count > 1 ? "s" : "")}!";
+                    ShowTraderDialogueClientRpc(methodMsg, BuildClientRpcParams(sellerClientId));
+                }
+            }
+            else
+            {
+                sellerWallet?.ServerNotifyToast("Place sliced jade on Master Chen's brass scale first!", false);
+            }
         }
 
         public bool TrySellPlacedSlices(out int totalEarnings, out int count)
         {
+            return TrySellPlacedSlicesInternal(PlayerWallet.Instance, out totalEarnings, out count, out _);
+        }
+
+        private bool TrySellPlacedSlicesInternal(PlayerWallet sellerWallet, out int totalEarnings, out int count, out int smashCount)
+        {
             totalEarnings = 0;
             count = 0;
+            smashCount = 0;
 
-            Vector3 center = scaleZone != null ? scaleZone.position : transform.position;
-            Collider[] hits = Physics.OverlapSphere(center, scaleCheckRadius);
+            if (IsSpawned && !IsServer) return false;
 
-            foreach (var hit in hits)
+            CollectScaleRocks(scaleRockBuffer);
+
+            foreach (var rock in scaleRockBuffer)
             {
-                ProceduralRock rock = hit.GetComponentInParent<ProceduralRock>();
-                if (rock != null && rock.IsSliced)
+                if (rock == null) continue;
+
+                int value = rock.GetEstimatedValue();
+                totalEarnings += value;
+                count++;
+                if (rock.Method == CutMethod.RoughSmash) smashCount++;
+
+                if (rock.TryGetComponent<NetworkObject>(out var netObj) && netObj.IsSpawned)
                 {
-                    int value = rock.GetEstimatedValue();
-                    totalEarnings += value;
-                    count++;
+                    netObj.Despawn(true);
+                }
+                else
+                {
                     Destroy(rock.gameObject);
                 }
             }
 
             if (totalEarnings > 0)
             {
-                PlayerWallet.Instance?.AddMoney(totalEarnings, $"Sold {count} Jade Piece{(count > 1 ? "s" : "")}");
-                if (audioSource != null && coinSound != null)
+                sellerWallet?.ServerAddMoney(totalEarnings, $"Sold {count} Jade Piece{(count > 1 ? "s" : "")}");
+
+                if (!IsSpawned && audioSource != null && coinSound != null)
                 {
                     audioSource.PlayOneShot(coinSound);
                 }
@@ -169,22 +325,18 @@ namespace SeekingForJade.Economy
 
         public string GetAppraisalPrompt()
         {
-            Vector3 center = scaleZone != null ? scaleZone.position : transform.position;
-            Collider[] hits = Physics.OverlapSphere(center, scaleCheckRadius);
+            CollectScaleRocks(scaleRockBuffer);
 
             int totalVal = 0;
             int sawCount = 0;
             int smashCount = 0;
 
-            foreach (var hit in hits)
+            foreach (var rock in scaleRockBuffer)
             {
-                ProceduralRock rock = hit.GetComponentInParent<ProceduralRock>();
-                if (rock != null && rock.IsSliced)
-                {
-                    totalVal += rock.GetEstimatedValue();
-                    if (rock.Method == CutMethod.RoughSmash) smashCount++;
-                    else sawCount++;
-                }
+                if (rock == null) continue;
+                totalVal += rock.GetEstimatedValue();
+                if (rock.Method == CutMethod.RoughSmash) smashCount++;
+                else sawCount++;
             }
 
             int count = sawCount + smashCount;
@@ -208,6 +360,22 @@ namespace SeekingForJade.Economy
             }
 
             return "Scale Empty: Place Sliced Jade here to sell";
+        }
+
+        private void CollectScaleRocks(HashSet<ProceduralRock> results)
+        {
+            results.Clear();
+            Vector3 center = scaleZone != null ? scaleZone.position : transform.position;
+            Collider[] hits = Physics.OverlapSphere(center, scaleCheckRadius);
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                ProceduralRock rock = hits[i].GetComponentInParent<ProceduralRock>();
+                if (rock != null && rock.IsSliced && !rock.IsMarketDisplay)
+                {
+                    results.Add(rock);
+                }
+            }
         }
 
         // --- Master Chen Dialogue & Guidance ---
@@ -240,15 +408,18 @@ namespace SeekingForJade.Economy
 
         public int GetFirstAvailablePrice()
         {
-            if (activeDisplayRocks == null) return 150;
-            for (int i = 0; i < activeDisplayRocks.Length; i++)
+            if (activeDisplayRocks != null)
             {
-                if (activeDisplayRocks[i] != null)
+                for (int i = 0; i < activeDisplayRocks.Length; i++)
                 {
-                    return activeDisplayRocks[i].MarketPrice;
+                    if (activeDisplayRocks[i] != null && activeDisplayRocks[i].IsMarketDisplay)
+                    {
+                        return activeDisplayRocks[i].MarketPrice;
+                    }
                 }
             }
-            return 150;
+
+            return (boulderPrices != null && boulderPrices.Length > 0) ? boulderPrices[0] : 150;
         }
 
         public bool TryBuyFirstAvailable(out ProceduralRock boughtRock)
@@ -265,6 +436,46 @@ namespace SeekingForJade.Economy
                 }
             }
             return false;
+        }
+
+        private static PlayerInteraction GetPlayerInteractionForClient(ulong clientId)
+        {
+            if (NetworkManager.Singleton == null || NetworkManager.Singleton.ConnectedClients == null)
+                return null;
+
+            if (NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out var client) &&
+                client.PlayerObject != null &&
+                client.PlayerObject.TryGetComponent<PlayerInteraction>(out var interaction))
+            {
+                return interaction;
+            }
+            return null;
+        }
+
+        private static ClientRpcParams BuildClientRpcParams(ulong clientId)
+        {
+            return new ClientRpcParams
+            {
+                Send = new ClientRpcSendParams
+                {
+                    TargetClientIds = new[] { clientId }
+                }
+            };
+        }
+
+        [ClientRpc]
+        private void PlayCoinAudioClientRpc()
+        {
+            if (audioSource != null && coinSound != null)
+            {
+                audioSource.PlayOneShot(coinSound);
+            }
+        }
+
+        [ClientRpc]
+        private void ShowTraderDialogueClientRpc(string message, ClientRpcParams rpcParams = default)
+        {
+            GameHUD.EnsureExists().ShowDialogue("Master Chen · Jade Merchant", message, 6.5f);
         }
     }
 }

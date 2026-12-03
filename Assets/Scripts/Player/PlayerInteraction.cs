@@ -17,6 +17,10 @@ namespace SeekingForJade.Player
         [SerializeField] private Transform holdPoint;
         [SerializeField] private Transform playerCamera;
 
+        [Header("Audio")]
+        [SerializeField] private AudioSource audioSource;
+        [SerializeField] private AudioClip pickupDropSound;
+
         [Header("State")]
         [SerializeField] private ProceduralRock carriedRock;
         [SerializeField] private string currentPrompt = "";
@@ -34,6 +38,8 @@ namespace SeekingForJade.Player
             NetworkVariableWritePermission.Owner
         );
 
+        public bool IsCarryingRock => IsSpawned ? netCarriedRock.Value.TryGet(out _) : carriedRock != null;
+
         private void Awake()
         {
             if (playerCamera == null)
@@ -49,13 +55,23 @@ namespace SeekingForJade.Player
                 hp.transform.localPosition = new Vector3(0.35f, -0.3f, 0.85f);
                 holdPoint = hp.transform;
             }
+
+            if (audioSource == null)
+            {
+                audioSource = GetComponent<AudioSource>();
+            }
+            if (audioSource != null)
+            {
+                audioSource.spatialBlend = 1.0f;
+                audioSource.playOnAwake = false;
+            }
         }
 
         public override void OnNetworkSpawn()
         {
             netCarriedRock.OnValueChanged += OnCarriedRockChanged;
 
-            if (netCarriedRock.Value.TryGet(out NetworkObject rockNetObj))
+            if (netCarriedRock.Value.TryGet(out _))
             {
                 OnCarriedRockChanged(default, netCarriedRock.Value);
             }
@@ -68,12 +84,29 @@ namespace SeekingForJade.Player
 
         private void OnCarriedRockChanged(NetworkObjectReference oldRef, NetworkObjectReference newRef)
         {
+            // Clean up previously held rock if switching/clearing
+            if (oldRef.TryGet(out NetworkObject oldRockObj))
+            {
+                bool stillSame = newRef.TryGet(out NetworkObject checkNew) && checkNew == oldRockObj;
+                if (!stillSame)
+                {
+                    if (oldRockObj.TryGetComponent<Collider>(out var oldCol))
+                    {
+                        oldCol.enabled = true;
+                    }
+                    if (oldRockObj.TryGetComponent<Unity.Netcode.Components.NetworkTransform>(out var oldNt))
+                    {
+                        oldNt.enabled = true;
+                    }
+                }
+            }
+
             if (newRef.TryGet(out NetworkObject newRockObj))
             {
                 carriedRock = newRockObj.GetComponent<ProceduralRock>();
                 if (carriedRock != null)
                 {
-                    // Disable collider while carried so player movement is never blocked!
+                    // Disable collider while carried so player movement is never blocked
                     if (carriedRock.TryGetComponent<Collider>(out var col))
                     {
                         col.enabled = false;
@@ -95,18 +128,7 @@ namespace SeekingForJade.Player
             }
             else
             {
-                if (carriedRock != null)
-                {
-                    if (carriedRock.TryGetComponent<Collider>(out var col))
-                    {
-                        col.enabled = true;
-                    }
-                    if (carriedRock.TryGetComponent<Unity.Netcode.Components.NetworkTransform>(out var netTransform))
-                    {
-                        netTransform.enabled = true;
-                    }
-                    carriedRock = null;
-                }
+                carriedRock = null;
             }
         }
 
@@ -166,14 +188,48 @@ namespace SeekingForJade.Player
             {
                 if (hitSomething)
                 {
+                    // 1. Check Cutting Workstation
                     CuttingSawStation saw = hit.collider.GetComponentInParent<CuttingSawStation>();
-                    if (saw != null && saw.State == SawState.Idle)
+                    if (saw != null)
                     {
-                        currentPrompt = "[E] Clamp Rock into Saw";
-                        if (interactPressed)
+                        if (saw.State == SawState.Idle)
                         {
-                            ClampRockToSaw(saw);
-                            return;
+                            if (carriedRock.IsSliced)
+                            {
+                                currentPrompt = "Already Sliced — place on Master Chen's scale to sell!";
+                            }
+                            else
+                            {
+                                currentPrompt = "[E] Clamp Rock into Saw";
+                                if (interactPressed)
+                                {
+                                    ClampRockToSaw(saw);
+                                    return;
+                                }
+                            }
+                        }
+                        else if (saw.State == SawState.Cutting)
+                        {
+                            currentPrompt = "Saw is currently cutting...";
+                        }
+                    }
+
+                    // 2. Check Player-to-Player Rock Handoff / Swap
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        PlayerInteraction otherPlayer = hit.collider.GetComponentInParent<PlayerInteraction>();
+                        if (otherPlayer != null && otherPlayer != this && IsSpawned && otherPlayer.IsSpawned)
+                        {
+                            ulong otherNum = otherPlayer.OwnerClientId + 1;
+                            currentPrompt = otherPlayer.IsCarryingRock
+                                ? $"[E] Swap Rocks with Player #{otherNum}"
+                                : $"[E] Hand Off Rock to Player #{otherNum}";
+
+                            if (interactPressed)
+                            {
+                                RequestHandOffRockServerRpc(otherPlayer.NetworkObject);
+                                return;
+                            }
                         }
                     }
                 }
@@ -209,7 +265,10 @@ namespace SeekingForJade.Player
                             currentPrompt = "[E] Start Cutting Saw";
                             if (interactPressed)
                             {
-                                saw.StartCut();
+                                if (IsSpawned && saw.IsSpawned)
+                                    saw.RequestStartCutServerRpc();
+                                else
+                                    saw.StartCut();
                                 return;
                             }
                         }
@@ -218,9 +277,16 @@ namespace SeekingForJade.Player
                             currentPrompt = "[E] Reset Saw Station";
                             if (interactPressed)
                             {
-                                saw.ResetStation();
+                                if (IsSpawned && saw.IsSpawned)
+                                    saw.RequestResetStationServerRpc();
+                                else
+                                    saw.ResetStation();
                                 return;
                             }
+                        }
+                        else if (saw.State == SawState.Cutting)
+                        {
+                            currentPrompt = "Cutting in progress...";
                         }
                     }
 
@@ -233,7 +299,7 @@ namespace SeekingForJade.Player
                         {
                             if (IsSpawned && !IsServer)
                             {
-                                if (mine.TryGetComponent<NetworkObject>(out var mineNetObj))
+                                if (mine.TryGetComponent<NetworkObject>(out var mineNetObj) && mineNetObj.IsSpawned)
                                 {
                                     RequestMineRockServerRpc(mineNetObj);
                                 }
@@ -247,7 +313,7 @@ namespace SeekingForJade.Player
                             }
                             else
                             {
-                                if (mine.TryMineRock(out GameObject spawnedRock))
+                                if (mine.TryMineRock(out _))
                                 {
                                     SeekingForJade.VFX.RockVFXManager.SpawnSmashImpactVFX(mine.transform.position + Vector3.up * 0.8f, Vector3.up);
                                     PlayerVisuals vis = GetComponent<PlayerVisuals>();
@@ -269,7 +335,14 @@ namespace SeekingForJade.Player
                             currentPrompt = trader.GetAppraisalPrompt();
                             if (interactPressed)
                             {
-                                trader.TrySellPlacedSlices(out _, out _);
+                                if (IsSpawned && trader.IsSpawned)
+                                {
+                                    trader.RequestSellPlacedSlicesServerRpc();
+                                }
+                                else
+                                {
+                                    trader.TrySellPlacedSlices(out _, out _);
+                                }
                                 return;
                             }
                         }
@@ -293,7 +366,11 @@ namespace SeekingForJade.Player
                             }
                             if (buyPressed)
                             {
-                                if (trader.TryBuyFirstAvailable(out ProceduralRock boughtRock))
+                                if (IsSpawned && trader.IsSpawned)
+                                {
+                                    trader.RequestBuyFirstAvailableServerRpc();
+                                }
+                                else if (trader.TryBuyFirstAvailable(out ProceduralRock boughtRock))
                                 {
                                     PickUpRock(boughtRock);
                                 }
@@ -312,9 +389,16 @@ namespace SeekingForJade.Player
                             if (interactPressed || buyPressed)
                             {
                                 JadeTraderNPC traderNpc = Object.FindAnyObjectByType<JadeTraderNPC>();
-                                if (traderNpc != null && traderNpc.TryBuyDisplayRock(rock))
+                                if (traderNpc != null)
                                 {
-                                    PickUpRock(rock);
+                                    if (IsSpawned && traderNpc.IsSpawned && rock.TryGetComponent<NetworkObject>(out var rockNetObj) && rockNetObj.IsSpawned)
+                                    {
+                                        traderNpc.RequestBuyDisplayRockServerRpc(rockNetObj);
+                                    }
+                                    else if (traderNpc.TryBuyDisplayRock(rock))
+                                    {
+                                        PickUpRock(rock);
+                                    }
                                 }
                                 return;
                             }
@@ -347,12 +431,54 @@ namespace SeekingForJade.Player
                 carriedRock.transform.rotation = holdPoint.rotation;
             }
 
-            // 2. Server updates rock position on network so NetworkTransform replicates it
+            // 2. Server updates rock position on network so position matches holdPoint
             if (IsSpawned && IsServer && netCarriedRock.Value.TryGet(out NetworkObject rockNetObj))
             {
                 rockNetObj.transform.position = holdPoint.position;
                 rockNetObj.transform.rotation = holdPoint.rotation;
             }
+        }
+
+        public bool ServerGiveRockToPlayer(NetworkObject rockNetObj)
+        {
+            if (rockNetObj == null) return false;
+            if (IsSpawned && !IsServer) return false;
+
+            if (IsSpawned)
+            {
+                netCarriedRock.Value = rockNetObj;
+            }
+
+            if (rockNetObj.TryGetComponent<ProceduralRock>(out var rock))
+            {
+                carriedRock = rock;
+                if (rock.TryGetComponent<Rigidbody>(out var rb))
+                {
+                    if (!rb.isKinematic)
+                    {
+                        rb.linearVelocity = Vector3.zero;
+                        rb.angularVelocity = Vector3.zero;
+                    }
+                    rb.isKinematic = true;
+                }
+
+                if (rock.TryGetComponent<RockImpactBreaker>(out var breaker))
+                {
+                    breaker.ResetBreaker();
+                }
+            }
+
+            if (IsSpawned)
+            {
+                SetRockColliderClientRpc(rockNetObj, false);
+                PlayInteractionAudioClientRpc();
+            }
+            else
+            {
+                PlayPickupDropSoundLocal();
+            }
+
+            return true;
         }
 
         private void PickUpRock(ProceduralRock rock)
@@ -396,6 +522,10 @@ namespace SeekingForJade.Player
                     }
                 }
             }
+            else
+            {
+                PlayPickupDropSoundLocal();
+            }
         }
 
         private void ThrowRock()
@@ -432,6 +562,8 @@ namespace SeekingForJade.Player
                     breaker.ResetBreaker();
                     breaker.IsArmed = true;
                 }
+
+                PlayPickupDropSoundLocal();
             }
         }
 
@@ -464,54 +596,44 @@ namespace SeekingForJade.Player
                 {
                     breaker.IsArmed = false;
                 }
+
+                PlayPickupDropSoundLocal();
             }
         }
 
         private void ClampRockToSaw(CuttingSawStation saw)
         {
-            ProceduralRock rockToClamp = carriedRock;
-            carriedRock = null;
+            if (saw == null || carriedRock == null) return;
 
-            if (IsSpawned)
+            if (IsSpawned && saw.IsSpawned)
             {
-                RequestClampRockToSawServerRpc();
+                RequestClampRockToSawServerRpc(saw.NetworkObject);
             }
-
-            saw.TryLoadRock(rockToClamp);
+            else
+            {
+                ProceduralRock rockToClamp = carriedRock;
+                carriedRock = null;
+                saw.TryLoadRock(rockToClamp);
+            }
         }
 
         [ServerRpc]
         private void RequestPickUpServerRpc(NetworkObjectReference rockRef)
         {
             if (!rockRef.TryGet(out NetworkObject rockNetObj)) return;
+            if (netCarriedRock.Value.TryGet(out _)) return;
 
-            if (Vector3.Distance(transform.position, rockNetObj.transform.position) > reachDistance + 2.0f)
+            if (Vector3.Distance(transform.position, rockNetObj.transform.position) > reachDistance + 2.5f)
             {
                 return;
             }
 
-            netCarriedRock.Value = rockRef;
-
-            if (rockNetObj.TryGetComponent<ProceduralRock>(out var rock))
+            if (rockNetObj.TryGetComponent<ProceduralRock>(out var rock) && rock.IsMarketDisplay)
             {
-                if (rock.TryGetComponent<Rigidbody>(out var rb))
-                {
-                    if (!rb.isKinematic)
-                    {
-                        rb.linearVelocity = Vector3.zero;
-                        rb.angularVelocity = Vector3.zero;
-                    }
-                    rb.isKinematic = true;
-                }
-
-                SetRockColliderClientRpc(rockRef, false);
-
-                if (rock.TryGetComponent<RockImpactBreaker>(out var breaker))
-                {
-                    breaker.ResetBreaker();
-                    breaker.IsArmed = true;
-                }
+                return;
             }
+
+            ServerGiveRockToPlayer(rockNetObj);
         }
 
         [ServerRpc]
@@ -522,6 +644,7 @@ namespace SeekingForJade.Player
                 netCarriedRock.Value = default;
 
                 SetRockColliderClientRpc(rockNetObj, true);
+                PlayInteractionAudioClientRpc();
 
                 if (rockNetObj.TryGetComponent<ProceduralRock>(out var rock))
                 {
@@ -552,6 +675,7 @@ namespace SeekingForJade.Player
                 netCarriedRock.Value = default;
 
                 SetRockColliderClientRpc(rockNetObj, true);
+                PlayInteractionAudioClientRpc();
 
                 if (rockNetObj.TryGetComponent<ProceduralRock>(out var rock))
                 {
@@ -570,12 +694,62 @@ namespace SeekingForJade.Player
         }
 
         [ServerRpc]
-        private void RequestClampRockToSawServerRpc()
+        private void RequestClampRockToSawServerRpc(NetworkObjectReference sawRef)
         {
-            if (netCarriedRock.Value.TryGet(out NetworkObject rockNetObj))
+            if (!netCarriedRock.Value.TryGet(out NetworkObject rockNetObj)) return;
+            if (!sawRef.TryGet(out NetworkObject sawNetObj)) return;
+            if (!sawNetObj.TryGetComponent<CuttingSawStation>(out var saw)) return;
+            if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
+
+            if (Vector3.Distance(transform.position, saw.transform.position) > reachDistance + 2.5f) return;
+            if (saw.State != SawState.Idle || rock.IsSliced) return;
+
+            netCarriedRock.Value = default;
+            SetRockColliderClientRpc(rockNetObj, true);
+            saw.ServerLoadRock(rock);
+        }
+
+        [ServerRpc]
+        private void RequestHandOffRockServerRpc(NetworkObjectReference targetPlayerRef)
+        {
+            if (!netCarriedRock.Value.TryGet(out NetworkObject senderRockObj)) return;
+            if (!targetPlayerRef.TryGet(out NetworkObject targetNetObj)) return;
+            if (!targetNetObj.TryGetComponent<PlayerInteraction>(out var targetPlayer)) return;
+            if (targetPlayer == this) return;
+
+            if (Vector3.Distance(transform.position, targetPlayer.transform.position) > reachDistance + 2.5f)
             {
+                return;
+            }
+
+            PlayerWallet senderWallet = PlayerWallet.GetForClient(OwnerClientId);
+            PlayerWallet targetWallet = PlayerWallet.GetForClient(targetPlayer.OwnerClientId);
+            ulong senderNum = OwnerClientId + 1;
+            ulong targetNum = targetPlayer.OwnerClientId + 1;
+
+            if (targetPlayer.netCarriedRock.Value.TryGet(out NetworkObject targetRockObj))
+            {
+                // Swap rocks between both players
+                netCarriedRock.Value = targetRockObj;
+                targetPlayer.netCarriedRock.Value = senderRockObj;
+
+                SetRockColliderClientRpc(targetRockObj, false);
+                SetRockColliderClientRpc(senderRockObj, false);
+                PlayInteractionAudioClientRpc();
+                targetPlayer.PlayInteractionAudioClientRpc();
+
+                senderWallet?.ServerNotifyToast($"Swapped rocks with Player #{targetNum}", true);
+                targetWallet?.ServerNotifyToast($"Swapped rocks with Player #{senderNum}", true);
+            }
+            else
+            {
+                // Hand off rock to empty-handed player
                 netCarriedRock.Value = default;
-                SetRockColliderClientRpc(rockNetObj, true);
+                targetPlayer.ServerGiveRockToPlayer(senderRockObj);
+                PlayInteractionAudioClientRpc();
+
+                senderWallet?.ServerNotifyToast($"Handed rock to Player #{targetNum}", true);
+                targetWallet?.ServerNotifyToast($"Received rock from Player #{senderNum}", true);
             }
         }
 
@@ -604,6 +778,20 @@ namespace SeekingForJade.Player
             }
         }
 
+        [ClientRpc]
+        private void PlayInteractionAudioClientRpc()
+        {
+            PlayPickupDropSoundLocal();
+        }
+
+        private void PlayPickupDropSoundLocal()
+        {
+            if (audioSource != null && pickupDropSound != null)
+            {
+                audioSource.PlayOneShot(pickupDropSound, 0.75f);
+            }
+        }
+
         [ServerRpc]
         private void RequestMineRockServerRpc(NetworkObjectReference mineRef)
         {
@@ -612,7 +800,7 @@ namespace SeekingForJade.Player
                 MiningPile mine = mineObj.GetComponent<MiningPile>();
                 if (mine != null && mine.IsReady)
                 {
-                    if (mine.TryMineRock(out GameObject spawnedRock))
+                    if (mine.TryMineRock(out _))
                     {
                         SeekingForJade.VFX.RockVFXManager.SpawnSmashImpactVFX(mine.transform.position + Vector3.up * 0.8f, Vector3.up);
                     }
@@ -628,7 +816,7 @@ namespace SeekingForJade.Player
             {
                 if (Vector3.Distance(mine.transform.position, position) < 2.5f && mine.IsReady)
                 {
-                    if (mine.TryMineRock(out GameObject spawnedRock))
+                    if (mine.TryMineRock(out _))
                     {
                         SeekingForJade.VFX.RockVFXManager.SpawnSmashImpactVFX(mine.transform.position + Vector3.up * 0.8f, Vector3.up);
                     }

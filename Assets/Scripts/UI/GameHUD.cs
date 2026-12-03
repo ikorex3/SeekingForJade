@@ -314,15 +314,22 @@ namespace SeekingForJade.UI
                 walletAmountText.text = $"${cash:N0}";
             }
 
-            if (!string.IsNullOrEmpty(transactionMsg) && toastRoot != null)
+            if (!string.IsNullOrEmpty(transactionMsg))
             {
-                toastText.text = transactionMsg;
-                toastText.color = transactionMsg.StartsWith("+") ? PositiveGreenColor : WarningRedColor;
-                toastTimer = 3.2f;
-                if (!toastRoot.activeSelf)
-                {
-                    toastRoot.SetActive(true);
-                }
+                ShowToast(transactionMsg, transactionMsg.StartsWith("+"));
+            }
+        }
+
+        public void ShowToast(string message, bool isPositive = true, float duration = 3.2f)
+        {
+            if (string.IsNullOrEmpty(message) || toastRoot == null || toastText == null) return;
+
+            toastText.text = message;
+            toastText.color = isPositive ? PositiveGreenColor : WarningRedColor;
+            toastTimer = duration;
+            if (!toastRoot.activeSelf)
+            {
+                toastRoot.SetActive(true);
             }
         }
 

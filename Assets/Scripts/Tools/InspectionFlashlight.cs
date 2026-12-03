@@ -38,6 +38,7 @@ namespace SeekingForJade.Tools
 
         public bool IsOn => spotLight != null && spotLight.enabled;
         public int CurrentMode => currentMode;
+        public bool IsInspectingTapeRock => isInspectingTapeRock;
 
         private bool IsLocalPlayer => ownerNetworkObject == null || !ownerNetworkObject.IsSpawned || ownerNetworkObject.IsOwner;
 

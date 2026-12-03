@@ -215,6 +215,27 @@ namespace SeekingForJade.Jade
                 rockData = ProceduralRockGenerator.GetRockDataByName(state.RockDataName.ToString());
             }
 
+            if (rockData != null && rockData.crustMaterial != null)
+            {
+                if (meshRenderer == null) meshRenderer = GetComponent<MeshRenderer>();
+                if (meshRenderer != null)
+                {
+                    Material[] mats = meshRenderer.sharedMaterials;
+                    if (mats == null || mats.Length <= 1)
+                    {
+                        if (meshRenderer.sharedMaterial != rockData.crustMaterial)
+                        {
+                            meshRenderer.sharedMaterial = rockData.crustMaterial;
+                        }
+                    }
+                    else if (mats[0] != rockData.crustMaterial)
+                    {
+                        mats[0] = rockData.crustMaterial;
+                        meshRenderer.sharedMaterials = mats;
+                    }
+                }
+            }
+
             if (TryGetComponent<MeshFilter>(out var filter) && rockSeed != 0)
             {
                 // 1. Generate base procedural mesh if unsliced and seed updated or missing
@@ -259,18 +280,13 @@ namespace SeekingForJade.Jade
                 }
             }
 
-            if (rockData != null && rockData.crustMaterial != null)
-            {
-                if (meshRenderer == null) meshRenderer = GetComponent<MeshRenderer>();
-                if (meshRenderer != null && meshRenderer.sharedMaterial == null)
-                {
-                    meshRenderer.sharedMaterial = rockData.crustMaterial;
-                }
-            }
-
             if (TryGetComponent<Rigidbody>(out var rb))
             {
-                rb.isKinematic = isMarketDisplay;
+                bool isCarried = TryGetComponent<NetworkTransform>(out var nt) && !nt.enabled;
+                if (!isCarried)
+                {
+                    rb.isKinematic = isMarketDisplay;
+                }
             }
 
             ApplyVisualProperties();
@@ -569,6 +585,27 @@ namespace SeekingForJade.Jade
                 capBlock.SetFloat("_JadePurity", quality.purity);
                 capBlock.SetFloat("_JadeCracks", quality.crackSeverity);
                 meshRenderer.SetPropertyBlock(capBlock, 1);
+            }
+        }
+
+        [ClientRpc]
+        public void BroadcastSmashEffectClientRpc(Vector3 impactPoint, Vector3 surfaceNormal)
+        {
+            if (!IsServer)
+            {
+                try
+                {
+                    SeekingForJade.VFX.RockVFXManager.SpawnSmashImpactVFX(impactPoint, surfaceNormal);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[ProceduralRock] Client smash VFX warning: {ex.Message}");
+                }
+            }
+
+            if (TryGetComponent<RockImpactBreaker>(out var breaker))
+            {
+                breaker.PlaySmashAudio(impactPoint);
             }
         }
 
