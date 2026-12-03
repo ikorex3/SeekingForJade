@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SeekingForJade.Audio;
 using SeekingForJade.Core;
 using SeekingForJade.Environment;
 using TMPro;
@@ -122,6 +123,16 @@ namespace SeekingForJade.UI
         private int pendingResIndex = 0;
         private int pendingDisplayModeIndex = 0;
         private int pendingQualityIndex = 0;
+        private TextMeshProUGUI voiceStatusHintText;
+        private TextMeshProUGUI micDeviceValueText;
+        private UnityEngine.UI.Image voiceModeBtnBg;
+        private TextMeshProUGUI voiceModeBtnText;
+        private UnityEngine.UI.Slider voiceInputVolSlider;
+        private TextMeshProUGUI voiceInputVolValText;
+        private UnityEngine.UI.Slider voiceOutputVolSlider;
+        private TextMeshProUGUI voiceOutputVolValText;
+        private int pendingMicDeviceIndex = 0;
+        private bool voiceEventSubscribed = false;
         private bool isPopulatingSettingsUi = false;
 
         // Pause Menu dynamic controls
@@ -169,6 +180,12 @@ namespace SeekingForJade.UI
 
         private void OnDestroy()
         {
+            if (voiceEventSubscribed && ProximityVoiceManager.Instance != null)
+            {
+                ProximityVoiceManager.Instance.OnVoiceStateChanged -= HandleVoiceStateUpdated;
+                voiceEventSubscribed = false;
+            }
+
             if (Instance == this)
             {
                 Instance = null;
@@ -225,7 +242,15 @@ namespace SeekingForJade.UI
             else if (newState == MenuState.NewGame) PrepareNewGamePanel();
             else if (newState == MenuState.LoadGame) RefreshLoadGameList();
             else if (newState == MenuState.JoinMultiplayer) RefreshJoinPanel();
-            else if (newState == MenuState.Settings) PopulateSettingsControls();
+            else if (newState == MenuState.Settings)
+            {
+                if (!voiceEventSubscribed && ProximityVoiceManager.Instance != null)
+                {
+                    ProximityVoiceManager.Instance.OnVoiceStateChanged += HandleVoiceStateUpdated;
+                    voiceEventSubscribed = true;
+                }
+                PopulateSettingsControls();
+            }
             else if (newState == MenuState.PauseMenu) RefreshPauseMenu();
         }
 
@@ -264,6 +289,7 @@ namespace SeekingForJade.UI
 
             GameHUD hud = GameHUD.EnsureExists();
             hud.SetSessionBadge("");
+            hud.SetVoiceStatus("", Color.white, false);
             hud.SetHudVisible(false);
 
             SetMenuState(MenuState.MainMenu);
@@ -466,7 +492,9 @@ namespace SeekingForJade.UI
                 SaveSlotManager.ClearActiveSession();
                 LobbyCameraController.SetLocalPlayerPresent(false);
                 LobbyCameraController.RefreshActiveState();
-                GameHUD.EnsureExists().SetSessionBadge("");
+                GameHUD hud = GameHUD.EnsureExists();
+                hud.SetSessionBadge("");
+                hud.SetVoiceStatus("", Color.white, false);
                 SetMenuState(MenuState.MainMenu);
                 SetMainStatus("Disconnected from session.", true);
             }
@@ -897,17 +925,17 @@ namespace SeekingForJade.UI
 
         private void BuildSettingsPanel(Transform parent)
         {
-            settingsPanel = CreateFramedCard(parent, "SettingsPanel", out RectTransform rt, out RectTransform inner, 920f, 580f, PanelBgDeepColor, GoldBorderColor, 2.5f);
+            settingsPanel = CreateFramedCard(parent, "SettingsPanel", out RectTransform rt, out RectTransform inner, 940f, 700f, PanelBgDeepColor, GoldBorderColor, 2.5f);
             CenterRect(rt);
             AddPreferredVerticalFitter(settingsPanel);
 
-            ConfigureInnerVlg(inner, new RectOffset(28, 28, 24, 24), 16f);
+            ConfigureInnerVlg(inner, new RectOffset(26, 26, 20, 20), 12f);
 
             CreateTMPText(inner, "Header", "SETTINGS", 26f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
             CreateDivider(inner, 2f);
 
             // Two-column container
-            GameObject columns = CreateHorizontalRow(inner, "SettingsColumns", 24f, 0f);
+            GameObject columns = CreateHorizontalRow(inner, "SettingsColumns", 22f, 0f);
             columns.GetComponent<UnityEngine.UI.LayoutElement>().preferredHeight = -1f;
             columns.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childForceExpandHeight = false;
 
@@ -975,8 +1003,65 @@ namespace SeekingForJade.UI
                 fovValText.text = $"{rounded:F0}°";
             });
 
+            // Full-width Voice Chat (Vivox) section
+            GameObject voiceCard = CreateInsetColumn(inner, "VoiceSection", out RectTransform voiceInner);
+            UnityEngine.UI.VerticalLayoutGroup voiceVlg = voiceInner.GetComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            voiceVlg.padding = new RectOffset(18, 18, 12, 12);
+            voiceVlg.spacing = 8f;
+
+            GameObject voiceHdrRow = CreateHorizontalRow(voiceInner, "VoiceHdrRow", 10f, 22f);
+            TextMeshProUGUI voiceHdr = CreateTMPText(voiceHdrRow.transform, "VoiceHdr", "VOICE CHAT (VIVOX 3D PROXIMITY)", 15f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Left);
+            voiceHdr.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
+            voiceStatusHintText = CreateTMPText(voiceHdrRow.transform, "VoiceStatusHint", "4m Clear · 24m Fade", 13.5f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Right);
+
+            GameObject voiceCols = CreateHorizontalRow(voiceInner, "VoiceCols", 22f, 0f);
+            voiceCols.GetComponent<UnityEngine.UI.LayoutElement>().preferredHeight = -1f;
+            voiceCols.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childForceExpandHeight = false;
+
+            GameObject voiceLeft = new GameObject("VoiceLeft");
+            voiceLeft.transform.SetParent(voiceCols.transform, false);
+            voiceLeft.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
+            UnityEngine.UI.VerticalLayoutGroup vlVlg = voiceLeft.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            vlVlg.spacing = 10f;
+            vlVlg.childControlWidth = true;
+            vlVlg.childControlHeight = true;
+            vlVlg.childForceExpandWidth = true;
+
+            CreateStepperRow(voiceLeft.transform, "Microphone Device", out micDeviceValueText, () => StepMicDevice(-1), () => StepMicDevice(1));
+            CreateToggleRow(voiceLeft.transform, "Voice Mode", out voiceModeBtnBg, out voiceModeBtnText, () =>
+            {
+                PlayClick();
+                bool currentPtt = ProximityVoiceManager.Instance != null ? ProximityVoiceManager.Instance.IsPushToTalkEnabled : GameSettingsManager.VoicePushToTalk;
+                GameSettingsManager.SetVoicePushToTalk(!currentPtt);
+                UpdateSettingsToggleVisuals();
+            });
+            voiceModeBtnBg.transform.parent.GetComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 148f;
+
+            GameObject voiceRight = new GameObject("VoiceRight");
+            voiceRight.transform.SetParent(voiceCols.transform, false);
+            voiceRight.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
+            UnityEngine.UI.VerticalLayoutGroup vrVlg = voiceRight.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            vrVlg.spacing = 10f;
+            vrVlg.childControlWidth = true;
+            vrVlg.childControlHeight = true;
+            vrVlg.childForceExpandWidth = true;
+
+            voiceInputVolSlider = CreateSliderRow(voiceRight.transform, "Mic Input Gain", 0f, 1f, out voiceInputVolValText, val =>
+            {
+                if (isPopulatingSettingsUi) return;
+                GameSettingsManager.SetVoiceInputVolume(val);
+                voiceInputVolValText.text = $"{Mathf.RoundToInt(val * 100f)}%";
+            });
+
+            voiceOutputVolSlider = CreateSliderRow(voiceRight.transform, "Voice Chat Volume", 0f, 1f, out voiceOutputVolValText, val =>
+            {
+                if (isPopulatingSettingsUi) return;
+                GameSettingsManager.SetVoiceOutputVolume(val);
+                voiceOutputVolValText.text = $"{Mathf.RoundToInt(val * 100f)}%";
+            });
+
             // Footer buttons
-            GameObject footer = CreateHorizontalRow(inner, "FooterRow", 14f, 46f);
+            GameObject footer = CreateHorizontalRow(inner, "FooterRow", 14f, 44f);
             GameObject applyBtn = CreateButton(footer.transform, "ApplyDisplayBtn", "Apply Display", PrimaryBtnNormal, GoldBorderColor, 46f, out _, () =>
             {
                 PlayClick();
@@ -1030,6 +1115,7 @@ namespace SeekingForJade.UI
                 "<color=#F2CB63><b>[T]</b></color>  Switch Torch Spectrum (3000K / 6500K / UV)\n" +
                 "<color=#F2CB63><b>[B]</b></color>  Quick Buy Boulder at Master Chen\n" +
                 "<color=#F2CB63><b>[R]</b></color>  Switch Lathe Recipe (Pendant / Bangle)\n" +
+                "<color=#F2CB63><b>[M]</b></color>  Mute / Unmute Mic   ·   <color=#F2CB63><b>[V]</b></color>  Push-to-Talk\n" +
                 "<color=#F2CB63><b>[Esc]</b></color>  Pause Menu   ·   <color=#F2CB63><b>[F9]</b></color>  HUD Diagnostics",
                 15.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
             keysBody.lineSpacing = 12f;
@@ -1269,14 +1355,98 @@ namespace SeekingForJade.UI
             if (fovSlider != null) fovSlider.value = GameSettingsManager.FieldOfView;
             if (fovValText != null) fovValText.text = $"{GameSettingsManager.FieldOfView:F0}°";
 
+            if (voiceInputVolSlider != null) voiceInputVolSlider.value = GameSettingsManager.VoiceInputVolume;
+            if (voiceInputVolValText != null) voiceInputVolValText.text = $"{Mathf.RoundToInt(GameSettingsManager.VoiceInputVolume * 100f)}%";
+
+            if (voiceOutputVolSlider != null) voiceOutputVolSlider.value = GameSettingsManager.VoiceOutputVolume;
+            if (voiceOutputVolValText != null) voiceOutputVolValText.text = $"{Mathf.RoundToInt(GameSettingsManager.VoiceOutputVolume * 100f)}%";
+
             pendingResIndex = GameSettingsManager.FindResolutionIndex(GameSettingsManager.ResolutionWidth, GameSettingsManager.ResolutionHeight);
             pendingDisplayModeIndex = GameSettingsManager.FullScreenModeIndex;
             pendingQualityIndex = Mathf.Clamp(GameSettingsManager.QualityLevel, 0, Mathf.Max(0, QualitySettings.names.Length - 1));
 
             UpdateSettingsStepperTexts();
             UpdateSettingsToggleVisuals();
+            RefreshVoiceDeviceUI();
 
             isPopulatingSettingsUi = false;
+        }
+
+        private void StepMicDevice(int delta)
+        {
+            PlayClick();
+            if (ProximityVoiceManager.Instance == null)
+            {
+                RefreshVoiceDeviceUI();
+                return;
+            }
+
+            var devices = ProximityVoiceManager.Instance.GetAvailableInputDevices();
+            if (devices == null || devices.Count == 0)
+            {
+                RefreshVoiceDeviceUI();
+                return;
+            }
+
+            pendingMicDeviceIndex = (pendingMicDeviceIndex + delta + devices.Count) % devices.Count;
+            ProximityVoiceManager.Instance.SelectInputDeviceById(devices[pendingMicDeviceIndex].DeviceID);
+            RefreshVoiceDeviceUI();
+        }
+
+        private void HandleVoiceStateUpdated()
+        {
+            if (CurrentState == MenuState.Settings)
+            {
+                RefreshVoiceDeviceUI();
+                UpdateSettingsToggleVisuals();
+            }
+        }
+
+        private void RefreshVoiceDeviceUI()
+        {
+            var voiceMgr = ProximityVoiceManager.Instance;
+            if (voiceStatusHintText != null)
+            {
+                voiceStatusHintText.text = voiceMgr != null
+                    ? $"{voiceMgr.StatusSummary}  ·  {voiceMgr.ConversationalDistance}m / {voiceMgr.AudibleDistance}m 3D"
+                    : "4m Clear · 24m Fade";
+            }
+
+            if (micDeviceValueText == null) return;
+
+            var devices = voiceMgr != null ? voiceMgr.GetAvailableInputDevices() : null;
+            if (devices == null || devices.Count == 0)
+            {
+                pendingMicDeviceIndex = 0;
+                micDeviceValueText.text = "System Default";
+                return;
+            }
+
+            string targetId = GameSettingsManager.VoiceInputDeviceId;
+            if (string.IsNullOrEmpty(targetId) &&
+                Unity.Services.Vivox.VivoxService.Instance != null &&
+                Unity.Services.Vivox.VivoxService.Instance.ActiveInputDevice != null)
+            {
+                targetId = Unity.Services.Vivox.VivoxService.Instance.ActiveInputDevice.DeviceID;
+            }
+
+            int foundIdx = 0;
+            for (int i = 0; i < devices.Count; i++)
+            {
+                if (devices[i].DeviceID == targetId)
+                {
+                    foundIdx = i;
+                    break;
+                }
+            }
+
+            pendingMicDeviceIndex = Mathf.Clamp(foundIdx, 0, devices.Count - 1);
+            string devName = devices[pendingMicDeviceIndex].DeviceName ?? "Microphone";
+            if (devName.Length > 24)
+            {
+                devName = devName.Substring(0, 21) + "...";
+            }
+            micDeviceValueText.text = devName;
         }
 
         private void StepResolution(int delta)
@@ -1338,6 +1508,15 @@ namespace SeekingForJade.UI
                 vsyncBtnBg.color = on ? PrimaryBtnNormal : SecondaryBtnNormal;
                 vsyncBtnText.text = on ? "ON" : "OFF";
                 vsyncBtnText.color = on ? PositiveGreenColor : MutedTextColor;
+            }
+            if (voiceModeBtnBg != null && voiceModeBtnText != null)
+            {
+                bool isPtt = ProximityVoiceManager.Instance != null
+                    ? ProximityVoiceManager.Instance.IsPushToTalkEnabled
+                    : GameSettingsManager.VoicePushToTalk;
+                voiceModeBtnBg.color = isPtt ? SecondaryBtnNormal : PrimaryBtnNormal;
+                voiceModeBtnText.text = isPtt ? "PTT [V]" : "OPEN MIC [M]";
+                voiceModeBtnText.color = isPtt ? GoldBorderColor : PositiveGreenColor;
             }
         }
 
