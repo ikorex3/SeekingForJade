@@ -48,6 +48,7 @@ public class PlayerMovement : NetworkBehaviour
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+        SeekingForJade.Environment.LobbyCameraController.RefreshActiveState();
     }
 
     public override void OnNetworkDespawn()
@@ -56,6 +57,7 @@ public class PlayerMovement : NetworkBehaviour
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            SeekingForJade.Environment.LobbyCameraController.RefreshActiveState();
         }
     }
 

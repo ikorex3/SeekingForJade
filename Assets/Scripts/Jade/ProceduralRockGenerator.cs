@@ -10,6 +10,14 @@ namespace SeekingForJade.Jade
         private static GameObject rockNetworkPrefab;
         private static Dictionary<string, RockData> rockDataCache;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            rockNetworkPrefab = null;
+            rockDataCache = null;
+            cachedRockPackMeshes = null;
+        }
+
         public static RockData GetRockDataByName(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;

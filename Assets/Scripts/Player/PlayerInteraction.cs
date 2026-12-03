@@ -17,9 +17,17 @@ namespace SeekingForJade.Player
         [SerializeField] private Transform holdPoint;
         [SerializeField] private Transform playerCamera;
 
+        [Header("Audio")]
+        [SerializeField] private AudioSource audioSource;
+        [SerializeField] private AudioClip pickupDropSound;
+
         [Header("State")]
         [SerializeField] private ProceduralRock carriedRock;
         [SerializeField] private string currentPrompt = "";
+
+        private WindowGrindingStation activeGrinderHold;
+        private CoreDrillingStation activeDrillHold;
+        private BuffingWheelStation activeBuffHold;
 
         [Header("Network State")]
         private readonly NetworkVariable<NetworkObjectReference> netCarriedRock = new(
@@ -33,6 +41,8 @@ namespace SeekingForJade.Player
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Owner
         );
+
+        public bool IsCarryingRock => IsSpawned ? netCarriedRock.Value.TryGet(out _) : carriedRock != null;
 
         private void Awake()
         {
@@ -49,13 +59,23 @@ namespace SeekingForJade.Player
                 hp.transform.localPosition = new Vector3(0.35f, -0.3f, 0.85f);
                 holdPoint = hp.transform;
             }
+
+            if (audioSource == null)
+            {
+                audioSource = GetComponent<AudioSource>();
+            }
+            if (audioSource != null)
+            {
+                audioSource.spatialBlend = 1.0f;
+                audioSource.playOnAwake = false;
+            }
         }
 
         public override void OnNetworkSpawn()
         {
             netCarriedRock.OnValueChanged += OnCarriedRockChanged;
 
-            if (netCarriedRock.Value.TryGet(out NetworkObject rockNetObj))
+            if (netCarriedRock.Value.TryGet(out _))
             {
                 OnCarriedRockChanged(default, netCarriedRock.Value);
             }
@@ -64,16 +84,34 @@ namespace SeekingForJade.Player
         public override void OnNetworkDespawn()
         {
             netCarriedRock.OnValueChanged -= OnCarriedRockChanged;
+            ReleaseActiveHoldStations();
         }
 
         private void OnCarriedRockChanged(NetworkObjectReference oldRef, NetworkObjectReference newRef)
         {
+            // Clean up previously held rock if switching/clearing
+            if (oldRef.TryGet(out NetworkObject oldRockObj))
+            {
+                bool stillSame = newRef.TryGet(out NetworkObject checkNew) && checkNew == oldRockObj;
+                if (!stillSame)
+                {
+                    if (oldRockObj.TryGetComponent<Collider>(out var oldCol))
+                    {
+                        oldCol.enabled = true;
+                    }
+                    if (oldRockObj.TryGetComponent<Unity.Netcode.Components.NetworkTransform>(out var oldNt))
+                    {
+                        oldNt.enabled = true;
+                    }
+                }
+            }
+
             if (newRef.TryGet(out NetworkObject newRockObj))
             {
                 carriedRock = newRockObj.GetComponent<ProceduralRock>();
                 if (carriedRock != null)
                 {
-                    // Disable collider while carried so player movement is never blocked!
+                    // Disable collider while carried so player movement is never blocked
                     if (carriedRock.TryGetComponent<Collider>(out var col))
                     {
                         col.enabled = false;
@@ -95,18 +133,7 @@ namespace SeekingForJade.Player
             }
             else
             {
-                if (carriedRock != null)
-                {
-                    if (carriedRock.TryGetComponent<Collider>(out var col))
-                    {
-                        col.enabled = true;
-                    }
-                    if (carriedRock.TryGetComponent<Unity.Netcode.Components.NetworkTransform>(out var netTransform))
-                    {
-                        netTransform.enabled = true;
-                    }
-                    carriedRock = null;
-                }
+                carriedRock = null;
             }
         }
 
@@ -166,21 +193,180 @@ namespace SeekingForJade.Player
             {
                 if (hitSomething)
                 {
+                    // 1. Check Cutting Workstation
                     CuttingSawStation saw = hit.collider.GetComponentInParent<CuttingSawStation>();
-                    if (saw != null && saw.State == SawState.Idle)
+                    if (saw != null)
                     {
-                        currentPrompt = "[E] Clamp Rock into Saw";
-                        if (interactPressed)
+                        if (saw.State == SawState.Idle)
                         {
-                            ClampRockToSaw(saw);
-                            return;
+                            if (carriedRock.IsSliced)
+                            {
+                                currentPrompt = "Already Sliced — place on Master Chen's scale to sell!";
+                            }
+                            else
+                            {
+                                currentPrompt = "[E] Clamp Rock into Saw";
+                                if (interactPressed)
+                                {
+                                    ClampRockToSaw(saw);
+                                    return;
+                                }
+                            }
+                        }
+                        else if (saw.State == SawState.Cutting)
+                        {
+                            currentPrompt = "Saw is currently cutting...";
+                        }
+                    }
+
+                    // 2. Check Kai Chuang Window Grinder
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        WindowGrindingStation grinder = hit.collider.GetComponentInParent<WindowGrindingStation>();
+                        if (grinder != null)
+                        {
+                            if (grinder.State == GrinderState.Idle)
+                            {
+                                if (carriedRock.IsSliced || carriedRock.HasWindow || carriedRock.Form != CraftedForm.RawBoulder)
+                                {
+                                    currentPrompt = "Window Grinder requires an uncut, unwindowed boulder";
+                                }
+                                else
+                                {
+                                    currentPrompt = "[E] Mount Boulder on Window Grinder (Kai Chuang)";
+                                    if (interactPressed)
+                                    {
+                                        MountOnWindowGrinder(grinder);
+                                        return;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                currentPrompt = "Window Grinder is occupied";
+                            }
+                        }
+                    }
+
+                    // 3. Check Core Drilling Press
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        CoreDrillingStation drill = hit.collider.GetComponentInParent<CoreDrillingStation>();
+                        if (drill != null)
+                        {
+                            if (drill.State == DrillState.Idle)
+                            {
+                                if (!carriedRock.IsSliced || carriedRock.Form != CraftedForm.CutSlab)
+                                {
+                                    currentPrompt = "Core Drill Press requires a saw-cut jade slab";
+                                }
+                                else if (carriedRock.HasCoreDrilled)
+                                {
+                                    currentPrompt = "This slab has already been core-drilled";
+                                }
+                                else
+                                {
+                                    currentPrompt = "[E] Clamp Slab on Core Drill Press";
+                                    if (interactPressed)
+                                    {
+                                        MountOnCoreDrill(drill);
+                                        return;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                currentPrompt = "Core Drill Press is occupied";
+                            }
+                        }
+                    }
+
+                    // 4. Check Carving Lathe
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        CarvingLatheStation lathe = hit.collider.GetComponentInParent<CarvingLatheStation>();
+                        if (lathe != null)
+                        {
+                            if (lathe.State == LatheState.Idle)
+                            {
+                                if (carriedRock.Form != CraftedForm.CutSlab && carriedRock.Form != CraftedForm.CylindricalCore)
+                                {
+                                    currentPrompt = "Carving Lathe requires a cut jade slab or drilled core";
+                                }
+                                else
+                                {
+                                    currentPrompt = "[E] Mount Jade on Carving Lathe";
+                                    if (interactPressed)
+                                    {
+                                        MountOnCarvingLathe(lathe);
+                                        return;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                currentPrompt = "Carving Lathe is occupied";
+                            }
+                        }
+                    }
+
+                    // 5. Check Diamond Buffing Wheel
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        BuffingWheelStation buff = hit.collider.GetComponentInParent<BuffingWheelStation>();
+                        if (buff != null)
+                        {
+                            if (buff.State == BuffState.Idle)
+                            {
+                                if (!carriedRock.HasExposedJade)
+                                {
+                                    currentPrompt = "Expose jade first (Window Grinder or Saw) before polishing";
+                                }
+                                else if (carriedRock.PolishLevel >= 0.99f)
+                                {
+                                    currentPrompt = "This jade piece already has a Mirror Polish!";
+                                }
+                                else
+                                {
+                                    currentPrompt = "[E] Mount on Diamond Buffing Wheel (+35% Value)";
+                                    if (interactPressed)
+                                    {
+                                        MountOnBuffingWheel(buff);
+                                        return;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                currentPrompt = "Diamond Buffing Wheel is occupied";
+                            }
+                        }
+                    }
+
+                    // 6. Check Player-to-Player Rock Handoff / Swap
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        PlayerInteraction otherPlayer = hit.collider.GetComponentInParent<PlayerInteraction>();
+                        if (otherPlayer != null && otherPlayer != this && IsSpawned && otherPlayer.IsSpawned)
+                        {
+                            ulong otherNum = otherPlayer.OwnerClientId + 1;
+                            currentPrompt = otherPlayer.IsCarryingRock
+                                ? $"[E] Swap Rocks with Player #{otherNum}"
+                                : $"[E] Hand Off Rock to Player #{otherNum}";
+
+                            if (interactPressed)
+                            {
+                                RequestHandOffRockServerRpc(otherPlayer.NetworkObject);
+                                return;
+                            }
                         }
                     }
                 }
 
                 if (string.IsNullOrEmpty(currentPrompt))
                 {
-                    currentPrompt = $"Holding: {carriedRock.WeightKg:F1}kg {carriedRock.Quality.rarity} | [L-Click] Throw & Smash | [Q] Drop";
+                    string valueText = carriedRock.HasExposedJade ? $" (${carriedRock.GetEstimatedValue():N0})" : "";
+                    currentPrompt = $"Holding: {carriedRock.WeightKg:F1}kg {carriedRock.GetDisplayLabel()}{valueText} | [L-Click] Throw & Smash | [Q] Drop";
                 }
 
                 if (isCursorLocked && mouse != null && mouse.leftButton.wasPressedThisFrame)
@@ -209,7 +395,10 @@ namespace SeekingForJade.Player
                             currentPrompt = "[E] Start Cutting Saw";
                             if (interactPressed)
                             {
-                                saw.StartCut();
+                                if (IsSpawned && saw.IsSpawned)
+                                    saw.RequestStartCutServerRpc();
+                                else
+                                    saw.StartCut();
                                 return;
                             }
                         }
@@ -218,10 +407,261 @@ namespace SeekingForJade.Player
                             currentPrompt = "[E] Reset Saw Station";
                             if (interactPressed)
                             {
-                                saw.ResetStation();
+                                if (IsSpawned && saw.IsSpawned)
+                                    saw.RequestResetStationServerRpc();
+                                else
+                                    saw.ResetStation();
                                 return;
                             }
                         }
+                        else if (saw.State == SawState.Cutting)
+                        {
+                            currentPrompt = "Cutting in progress...";
+                        }
+                    }
+
+                    // Check Kai Chuang Window Grinder
+                    WindowGrindingStation grinder = hit.collider.GetComponentInParent<WindowGrindingStation>();
+                    if (grinder != null)
+                    {
+                        if (grinder.State == GrinderState.Loaded || grinder.State == GrinderState.Grinding)
+                        {
+                            bool holdingE = keyboard.eKey.isPressed;
+                            if (holdingE)
+                            {
+                                if (activeGrinderHold != grinder)
+                                {
+                                    activeGrinderHold = grinder;
+                                    grinder.SetGrindingActiveLocal(true);
+                                }
+                            }
+                            else if (activeGrinderHold == grinder)
+                            {
+                                activeGrinderHold = null;
+                                grinder.SetGrindingActiveLocal(false);
+                            }
+
+                            string heatZone = grinder.Heat > 0.85f ? "<color=#F56B47>OVERHEAT!</color>" :
+                                              (grinder.Heat >= WindowGrindingStation.SweetMin && grinder.Heat <= WindowGrindingStation.SweetMax ? "<color=#6EEB82>SWEET SPOT</color>" : "Warming");
+                            GameHUD.EnsureExists().ShowMiniGame(
+                                "KAI CHUANG · WINDOW GRINDING",
+                                $"{Mathf.RoundToInt(grinder.Progress * 100f)}%  ({heatZone})",
+                                grinder.Progress,
+                                grinder.Heat,
+                                WindowGrindingStation.SweetMin,
+                                WindowGrindingStation.SweetMax,
+                                "[Hold E] Grind Window   ·   [Q] Eject Boulder"
+                            );
+                            currentPrompt = "[Hold E] Grind Window (keep heat in green zone) | [Q] Eject";
+
+                            if (dropPressed)
+                            {
+                                ReleaseActiveHoldStations();
+                                if (IsSpawned && grinder.IsSpawned) grinder.RequestEjectRockServerRpc();
+                                else grinder.EjectRockLocal();
+                                return;
+                            }
+                        }
+                        else if (grinder.State == GrinderState.Complete)
+                        {
+                            ReleaseActiveHoldStations();
+                            GameHUD.Instance?.HideMiniGame();
+                            currentPrompt = $"[E] Collect Windowed Boulder ({Mathf.RoundToInt(grinder.Quality * 100f)}% Window Quality)";
+                            if (interactPressed)
+                            {
+                                if (IsSpawned && grinder.IsSpawned) grinder.RequestEjectRockServerRpc();
+                                else grinder.EjectRockLocal();
+                                return;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        if (activeGrinderHold != null)
+                        {
+                            activeGrinderHold.SetGrindingActiveLocal(false);
+                            activeGrinderHold = null;
+                        }
+                    }
+
+                    // Check Core Drilling Press
+                    CoreDrillingStation drill = hit.collider.GetComponentInParent<CoreDrillingStation>();
+                    if (drill != null)
+                    {
+                        if (drill.State == DrillState.Loaded || drill.State == DrillState.Drilling)
+                        {
+                            bool holdingE = keyboard.eKey.isPressed;
+                            if (holdingE)
+                            {
+                                if (activeDrillHold != drill)
+                                {
+                                    activeDrillHold = drill;
+                                    drill.SetDrillingActiveLocal(true);
+                                }
+                            }
+                            else if (activeDrillHold == drill)
+                            {
+                                activeDrillHold = null;
+                                drill.SetDrillingActiveLocal(false);
+                            }
+
+                            string pressZone = drill.Pressure > 0.85f ? "<color=#F56B47>EXCESS PRESSURE!</color>" :
+                                               (drill.Pressure >= CoreDrillingStation.SweetMin && drill.Pressure <= CoreDrillingStation.SweetMax ? "<color=#6EEB82>STEADY BORE</color>" : "Low Pressure");
+                            GameHUD.EnsureExists().ShowMiniGame(
+                                "CORE DRILLING PRESS",
+                                $"{Mathf.RoundToInt(drill.Progress * 100f)}%  ({pressZone})",
+                                drill.Progress,
+                                drill.Pressure,
+                                CoreDrillingStation.SweetMin,
+                                CoreDrillingStation.SweetMax,
+                                "[Hold E] Drill Jade Core   ·   [Q] Eject Slab"
+                            );
+                            currentPrompt = "[Hold E] Drill Cylindrical Core | [Q] Eject";
+
+                            if (dropPressed)
+                            {
+                                ReleaseActiveHoldStations();
+                                if (IsSpawned && drill.IsSpawned) drill.RequestEjectOrResetServerRpc();
+                                else drill.EjectOrResetLocal();
+                                return;
+                            }
+                        }
+                        else if (drill.State == DrillState.Complete)
+                        {
+                            ReleaseActiveHoldStations();
+                            GameHUD.Instance?.HideMiniGame();
+                            currentPrompt = "[E] Reset Core Drill Press (pick up core on right tray!)";
+                            if (interactPressed)
+                            {
+                                if (IsSpawned && drill.IsSpawned) drill.RequestEjectOrResetServerRpc();
+                                else drill.EjectOrResetLocal();
+                                return;
+                            }
+                        }
+                    }
+                    else if (activeDrillHold != null)
+                    {
+                        activeDrillHold.SetDrillingActiveLocal(false);
+                        activeDrillHold = null;
+                    }
+
+                    // Check Carving Lathe
+                    CarvingLatheStation lathe = hit.collider.GetComponentInParent<CarvingLatheStation>();
+                    if (lathe != null)
+                    {
+                        if (lathe.State == LatheState.Loaded || lathe.State == LatheState.Carving)
+                        {
+                            lathe.GetSweetZone(out float sweetMin, out float sweetMax);
+                            float cursor = lathe.GetCurrentCursor01();
+                            string recipeLabel = lathe.Recipe == LatheRecipe.Bangle ? "BANGLE (6x-10x)" : "PENDANT (3x-5.5x)";
+                            float prog = lathe.TotalPasses > 0 ? (float)lathe.PassesCompleted / lathe.TotalPasses : 0f;
+                            string hint = lathe.PassesCompleted == 0
+                                ? "[E] or [Space] Strike Pass   ·   [R] Switch Recipe   ·   [Q] Eject"
+                                : "[E] or [Space] Strike Pass   ·   [Q] Eject";
+
+                            GameHUD.EnsureExists().ShowMiniGame(
+                                $"CARVING LATHE · {recipeLabel}",
+                                $"Pass {lathe.PassesCompleted}/{lathe.TotalPasses}",
+                                prog,
+                                cursor,
+                                sweetMin,
+                                sweetMax,
+                                hint
+                            );
+                            currentPrompt = lathe.PassesCompleted == 0
+                                ? "[E]/[Space] Carve Pass | [R] Switch Bangle/Pendant | [Q] Eject"
+                                : "[E]/[Space] Carve Pass | [Q] Eject";
+
+                            if (keyboard.rKey.wasPressedThisFrame && lathe.PassesCompleted == 0)
+                            {
+                                lathe.ToggleRecipeLocal();
+                                return;
+                            }
+
+                            if (interactPressed || keyboard.spaceKey.wasPressedThisFrame)
+                            {
+                                lathe.SubmitChiselPassLocal(cursor);
+                                return;
+                            }
+
+                            if (dropPressed)
+                            {
+                                if (IsSpawned && lathe.IsSpawned) lathe.RequestCollectCarvedPieceServerRpc();
+                                else lathe.CollectCarvedPieceLocal();
+                                return;
+                            }
+                        }
+                        else if (lathe.State == LatheState.Complete)
+                        {
+                            GameHUD.Instance?.HideMiniGame();
+                            string carvedName = lathe.Recipe == LatheRecipe.Bangle ? "Carved Jade Bangle" : "Carved Jade Pendant";
+                            currentPrompt = $"[E] Collect {carvedName} ({Mathf.RoundToInt(lathe.AverageQuality * 100f)}% Craft Quality)";
+                            if (interactPressed)
+                            {
+                                if (IsSpawned && lathe.IsSpawned) lathe.RequestCollectCarvedPieceServerRpc();
+                                else lathe.CollectCarvedPieceLocal();
+                                return;
+                            }
+                        }
+                    }
+
+                    // Check Diamond Buffing Wheel
+                    BuffingWheelStation buff = hit.collider.GetComponentInParent<BuffingWheelStation>();
+                    if (buff != null)
+                    {
+                        if (buff.State == BuffState.Loaded || buff.State == BuffState.Buffing)
+                        {
+                            bool holdingE = keyboard.eKey.isPressed;
+                            if (holdingE)
+                            {
+                                if (activeBuffHold != buff)
+                                {
+                                    activeBuffHold = buff;
+                                    buff.SetBuffingActiveLocal(true);
+                                }
+                            }
+                            else if (activeBuffHold == buff)
+                            {
+                                activeBuffHold = null;
+                                buff.SetBuffingActiveLocal(false);
+                            }
+
+                            GameHUD.EnsureExists().ShowMiniGame(
+                                "DIAMOND BUFFING WHEEL",
+                                $"Polish {Mathf.RoundToInt(buff.PolishProgress * 100f)}%",
+                                buff.PolishProgress,
+                                buff.PolishProgress,
+                                0.85f,
+                                1.0f,
+                                "[Hold E] Polish to Mirror Finish (+35% Value)   ·   [Q] Collect"
+                            );
+                            currentPrompt = "[Hold E] Polish Jade | [Q] Collect";
+
+                            if (dropPressed)
+                            {
+                                ReleaseActiveHoldStations();
+                                if (IsSpawned && buff.IsSpawned) buff.RequestCollectPolishedPieceServerRpc();
+                                else buff.CollectPolishedPieceLocal();
+                                return;
+                            }
+                        }
+                        else if (buff.State == BuffState.Complete)
+                        {
+                            ReleaseActiveHoldStations();
+                            GameHUD.Instance?.HideMiniGame();
+                            currentPrompt = "[E] Collect Mirror-Polished Jade (+35% Value)";
+                            if (interactPressed)
+                            {
+                                if (IsSpawned && buff.IsSpawned) buff.RequestCollectPolishedPieceServerRpc();
+                                else buff.CollectPolishedPieceLocal();
+                                return;
+                            }
+                        }
+                    }
+                    else if (activeBuffHold != null)
+                    {
+                        activeBuffHold.SetBuffingActiveLocal(false);
+                        activeBuffHold = null;
                     }
 
                     // Check Mining Pile
@@ -233,7 +673,7 @@ namespace SeekingForJade.Player
                         {
                             if (IsSpawned && !IsServer)
                             {
-                                if (mine.TryGetComponent<NetworkObject>(out var mineNetObj))
+                                if (mine.TryGetComponent<NetworkObject>(out var mineNetObj) && mineNetObj.IsSpawned)
                                 {
                                     RequestMineRockServerRpc(mineNetObj);
                                 }
@@ -247,7 +687,7 @@ namespace SeekingForJade.Player
                             }
                             else
                             {
-                                if (mine.TryMineRock(out GameObject spawnedRock))
+                                if (mine.TryMineRock(out _))
                                 {
                                     SeekingForJade.VFX.RockVFXManager.SpawnSmashImpactVFX(mine.transform.position + Vector3.up * 0.8f, Vector3.up);
                                     PlayerVisuals vis = GetComponent<PlayerVisuals>();
@@ -269,7 +709,14 @@ namespace SeekingForJade.Player
                             currentPrompt = trader.GetAppraisalPrompt();
                             if (interactPressed)
                             {
-                                trader.TrySellPlacedSlices(out _, out _);
+                                if (IsSpawned && trader.IsSpawned)
+                                {
+                                    trader.RequestSellPlacedSlicesServerRpc();
+                                }
+                                else
+                                {
+                                    trader.TrySellPlacedSlices(out _, out _);
+                                }
                                 return;
                             }
                         }
@@ -293,7 +740,11 @@ namespace SeekingForJade.Player
                             }
                             if (buyPressed)
                             {
-                                if (trader.TryBuyFirstAvailable(out ProceduralRock boughtRock))
+                                if (IsSpawned && trader.IsSpawned)
+                                {
+                                    trader.RequestBuyFirstAvailableServerRpc();
+                                }
+                                else if (trader.TryBuyFirstAvailable(out ProceduralRock boughtRock))
                                 {
                                     PickUpRock(boughtRock);
                                 }
@@ -312,18 +763,25 @@ namespace SeekingForJade.Player
                             if (interactPressed || buyPressed)
                             {
                                 JadeTraderNPC traderNpc = Object.FindAnyObjectByType<JadeTraderNPC>();
-                                if (traderNpc != null && traderNpc.TryBuyDisplayRock(rock))
+                                if (traderNpc != null)
                                 {
-                                    PickUpRock(rock);
+                                    if (IsSpawned && traderNpc.IsSpawned && rock.TryGetComponent<NetworkObject>(out var rockNetObj) && rockNetObj.IsSpawned)
+                                    {
+                                        traderNpc.RequestBuyDisplayRockServerRpc(rockNetObj);
+                                    }
+                                    else if (traderNpc.TryBuyDisplayRock(rock))
+                                    {
+                                        PickUpRock(rock);
+                                    }
                                 }
                                 return;
                             }
                         }
                         else
                         {
-                            string valueText = rock.IsSliced ? $" (${rock.GetEstimatedValue():N0})" : "";
+                            string valueText = rock.HasExposedJade ? $" (${rock.GetEstimatedValue():N0})" : "";
                             string methodText = rock.Method == CutMethod.RoughSmash ? " [Smashed -60%]" : (rock.Method == CutMethod.PrecisionSaw ? " [Clean Cut]" : "");
-                            currentPrompt = $"[E] Pick Up {rock.WeightKg:F1}kg {rock.Quality.rarity}{methodText}{valueText}";
+                            currentPrompt = $"[E] Pick Up {rock.WeightKg:F1}kg {rock.GetDisplayLabel()}{methodText}{valueText}";
 
                             if (interactPressed)
                             {
@@ -332,6 +790,10 @@ namespace SeekingForJade.Player
                             }
                         }
                     }
+                }
+                else
+                {
+                    ReleaseActiveHoldStations();
                 }
             }
         }
@@ -347,12 +809,54 @@ namespace SeekingForJade.Player
                 carriedRock.transform.rotation = holdPoint.rotation;
             }
 
-            // 2. Server updates rock position on network so NetworkTransform replicates it
+            // 2. Server updates rock position on network so position matches holdPoint
             if (IsSpawned && IsServer && netCarriedRock.Value.TryGet(out NetworkObject rockNetObj))
             {
                 rockNetObj.transform.position = holdPoint.position;
                 rockNetObj.transform.rotation = holdPoint.rotation;
             }
+        }
+
+        public bool ServerGiveRockToPlayer(NetworkObject rockNetObj)
+        {
+            if (rockNetObj == null) return false;
+            if (IsSpawned && !IsServer) return false;
+
+            if (IsSpawned)
+            {
+                netCarriedRock.Value = rockNetObj;
+            }
+
+            if (rockNetObj.TryGetComponent<ProceduralRock>(out var rock))
+            {
+                carriedRock = rock;
+                if (rock.TryGetComponent<Rigidbody>(out var rb))
+                {
+                    if (!rb.isKinematic)
+                    {
+                        rb.linearVelocity = Vector3.zero;
+                        rb.angularVelocity = Vector3.zero;
+                    }
+                    rb.isKinematic = true;
+                }
+
+                if (rock.TryGetComponent<RockImpactBreaker>(out var breaker))
+                {
+                    breaker.ResetBreaker();
+                }
+            }
+
+            if (IsSpawned)
+            {
+                SetRockColliderClientRpc(rockNetObj, false);
+                PlayInteractionAudioClientRpc();
+            }
+            else
+            {
+                PlayPickupDropSoundLocal();
+            }
+
+            return true;
         }
 
         private void PickUpRock(ProceduralRock rock)
@@ -396,6 +900,10 @@ namespace SeekingForJade.Player
                     }
                 }
             }
+            else
+            {
+                PlayPickupDropSoundLocal();
+            }
         }
 
         private void ThrowRock()
@@ -432,6 +940,8 @@ namespace SeekingForJade.Player
                     breaker.ResetBreaker();
                     breaker.IsArmed = true;
                 }
+
+                PlayPickupDropSoundLocal();
             }
         }
 
@@ -464,54 +974,127 @@ namespace SeekingForJade.Player
                 {
                     breaker.IsArmed = false;
                 }
+
+                PlayPickupDropSoundLocal();
             }
         }
 
         private void ClampRockToSaw(CuttingSawStation saw)
         {
-            ProceduralRock rockToClamp = carriedRock;
-            carriedRock = null;
+            if (saw == null || carriedRock == null) return;
 
-            if (IsSpawned)
+            if (IsSpawned && saw.IsSpawned)
             {
-                RequestClampRockToSawServerRpc();
+                RequestClampRockToSawServerRpc(saw.NetworkObject);
             }
+            else
+            {
+                ProceduralRock rockToClamp = carriedRock;
+                carriedRock = null;
+                saw.TryLoadRock(rockToClamp);
+            }
+        }
 
-            saw.TryLoadRock(rockToClamp);
+        private void MountOnWindowGrinder(WindowGrindingStation grinder)
+        {
+            if (grinder == null || carriedRock == null) return;
+
+            if (IsSpawned && grinder.IsSpawned)
+            {
+                RequestMountOnWindowGrinderServerRpc(grinder.NetworkObject);
+            }
+            else
+            {
+                ProceduralRock rockToMount = carriedRock;
+                carriedRock = null;
+                grinder.ServerLoadRock(rockToMount);
+            }
+        }
+
+        private void MountOnCoreDrill(CoreDrillingStation drill)
+        {
+            if (drill == null || carriedRock == null) return;
+
+            if (IsSpawned && drill.IsSpawned)
+            {
+                RequestMountOnCoreDrillServerRpc(drill.NetworkObject);
+            }
+            else
+            {
+                ProceduralRock rockToMount = carriedRock;
+                carriedRock = null;
+                drill.ServerLoadRock(rockToMount);
+            }
+        }
+
+        private void MountOnCarvingLathe(CarvingLatheStation lathe)
+        {
+            if (lathe == null || carriedRock == null) return;
+
+            if (IsSpawned && lathe.IsSpawned)
+            {
+                RequestMountOnCarvingLatheServerRpc(lathe.NetworkObject);
+            }
+            else
+            {
+                ProceduralRock rockToMount = carriedRock;
+                carriedRock = null;
+                lathe.ServerLoadRock(rockToMount);
+            }
+        }
+
+        private void MountOnBuffingWheel(BuffingWheelStation buff)
+        {
+            if (buff == null || carriedRock == null) return;
+
+            if (IsSpawned && buff.IsSpawned)
+            {
+                RequestMountOnBuffingWheelServerRpc(buff.NetworkObject);
+            }
+            else
+            {
+                ProceduralRock rockToMount = carriedRock;
+                carriedRock = null;
+                buff.ServerLoadRock(rockToMount);
+            }
+        }
+
+        private void ReleaseActiveHoldStations()
+        {
+            if (activeGrinderHold != null)
+            {
+                activeGrinderHold.SetGrindingActiveLocal(false);
+                activeGrinderHold = null;
+            }
+            if (activeDrillHold != null)
+            {
+                activeDrillHold.SetDrillingActiveLocal(false);
+                activeDrillHold = null;
+            }
+            if (activeBuffHold != null)
+            {
+                activeBuffHold.SetBuffingActiveLocal(false);
+                activeBuffHold = null;
+            }
         }
 
         [ServerRpc]
         private void RequestPickUpServerRpc(NetworkObjectReference rockRef)
         {
             if (!rockRef.TryGet(out NetworkObject rockNetObj)) return;
+            if (netCarriedRock.Value.TryGet(out _)) return;
 
-            if (Vector3.Distance(transform.position, rockNetObj.transform.position) > reachDistance + 2.0f)
+            if (Vector3.Distance(transform.position, rockNetObj.transform.position) > reachDistance + 2.5f)
             {
                 return;
             }
 
-            netCarriedRock.Value = rockRef;
-
-            if (rockNetObj.TryGetComponent<ProceduralRock>(out var rock))
+            if (rockNetObj.TryGetComponent<ProceduralRock>(out var rock) && rock.IsMarketDisplay)
             {
-                if (rock.TryGetComponent<Rigidbody>(out var rb))
-                {
-                    if (!rb.isKinematic)
-                    {
-                        rb.linearVelocity = Vector3.zero;
-                        rb.angularVelocity = Vector3.zero;
-                    }
-                    rb.isKinematic = true;
-                }
-
-                SetRockColliderClientRpc(rockRef, false);
-
-                if (rock.TryGetComponent<RockImpactBreaker>(out var breaker))
-                {
-                    breaker.ResetBreaker();
-                    breaker.IsArmed = true;
-                }
+                return;
             }
+
+            ServerGiveRockToPlayer(rockNetObj);
         }
 
         [ServerRpc]
@@ -522,6 +1105,7 @@ namespace SeekingForJade.Player
                 netCarriedRock.Value = default;
 
                 SetRockColliderClientRpc(rockNetObj, true);
+                PlayInteractionAudioClientRpc();
 
                 if (rockNetObj.TryGetComponent<ProceduralRock>(out var rock))
                 {
@@ -552,6 +1136,7 @@ namespace SeekingForJade.Player
                 netCarriedRock.Value = default;
 
                 SetRockColliderClientRpc(rockNetObj, true);
+                PlayInteractionAudioClientRpc();
 
                 if (rockNetObj.TryGetComponent<ProceduralRock>(out var rock))
                 {
@@ -570,12 +1155,126 @@ namespace SeekingForJade.Player
         }
 
         [ServerRpc]
-        private void RequestClampRockToSawServerRpc()
+        private void RequestClampRockToSawServerRpc(NetworkObjectReference sawRef)
         {
-            if (netCarriedRock.Value.TryGet(out NetworkObject rockNetObj))
+            if (!netCarriedRock.Value.TryGet(out NetworkObject rockNetObj)) return;
+            if (!sawRef.TryGet(out NetworkObject sawNetObj)) return;
+            if (!sawNetObj.TryGetComponent<CuttingSawStation>(out var saw)) return;
+            if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
+
+            if (Vector3.Distance(transform.position, saw.transform.position) > reachDistance + 2.5f) return;
+            if (saw.State != SawState.Idle || rock.IsSliced) return;
+
+            netCarriedRock.Value = default;
+            SetRockColliderClientRpc(rockNetObj, true);
+            saw.ServerLoadRock(rock);
+        }
+
+        [ServerRpc]
+        private void RequestMountOnWindowGrinderServerRpc(NetworkObjectReference grinderRef)
+        {
+            if (!netCarriedRock.Value.TryGet(out NetworkObject rockNetObj)) return;
+            if (!grinderRef.TryGet(out NetworkObject grinderNetObj)) return;
+            if (!grinderNetObj.TryGetComponent<WindowGrindingStation>(out var grinder)) return;
+            if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
+
+            if (Vector3.Distance(transform.position, grinder.transform.position) > reachDistance + 2.5f) return;
+            if (grinder.State != GrinderState.Idle || rock.IsSliced || rock.HasWindow || rock.Form != CraftedForm.RawBoulder) return;
+
+            netCarriedRock.Value = default;
+            SetRockColliderClientRpc(rockNetObj, true);
+            grinder.ServerLoadRock(rock);
+        }
+
+        [ServerRpc]
+        private void RequestMountOnCoreDrillServerRpc(NetworkObjectReference drillRef)
+        {
+            if (!netCarriedRock.Value.TryGet(out NetworkObject rockNetObj)) return;
+            if (!drillRef.TryGet(out NetworkObject drillNetObj)) return;
+            if (!drillNetObj.TryGetComponent<CoreDrillingStation>(out var drill)) return;
+            if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
+
+            if (Vector3.Distance(transform.position, drill.transform.position) > reachDistance + 2.5f) return;
+            if (drill.State != DrillState.Idle || !rock.IsSliced || rock.HasCoreDrilled || rock.Form != CraftedForm.CutSlab) return;
+
+            netCarriedRock.Value = default;
+            SetRockColliderClientRpc(rockNetObj, true);
+            drill.ServerLoadRock(rock);
+        }
+
+        [ServerRpc]
+        private void RequestMountOnCarvingLatheServerRpc(NetworkObjectReference latheRef)
+        {
+            if (!netCarriedRock.Value.TryGet(out NetworkObject rockNetObj)) return;
+            if (!latheRef.TryGet(out NetworkObject latheNetObj)) return;
+            if (!latheNetObj.TryGetComponent<CarvingLatheStation>(out var lathe)) return;
+            if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
+
+            if (Vector3.Distance(transform.position, lathe.transform.position) > reachDistance + 2.5f) return;
+            if (lathe.State != LatheState.Idle || (rock.Form != CraftedForm.CutSlab && rock.Form != CraftedForm.CylindricalCore)) return;
+
+            netCarriedRock.Value = default;
+            SetRockColliderClientRpc(rockNetObj, true);
+            lathe.ServerLoadRock(rock);
+        }
+
+        [ServerRpc]
+        private void RequestMountOnBuffingWheelServerRpc(NetworkObjectReference buffRef)
+        {
+            if (!netCarriedRock.Value.TryGet(out NetworkObject rockNetObj)) return;
+            if (!buffRef.TryGet(out NetworkObject buffNetObj)) return;
+            if (!buffNetObj.TryGetComponent<BuffingWheelStation>(out var buff)) return;
+            if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
+
+            if (Vector3.Distance(transform.position, buff.transform.position) > reachDistance + 2.5f) return;
+            if (buff.State != BuffState.Idle || !rock.HasExposedJade || rock.PolishLevel >= 0.99f) return;
+
+            netCarriedRock.Value = default;
+            SetRockColliderClientRpc(rockNetObj, true);
+            buff.ServerLoadRock(rock);
+        }
+
+        [ServerRpc]
+        private void RequestHandOffRockServerRpc(NetworkObjectReference targetPlayerRef)
+        {
+            if (!netCarriedRock.Value.TryGet(out NetworkObject senderRockObj)) return;
+            if (!targetPlayerRef.TryGet(out NetworkObject targetNetObj)) return;
+            if (!targetNetObj.TryGetComponent<PlayerInteraction>(out var targetPlayer)) return;
+            if (targetPlayer == this) return;
+
+            if (Vector3.Distance(transform.position, targetPlayer.transform.position) > reachDistance + 2.5f)
             {
+                return;
+            }
+
+            PlayerWallet senderWallet = PlayerWallet.GetForClient(OwnerClientId);
+            PlayerWallet targetWallet = PlayerWallet.GetForClient(targetPlayer.OwnerClientId);
+            ulong senderNum = OwnerClientId + 1;
+            ulong targetNum = targetPlayer.OwnerClientId + 1;
+
+            if (targetPlayer.netCarriedRock.Value.TryGet(out NetworkObject targetRockObj))
+            {
+                // Swap rocks between both players
+                netCarriedRock.Value = targetRockObj;
+                targetPlayer.netCarriedRock.Value = senderRockObj;
+
+                SetRockColliderClientRpc(targetRockObj, false);
+                SetRockColliderClientRpc(senderRockObj, false);
+                PlayInteractionAudioClientRpc();
+                targetPlayer.PlayInteractionAudioClientRpc();
+
+                senderWallet?.ServerNotifyToast($"Swapped rocks with Player #{targetNum}", true);
+                targetWallet?.ServerNotifyToast($"Swapped rocks with Player #{senderNum}", true);
+            }
+            else
+            {
+                // Hand off rock to empty-handed player
                 netCarriedRock.Value = default;
-                SetRockColliderClientRpc(rockNetObj, true);
+                targetPlayer.ServerGiveRockToPlayer(senderRockObj);
+                PlayInteractionAudioClientRpc();
+
+                senderWallet?.ServerNotifyToast($"Handed rock to Player #{targetNum}", true);
+                targetWallet?.ServerNotifyToast($"Received rock from Player #{senderNum}", true);
             }
         }
 
@@ -604,6 +1303,20 @@ namespace SeekingForJade.Player
             }
         }
 
+        [ClientRpc]
+        private void PlayInteractionAudioClientRpc()
+        {
+            PlayPickupDropSoundLocal();
+        }
+
+        private void PlayPickupDropSoundLocal()
+        {
+            if (audioSource != null && pickupDropSound != null)
+            {
+                audioSource.PlayOneShot(pickupDropSound, 0.75f);
+            }
+        }
+
         [ServerRpc]
         private void RequestMineRockServerRpc(NetworkObjectReference mineRef)
         {
@@ -612,7 +1325,7 @@ namespace SeekingForJade.Player
                 MiningPile mine = mineObj.GetComponent<MiningPile>();
                 if (mine != null && mine.IsReady)
                 {
-                    if (mine.TryMineRock(out GameObject spawnedRock))
+                    if (mine.TryMineRock(out _))
                     {
                         SeekingForJade.VFX.RockVFXManager.SpawnSmashImpactVFX(mine.transform.position + Vector3.up * 0.8f, Vector3.up);
                     }
@@ -628,7 +1341,7 @@ namespace SeekingForJade.Player
             {
                 if (Vector3.Distance(mine.transform.position, position) < 2.5f && mine.IsReady)
                 {
-                    if (mine.TryMineRock(out GameObject spawnedRock))
+                    if (mine.TryMineRock(out _))
                     {
                         SeekingForJade.VFX.RockVFXManager.SpawnSmashImpactVFX(mine.transform.position + Vector3.up * 0.8f, Vector3.up);
                     }

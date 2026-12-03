@@ -2,8 +2,9 @@ using System;
 using System.Collections;
 using SeekingForJade.Jade;
 using SeekingForJade.Slicing;
+using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace SeekingForJade.Workstations
 {
@@ -15,7 +16,8 @@ namespace SeekingForJade.Workstations
         CutComplete
     }
 
-    public class CuttingSawStation : MonoBehaviour
+    [RequireComponent(typeof(NetworkObject))]
+    public class CuttingSawStation : NetworkBehaviour
     {
         [Header("Mount Points & References")]
         [SerializeField] private Transform rockClampPoint;
@@ -35,15 +37,34 @@ namespace SeekingForJade.Workstations
         [SerializeField] private AudioClip sawMotorSound;
         [SerializeField] private AudioClip sawCutSound;
         [SerializeField] private AudioClip sliceSuccessSound;
+        [SerializeField] private AudioClip clampSound;
 
         [Header("Current State")]
         [SerializeField] private SawState state = SawState.Idle;
         [SerializeField] private ProceduralRock clampedRock;
         [SerializeField] private float cutProgress = 0f;
 
+        private readonly NetworkVariable<SawState> netState = new(
+            SawState.Idle,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+
+        private readonly NetworkVariable<float> netArmProgress = new(
+            0f,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+
+        private readonly NetworkVariable<NetworkObjectReference> netClampedRock = new(
+            default,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+
         private Vector3 initialSawArmPos;
 
-        public SawState State => state;
+        public SawState State => IsSpawned ? netState.Value : state;
         public ProceduralRock ClampedRock => clampedRock;
 
         public event Action<ProceduralRock> OnRockLoaded;
@@ -55,27 +76,117 @@ namespace SeekingForJade.Workstations
             {
                 initialSawArmPos = sawArm.localPosition;
             }
+
+            if (audioSource == null)
+            {
+                audioSource = GetComponent<AudioSource>();
+            }
+
+            if (audioSource != null)
+            {
+                audioSource.spatialBlend = 1.0f;
+                audioSource.playOnAwake = false;
+            }
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            netState.OnValueChanged += HandleSawStateChanged;
+            netArmProgress.OnValueChanged += HandleArmProgressChanged;
+
+            if (IsServer)
+            {
+                netState.Value = state;
+                netArmProgress.Value = cutProgress;
+            }
+            else
+            {
+                HandleSawStateChanged(SawState.Idle, netState.Value);
+                ApplyArmProgress(netArmProgress.Value);
+                if (netClampedRock.Value.TryGet(out NetworkObject rockNetObj))
+                {
+                    rockNetObj.TryGetComponent(out clampedRock);
+                }
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            netState.OnValueChanged -= HandleSawStateChanged;
+            netArmProgress.OnValueChanged -= HandleArmProgressChanged;
+        }
+
+        private void HandleSawStateChanged(SawState previousValue, SawState newValue)
+        {
+            state = newValue;
+
+            if (newValue == SawState.Cutting)
+            {
+                StartCuttingFeedback();
+            }
+            else if (previousValue == SawState.Cutting)
+            {
+                StopCuttingFeedback();
+            }
+
+            if (newValue == SawState.Idle)
+            {
+                clampedRock = null;
+            }
+        }
+
+        private void HandleArmProgressChanged(float previousValue, float newValue)
+        {
+            cutProgress = newValue;
+            ApplyArmProgress(newValue);
         }
 
         private void Update()
         {
+            SawState activeState = State;
+
             // Spin blade while cutting (local Y is cylinder axle)
-            if (state == SawState.Cutting && sawBlade != null)
+            if (activeState == SawState.Cutting && sawBlade != null)
             {
                 sawBlade.Rotate(Vector3.up, sawBladeSpinSpeed * Time.deltaTime, Space.Self);
             }
+
+            float activeProgress = IsSpawned ? netArmProgress.Value : cutProgress;
+            ApplyArmProgress(activeProgress);
+        }
+
+        private void ApplyArmProgress(float progress)
+        {
+            if (sawArm == null) return;
+            Vector3 startArmPos = initialSawArmPos;
+            Vector3 targetArmPos = initialSawArmPos + Vector3.down * sawTravelDistance;
+            sawArm.localPosition = Vector3.Lerp(startArmPos, targetArmPos, Mathf.Clamp01(progress));
         }
 
         public bool TryLoadRock(ProceduralRock rock)
         {
-            if (state != SawState.Idle || rock == null) return false;
+            return ServerLoadRock(rock);
+        }
+
+        public bool ServerLoadRock(ProceduralRock rock)
+        {
+            if (IsSpawned && !IsServer) return false;
+            if (State != SawState.Idle || rock == null || rock.IsSliced) return false;
 
             clampedRock = rock;
             state = SawState.RockLoaded;
 
-            // Zero velocity BEFORE setting kinematic to avoid Unity warning
-            Rigidbody rb = rock.GetComponent<Rigidbody>();
-            if (rb != null)
+            if (rock.TryGetComponent<Collider>(out var col))
+            {
+                col.enabled = true;
+            }
+
+            if (rock.TryGetComponent<NetworkTransform>(out var netTransform))
+            {
+                netTransform.enabled = true;
+            }
+
+            if (rock.TryGetComponent<Rigidbody>(out var rb))
             {
                 if (!rb.isKinematic)
                 {
@@ -88,14 +199,47 @@ namespace SeekingForJade.Workstations
             rock.transform.position = rockClampPoint != null ? rockClampPoint.position : transform.position;
             rock.transform.rotation = rockClampPoint != null ? rockClampPoint.rotation : transform.rotation;
 
+            if (IsSpawned)
+            {
+                if (rock.TryGetComponent<NetworkObject>(out var rockNetObj))
+                {
+                    netClampedRock.Value = rockNetObj;
+                }
+                netState.Value = SawState.RockLoaded;
+                PlayClampAudioClientRpc();
+            }
+            else if (audioSource != null && clampSound != null)
+            {
+                audioSource.PlayOneShot(clampSound, 0.85f);
+            }
+
             OnRockLoaded?.Invoke(rock);
             return true;
         }
 
         public void StartCut()
         {
-            if (state != SawState.RockLoaded || clampedRock == null) return;
+            if (IsSpawned && !IsServer)
+            {
+                RequestStartCutServerRpc();
+                return;
+            }
 
+            if (State != SawState.RockLoaded || clampedRock == null) return;
+            StartCoroutine(ExecuteCutRoutine());
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void RequestStartCutServerRpc()
+        {
+            if (State != SawState.RockLoaded) return;
+
+            if (clampedRock == null && netClampedRock.Value.TryGet(out NetworkObject rockNetObj))
+            {
+                rockNetObj.TryGetComponent(out clampedRock);
+            }
+
+            if (clampedRock == null) return;
             StartCoroutine(ExecuteCutRoutine());
         }
 
@@ -104,53 +248,81 @@ namespace SeekingForJade.Workstations
             state = SawState.Cutting;
             cutProgress = 0f;
 
-            if (waterDustFx != null) waterDustFx.Play();
-            if (audioSource != null && sawCutSound != null)
+            if (IsSpawned)
             {
-                audioSource.clip = sawCutSound;
-                audioSource.loop = true;
-                audioSource.Play();
+                netState.Value = SawState.Cutting;
+                netArmProgress.Value = 0f;
             }
-
-            Vector3 startArmPos = initialSawArmPos;
-            Vector3 targetArmPos = initialSawArmPos + Vector3.down * sawTravelDistance;
+            else
+            {
+                StartCuttingFeedback();
+            }
 
             while (cutProgress < 1f)
             {
-                cutProgress += Time.deltaTime / cutDuration;
-                if (sawArm != null)
+                cutProgress = Mathf.Min(1f, cutProgress + Time.deltaTime / cutDuration);
+                if (IsSpawned)
                 {
-                    sawArm.localPosition = Vector3.Lerp(startArmPos, targetArmPos, cutProgress);
+                    netArmProgress.Value = cutProgress;
                 }
                 yield return null;
             }
 
-            // Perform dynamic mesh slice at clamp center
+            // Perform dynamic mesh slice at clamp center on server/host
             PerformSlice();
 
             // Retract saw arm
-            float retractProgress = 0f;
-            while (retractProgress < 1f)
+            float armPos = 1f;
+            while (armPos > 0f)
             {
-                retractProgress += Time.deltaTime / 0.8f;
-                if (sawArm != null)
+                armPos = Mathf.Max(0f, armPos - Time.deltaTime / 0.8f);
+                cutProgress = armPos;
+                if (IsSpawned)
                 {
-                    sawArm.localPosition = Vector3.Lerp(targetArmPos, startArmPos, retractProgress);
+                    netArmProgress.Value = armPos;
                 }
                 yield return null;
             }
 
-            if (waterDustFx != null) waterDustFx.Stop();
-            if (audioSource != null)
+            state = SawState.CutComplete;
+            if (IsSpawned)
             {
-                audioSource.Stop();
-                if (sliceSuccessSound != null)
+                netState.Value = SawState.CutComplete;
+                PlaySliceSuccessClientRpc();
+            }
+            else
+            {
+                StopCuttingFeedback();
+                if (audioSource != null && sliceSuccessSound != null)
                 {
                     audioSource.PlayOneShot(sliceSuccessSound);
                 }
             }
+        }
 
-            state = SawState.CutComplete;
+        private void StartCuttingFeedback()
+        {
+            if (waterDustFx != null) waterDustFx.Play();
+            if (audioSource != null)
+            {
+                AudioClip loopClip = sawCutSound != null ? sawCutSound : sawMotorSound;
+                if (loopClip != null)
+                {
+                    audioSource.clip = loopClip;
+                    audioSource.loop = true;
+                    audioSource.Play();
+                }
+            }
+        }
+
+        private void StopCuttingFeedback()
+        {
+            if (waterDustFx != null) waterDustFx.Stop();
+            if (audioSource != null && audioSource.isPlaying)
+            {
+                audioSource.Stop();
+                audioSource.loop = false;
+            }
         }
 
         private void PerformSlice()
@@ -161,7 +333,6 @@ namespace SeekingForJade.Workstations
             Vector3 slicePoint = rockClampPoint != null ? rockClampPoint.position : rockObj.transform.position;
             Vector3 worldNormal = transform.TransformDirection(cutPlaneNormal).normalized;
 
-            // Execute dynamic mesh slice
             var sliceResult = MeshSlicer.Slice(rockObj, slicePoint, worldNormal, jadeCapMaterial);
 
             if (sliceResult.success)
@@ -170,16 +341,14 @@ namespace SeekingForJade.Workstations
                 GameObject pieceB = sliceResult.negativeSideObject;
 
                 // Configure piece A
-                ProceduralRock rockA = pieceA.GetComponent<ProceduralRock>();
-                if (rockA != null)
+                if (pieceA.TryGetComponent<ProceduralRock>(out var rockA))
                 {
                     rockA.SetSliceData(sliceResult.localPlanePoint, sliceResult.localPlaneNormal, true);
                     rockA.MarkAsSawCut();
                 }
 
                 // Configure piece B
-                ProceduralRock rockB = pieceB.GetComponent<ProceduralRock>();
-                if (rockB == null)
+                if (!pieceB.TryGetComponent<ProceduralRock>(out var rockB))
                 {
                     rockB = pieceB.AddComponent<ProceduralRock>();
                 }
@@ -187,24 +356,98 @@ namespace SeekingForJade.Workstations
                 rockB.SetSliceData(sliceResult.localPlanePoint, sliceResult.localPlaneNormal, false);
                 rockB.MarkAsSawCut();
 
-                // Unfreeze rigidbodies so the cut pieces drop onto table
-                Rigidbody rbA = pieceA.GetComponent<Rigidbody>();
-                Rigidbody rbB = pieceB.GetComponent<Rigidbody>();
-                if (rbA != null) rbA.isKinematic = false;
-                if (rbB != null) rbB.isKinematic = false;
+                // Ensure piece B is network-spawned when running under NGO server
+                if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening && NetworkManager.Singleton.IsServer)
+                {
+                    if (!pieceB.TryGetComponent<NetworkObject>(out var netObjB))
+                    {
+                        netObjB = pieceB.AddComponent<NetworkObject>();
+                    }
+                    if (!pieceB.TryGetComponent<NetworkTransform>(out var netTransformB))
+                    {
+                        netTransformB = pieceB.AddComponent<NetworkTransform>();
+                        netTransformB.InLocalSpace = false;
+                        netTransformB.Interpolate = true;
+                    }
+                    if (!netObjB.IsSpawned)
+                    {
+                        netObjB.Spawn();
+                        rockB.PushLocalStateToNetwork();
+                    }
+                }
+
+                // Unfreeze rigidbodies & ensure colliders + NetworkTransform active on both halves
+                EnableSlicedPiecePhysics(pieceA);
+                EnableSlicedPiecePhysics(pieceB);
 
                 OnRockSliced?.Invoke(pieceA, pieceB);
             }
 
             clampedRock = null;
+            if (IsSpawned && IsServer)
+            {
+                netClampedRock.Value = default;
+            }
+        }
+
+        private static void EnableSlicedPiecePhysics(GameObject piece)
+        {
+            if (piece == null) return;
+            if (piece.TryGetComponent<Collider>(out var col)) col.enabled = true;
+            if (piece.TryGetComponent<NetworkTransform>(out var nt)) nt.enabled = true;
+            if (piece.TryGetComponent<Rigidbody>(out var rb)) rb.isKinematic = false;
         }
 
         public void ResetStation()
         {
+            if (IsSpawned && !IsServer)
+            {
+                RequestResetStationServerRpc();
+                return;
+            }
+
+            ServerResetStation();
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void RequestResetStationServerRpc()
+        {
+            ServerResetStation();
+        }
+
+        private void ServerResetStation()
+        {
             state = SawState.Idle;
             clampedRock = null;
             cutProgress = 0f;
+
+            if (IsSpawned && IsServer)
+            {
+                netClampedRock.Value = default;
+                netArmProgress.Value = 0f;
+                netState.Value = SawState.Idle;
+            }
+
             if (sawArm != null) sawArm.localPosition = initialSawArmPos;
+        }
+
+        [ClientRpc]
+        private void PlayClampAudioClientRpc()
+        {
+            if (audioSource != null && clampSound != null)
+            {
+                audioSource.PlayOneShot(clampSound, 0.85f);
+            }
+        }
+
+        [ClientRpc]
+        private void PlaySliceSuccessClientRpc()
+        {
+            StopCuttingFeedback();
+            if (audioSource != null && sliceSuccessSound != null)
+            {
+                audioSource.PlayOneShot(sliceSuccessSound);
+            }
         }
     }
 }

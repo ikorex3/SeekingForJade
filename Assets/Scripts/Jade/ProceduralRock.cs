@@ -1,5 +1,4 @@
 using System;
-using SeekingForJade.Jade;
 using Unity.Collections;
 using Unity.Netcode;
 using Unity.Netcode.Components;
@@ -38,6 +37,14 @@ namespace SeekingForJade.Jade
         public Vector3 SliceLocalNormal;
         public bool IsPositiveSide;
 
+        // Milestone 4: Lapidary processing state
+        public bool HasWindow;
+        public float WindowQuality;
+        public float PolishLevel;
+        public CraftedForm CraftedForm;
+        public float CraftQuality;
+        public bool HasCoreDrilled;
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref RockSeed);
@@ -67,6 +74,13 @@ namespace SeekingForJade.Jade
             serializer.SerializeValue(ref SliceLocalNormal.z);
 
             serializer.SerializeValue(ref IsPositiveSide);
+
+            serializer.SerializeValue(ref HasWindow);
+            serializer.SerializeValue(ref WindowQuality);
+            serializer.SerializeValue(ref PolishLevel);
+            serializer.SerializeValue(ref CraftedForm);
+            serializer.SerializeValue(ref CraftQuality);
+            serializer.SerializeValue(ref HasCoreDrilled);
         }
 
         public bool Equals(RockNetworkState other)
@@ -90,7 +104,13 @@ namespace SeekingForJade.Jade
                    MarketPrice == other.MarketPrice &&
                    SliceLocalPoint == other.SliceLocalPoint &&
                    SliceLocalNormal == other.SliceLocalNormal &&
-                   IsPositiveSide == other.IsPositiveSide;
+                   IsPositiveSide == other.IsPositiveSide &&
+                   HasWindow == other.HasWindow &&
+                   Mathf.Approximately(WindowQuality, other.WindowQuality) &&
+                   Mathf.Approximately(PolishLevel, other.PolishLevel) &&
+                   CraftedForm == other.CraftedForm &&
+                   Mathf.Approximately(CraftQuality, other.CraftQuality) &&
+                   HasCoreDrilled == other.HasCoreDrilled;
         }
     }
 
@@ -113,6 +133,14 @@ namespace SeekingForJade.Jade
         [SerializeField] private CutMethod cutMethod = CutMethod.None;
         [SerializeField] private float cutEfficiency = 1.0f;
 
+        [Header("Lapidary Processing")]
+        [SerializeField] private bool hasWindow = false;
+        [SerializeField] private float windowQuality = 0f;
+        [SerializeField] private float polishLevel = 0f;
+        [SerializeField] private CraftedForm craftedForm = CraftedForm.RawBoulder;
+        [SerializeField] private float craftQuality = 1f;
+        [SerializeField] private bool hasCoreDrilled = false;
+
         [Header("Market Display")]
         [SerializeField] private bool isMarketDisplay = false;
         [SerializeField] private int marketPrice = 0;
@@ -134,6 +162,11 @@ namespace SeekingForJade.Jade
         private Vector3 appliedSliceNormal = Vector3.zero;
         private Vector3 appliedSlicePoint = Vector3.zero;
         private bool appliedSliceSide = true;
+        private CraftedForm appliedCraftedForm = CraftedForm.RawBoulder;
+
+        // Kai Chuang peeking window child visual
+        private GameObject windowPatchObj;
+        private MeshRenderer windowPatchRenderer;
 
         // Subsurface optical inspection light
         private GameObject haloObj;
@@ -151,12 +184,25 @@ namespace SeekingForJade.Jade
         public bool IsMarketDisplay => isMarketDisplay;
         public int MarketPrice => marketPrice;
 
+        public bool HasWindow => hasWindow;
+        public float WindowQuality => windowQuality;
+        public float PolishLevel => polishLevel;
+        public CraftedForm Form => craftedForm;
+        public float CraftQuality => craftQuality;
+        public bool HasCoreDrilled => hasCoreDrilled;
+        public bool HasExposedJade => isSliced || hasWindow || craftedForm != CraftedForm.RawBoulder;
+
         public override void OnNetworkSpawn()
         {
             NetState.OnValueChanged += OnRockStateChanged;
 
             if (IsServer)
             {
+                if (isSliced && craftedForm == CraftedForm.RawBoulder)
+                {
+                    craftedForm = CraftedForm.CutSlab;
+                }
+
                 if (isInitialized)
                 {
                     PushLocalStateToNetwork();
@@ -210,69 +256,97 @@ namespace SeekingForJade.Jade
             sliceLocalNormal = state.SliceLocalNormal;
             isPositiveSide = state.IsPositiveSide;
 
+            hasWindow = state.HasWindow;
+            windowQuality = state.WindowQuality;
+            polishLevel = state.PolishLevel;
+            craftedForm = state.CraftedForm;
+            craftQuality = state.CraftQuality;
+            hasCoreDrilled = state.HasCoreDrilled;
+
             if (rockData == null && !state.RockDataName.IsEmpty)
             {
                 rockData = ProceduralRockGenerator.GetRockDataByName(state.RockDataName.ToString());
             }
 
-            if (TryGetComponent<MeshFilter>(out var filter) && rockSeed != 0)
+            if (craftedForm == CraftedForm.CylindricalCore ||
+                craftedForm == CraftedForm.CarvedPendant ||
+                craftedForm == CraftedForm.CarvedBangle)
             {
-                // 1. Generate base procedural mesh if unsliced and seed updated or missing
-                if (!isSliced && (currentMeshSeed != rockSeed || filter.sharedMesh == null))
-                {
-                    Mesh generatedMesh = ProceduralRockGenerator.GenerateMeshForSeed(rockSeed);
-                    filter.sharedMesh = generatedMesh;
-
-                    if (TryGetComponent<MeshCollider>(out var col))
-                    {
-                        col.sharedMesh = generatedMesh;
-                        col.convex = true;
-                    }
-                    currentMeshSeed = rockSeed;
-                    appliedSliceNormal = Vector3.zero;
-                    appliedSlicePoint = Vector3.zero;
-                }
-
-                // 2. If sliced, apply slice locally if slice parameters updated or mesh missing
-                if (isSliced && sliceLocalNormal != Vector3.zero)
-                {
-                    if (appliedSliceNormal != sliceLocalNormal || appliedSlicePoint != sliceLocalPoint || appliedSliceSide != isPositiveSide || filter.sharedMesh == null || currentMeshSeed != rockSeed)
-                    {
-                        if (filter.sharedMesh == null || currentMeshSeed != rockSeed)
-                        {
-                            Mesh baseMesh = ProceduralRockGenerator.GenerateMeshForSeed(rockSeed);
-                            filter.sharedMesh = baseMesh;
-                            currentMeshSeed = rockSeed;
-                        }
-
-                        Material capMat = null;
-#if UNITY_EDITOR
-                        capMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
-#else
-                        capMat = Resources.Load<Material>("M_Jade_Internal");
-#endif
-                        SeekingForJade.Slicing.MeshSlicer.SliceSingleSideLocal(gameObject, sliceLocalPoint, sliceLocalNormal, capMat, isPositiveSide);
-                        appliedSliceNormal = sliceLocalNormal;
-                        appliedSlicePoint = sliceLocalPoint;
-                        appliedSliceSide = isPositiveSide;
-                    }
-                }
+                ApplyCraftedFormMesh(craftedForm);
             }
-
-            if (rockData != null && rockData.crustMaterial != null)
+            else
             {
-                if (meshRenderer == null) meshRenderer = GetComponent<MeshRenderer>();
-                if (meshRenderer != null && meshRenderer.sharedMaterial == null)
+                if (rockData != null && rockData.crustMaterial != null)
                 {
-                    meshRenderer.sharedMaterial = rockData.crustMaterial;
+                    if (meshRenderer == null) meshRenderer = GetComponent<MeshRenderer>();
+                    if (meshRenderer != null)
+                    {
+                        Material[] mats = meshRenderer.sharedMaterials;
+                        if (mats == null || mats.Length <= 1)
+                        {
+                            if (meshRenderer.sharedMaterial != rockData.crustMaterial)
+                            {
+                                meshRenderer.sharedMaterial = rockData.crustMaterial;
+                            }
+                        }
+                        else if (mats[0] != rockData.crustMaterial)
+                        {
+                            mats[0] = rockData.crustMaterial;
+                            meshRenderer.sharedMaterials = mats;
+                        }
+                    }
+                }
+
+                if (TryGetComponent<MeshFilter>(out var filter) && rockSeed != 0)
+                {
+                    if (!isSliced && (currentMeshSeed != rockSeed || filter.sharedMesh == null || appliedCraftedForm != craftedForm))
+                    {
+                        Mesh generatedMesh = ProceduralRockGenerator.GenerateMeshForSeed(rockSeed);
+                        filter.sharedMesh = generatedMesh;
+
+                        if (TryGetComponent<MeshCollider>(out var col))
+                        {
+                            col.sharedMesh = generatedMesh;
+                            col.convex = true;
+                        }
+                        currentMeshSeed = rockSeed;
+                        appliedSliceNormal = Vector3.zero;
+                        appliedSlicePoint = Vector3.zero;
+                        appliedCraftedForm = craftedForm;
+                    }
+
+                    if (isSliced && sliceLocalNormal != Vector3.zero)
+                    {
+                        if (appliedSliceNormal != sliceLocalNormal || appliedSlicePoint != sliceLocalPoint || appliedSliceSide != isPositiveSide || filter.sharedMesh == null || currentMeshSeed != rockSeed)
+                        {
+                            if (filter.sharedMesh == null || currentMeshSeed != rockSeed)
+                            {
+                                Mesh baseMesh = ProceduralRockGenerator.GenerateMeshForSeed(rockSeed);
+                                filter.sharedMesh = baseMesh;
+                                currentMeshSeed = rockSeed;
+                            }
+
+                            Material capMat = LoadJadeInternalMaterial();
+                            SeekingForJade.Slicing.MeshSlicer.SliceSingleSideLocal(gameObject, sliceLocalPoint, sliceLocalNormal, capMat, isPositiveSide);
+                            appliedSliceNormal = sliceLocalNormal;
+                            appliedSlicePoint = sliceLocalPoint;
+                            appliedSliceSide = isPositiveSide;
+                            appliedCraftedForm = craftedForm;
+                        }
+                    }
                 }
             }
 
             if (TryGetComponent<Rigidbody>(out var rb))
             {
-                rb.isKinematic = isMarketDisplay;
+                bool isCarried = TryGetComponent<NetworkTransform>(out var nt) && !nt.enabled;
+                if (!isCarried)
+                {
+                    rb.isKinematic = isMarketDisplay;
+                }
             }
 
+            UpdateWindowPatchVisual();
             ApplyVisualProperties();
         }
 
@@ -302,16 +376,27 @@ namespace SeekingForJade.Jade
                 MarketPrice = marketPrice,
                 SliceLocalPoint = sliceLocalPoint,
                 SliceLocalNormal = sliceLocalNormal,
-                IsPositiveSide = isPositiveSide
+                IsPositiveSide = isPositiveSide,
+                HasWindow = hasWindow,
+                WindowQuality = windowQuality,
+                PolishLevel = polishLevel,
+                CraftedForm = craftedForm,
+                CraftQuality = craftQuality,
+                HasCoreDrilled = hasCoreDrilled
             };
         }
 
         public void SetSliceData(Vector3 localPoint, Vector3 localNormal, bool positiveSide)
         {
             isSliced = true;
+            if (craftedForm == CraftedForm.RawBoulder)
+            {
+                craftedForm = CraftedForm.CutSlab;
+            }
             sliceLocalPoint = localPoint;
             sliceLocalNormal = localNormal;
             isPositiveSide = positiveSide;
+            UpdateWindowPatchVisual();
             PushLocalStateToNetwork();
         }
 
@@ -344,10 +429,98 @@ namespace SeekingForJade.Jade
             PushLocalStateToNetwork();
         }
 
+        // --- Milestone 4: Server-Authoritative Lapidary Mutations ---
+
+        public void ServerApplyWindow(float quality01)
+        {
+            if (IsSpawned && !IsServer) return;
+
+            hasWindow = true;
+            windowQuality = Mathf.Clamp01(quality01);
+            isTapeWrapped = false; // Window grinding removes outer packing tape
+            UpdateWindowPatchVisual();
+            ApplyVisualProperties();
+            PushLocalStateToNetwork();
+        }
+
+        public void ServerMarkCoreDrilled()
+        {
+            if (IsSpawned && !IsServer) return;
+
+            hasCoreDrilled = true;
+            weightKg = Mathf.Max(0.4f, weightKg * 0.60f);
+            PushLocalStateToNetwork();
+        }
+
+        public void ServerInitializeCraftedPiece(ProceduralRock source, CraftedForm form, float newWeightKg, float craftQuality01)
+        {
+            if (IsSpawned && !IsServer) return;
+
+            if (source != null)
+            {
+                rockData = source.rockData;
+                rockSeed = source.rockSeed;
+                quality = source.quality;
+            }
+
+            weightKg = Mathf.Max(0.25f, newWeightKg);
+            isTapeWrapped = false;
+            isSliced = true;
+            cutMethod = CutMethod.PrecisionSaw;
+            cutEfficiency = 1.0f;
+            isMarketDisplay = false;
+            marketPrice = 0;
+            hasWindow = false;
+            hasCoreDrilled = false;
+            craftedForm = form;
+            craftQuality = Mathf.Clamp01(craftQuality01);
+            polishLevel = 0.25f;
+            isInitialized = true;
+
+            ApplyCraftedFormMesh(form);
+            UpdateWindowPatchVisual();
+            ApplyVisualProperties();
+            PushLocalStateToNetwork();
+        }
+
+        public void ServerApplyCarvedForm(CraftedForm form, float craftQuality01)
+        {
+            if (IsSpawned && !IsServer) return;
+
+            craftedForm = form;
+            craftQuality = Mathf.Clamp01(craftQuality01);
+            isSliced = true;
+            isTapeWrapped = false;
+            hasWindow = false;
+            cutMethod = CutMethod.PrecisionSaw;
+            cutEfficiency = 1.0f;
+            weightKg = Mathf.Max(0.2f, weightKg * (form == CraftedForm.CarvedBangle ? 0.55f : 0.45f));
+
+            ApplyCraftedFormMesh(form);
+            UpdateWindowPatchVisual();
+            ApplyVisualProperties();
+            PushLocalStateToNetwork();
+        }
+
+        public void ServerSetPolishLevel(float polish01)
+        {
+            if (IsSpawned && !IsServer) return;
+
+            polishLevel = Mathf.Clamp01(polish01);
+            ApplyVisualProperties();
+            PushLocalStateToNetwork();
+        }
+
         private void Awake()
         {
             meshRenderer = GetComponent<MeshRenderer>();
             propertyBlock = new MaterialPropertyBlock();
+
+            // Migrate legacy pre-sliced scene rocks to CutSlab so Milestone 4 stations accept them
+            if (isSliced && craftedForm == CraftedForm.RawBoulder)
+            {
+                craftedForm = CraftedForm.CutSlab;
+            }
 
             if (TryGetComponent<MeshFilter>(out var filter))
             {
@@ -366,7 +539,6 @@ namespace SeekingForJade.Jade
 
         private void Start()
         {
-            // Local / Editor fallback when running outside of an active network session
             if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsListening)
             {
                 if (!isInitialized)
@@ -400,10 +572,17 @@ namespace SeekingForJade.Jade
             sliceLocalPoint = Vector3.zero;
             sliceLocalNormal = Vector3.zero;
             isPositiveSide = true;
+            hasWindow = false;
+            windowQuality = 0f;
+            polishLevel = 0f;
+            craftedForm = CraftedForm.RawBoulder;
+            craftQuality = 1f;
+            hasCoreDrilled = false;
             currentMeshSeed = 0;
             appliedSliceNormal = Vector3.zero;
             appliedSlicePoint = Vector3.zero;
             appliedSliceSide = true;
+            appliedCraftedForm = CraftedForm.RawBoulder;
 
             if (TryGetComponent<MeshFilter>(out var filter) && rockSeed != 0)
             {
@@ -437,6 +616,7 @@ namespace SeekingForJade.Jade
                 breaker.ResetBreaker();
             }
 
+            UpdateWindowPatchVisual();
             ApplyVisualProperties();
             isInitialized = true;
             PushLocalStateToNetwork();
@@ -452,10 +632,17 @@ namespace SeekingForJade.Jade
             isSliced = true;
             cutMethod = parent.cutMethod;
             cutEfficiency = parent.cutEfficiency;
+            hasWindow = false;
+            windowQuality = 0f;
+            polishLevel = parent.polishLevel;
+            craftedForm = parent.craftedForm == CraftedForm.RawBoulder ? CraftedForm.CutSlab : parent.craftedForm;
+            craftQuality = parent.craftQuality;
+            hasCoreDrilled = parent.hasCoreDrilled;
             isInitialized = true;
             sliceLocalPoint = parent.sliceLocalPoint;
             sliceLocalNormal = parent.sliceLocalNormal;
             isPositiveSide = parent.isPositiveSide;
+            UpdateWindowPatchVisual();
             ApplyVisualProperties();
             PushLocalStateToNetwork();
         }
@@ -463,8 +650,13 @@ namespace SeekingForJade.Jade
         public void MarkAsSawCut()
         {
             isSliced = true;
+            if (craftedForm == CraftedForm.RawBoulder)
+            {
+                craftedForm = CraftedForm.CutSlab;
+            }
             cutMethod = CutMethod.PrecisionSaw;
             cutEfficiency = 1.0f;
+            UpdateWindowPatchVisual();
             ApplyVisualProperties();
             PushLocalStateToNetwork();
         }
@@ -472,20 +664,30 @@ namespace SeekingForJade.Jade
         public void MarkAsSliced()
         {
             isSliced = true;
+            if (craftedForm == CraftedForm.RawBoulder)
+            {
+                craftedForm = CraftedForm.CutSlab;
+            }
             if (cutMethod == CutMethod.None)
             {
                 cutMethod = CutMethod.PrecisionSaw;
                 cutEfficiency = 1.0f;
             }
+            UpdateWindowPatchVisual();
             PushLocalStateToNetwork();
         }
 
         public void ApplyCrudeBreakPenalty()
         {
             isSliced = true;
+            if (craftedForm == CraftedForm.RawBoulder)
+            {
+                craftedForm = CraftedForm.CutSlab;
+            }
             cutMethod = CutMethod.RoughSmash;
-            cutEfficiency = 0.40f; // 60% value penalty from crude shock fractures
+            cutEfficiency = 0.40f;
             quality.crackSeverity = Mathf.Clamp01(quality.crackSeverity + 0.45f);
+            UpdateWindowPatchVisual();
             ApplyVisualProperties();
             PushLocalStateToNetwork();
         }
@@ -511,11 +713,8 @@ namespace SeekingForJade.Jade
                 haloLight.shadows = LightShadows.None;
             }
 
-            // Position optical halo gently off the crust surface (0.14m) so URP 1/d^2 falloff
-            // illuminates a broad, rich jade tint without blowing out the nearest vertex to white.
             haloObj.transform.position = hitPoint + hitNormal * 0.14f;
 
-            // Halo color strongly carries the internal jade hue so players read the core color cleanly
             Color haloColor = Color.Lerp(quality.primaryColor, torchColor, 0.15f);
             haloLight.color = haloColor;
             haloLight.range = Mathf.Lerp(0.35f, 0.95f, quality.translucency);
@@ -523,6 +722,81 @@ namespace SeekingForJade.Jade
             haloLight.enabled = true;
 
             haloTimer = 0.15f;
+        }
+
+        private void ApplyCraftedFormMesh(CraftedForm form)
+        {
+            if (appliedCraftedForm == form && TryGetComponent<MeshFilter>(out var checkFilter) && checkFilter.sharedMesh != null)
+            {
+                return;
+            }
+
+            Mesh craftedMesh = LapidaryMeshGenerator.GenerateForForm(form);
+            if (craftedMesh == null) return;
+
+            if (TryGetComponent<MeshFilter>(out var mf))
+            {
+                mf.sharedMesh = craftedMesh;
+            }
+
+            if (meshRenderer == null) meshRenderer = GetComponent<MeshRenderer>();
+            Material jadeMat = LoadJadeInternalMaterial();
+            if (meshRenderer != null && jadeMat != null)
+            {
+                meshRenderer.sharedMaterials = new Material[] { jadeMat };
+            }
+
+            if (TryGetComponent<MeshCollider>(out var col))
+            {
+                col.sharedMesh = null;
+                col.sharedMesh = craftedMesh;
+                col.convex = true;
+            }
+
+            appliedCraftedForm = form;
+        }
+
+        private void UpdateWindowPatchVisual()
+        {
+            bool shouldShow = hasWindow && craftedForm == CraftedForm.RawBoulder && !isSliced;
+
+            if (!shouldShow)
+            {
+                if (windowPatchObj != null) windowPatchObj.SetActive(false);
+                return;
+            }
+
+            if (windowPatchObj == null)
+            {
+                Transform existing = transform.Find("KaiChuangWindow");
+                if (existing != null)
+                {
+                    windowPatchObj = existing.gameObject;
+                }
+                else
+                {
+                    windowPatchObj = new GameObject("KaiChuangWindow");
+                    windowPatchObj.transform.SetParent(transform, false);
+                    windowPatchObj.transform.localPosition = new Vector3(0f, 0.255f, 0f);
+                    windowPatchObj.transform.localRotation = Quaternion.identity;
+
+                    MeshFilter wmf = windowPatchObj.AddComponent<MeshFilter>();
+                    wmf.sharedMesh = LapidaryMeshGenerator.GenerateWindowPatchMesh();
+                    windowPatchRenderer = windowPatchObj.AddComponent<MeshRenderer>();
+                    Material jadeMat = LoadJadeInternalMaterial();
+                    if (jadeMat != null)
+                    {
+                        windowPatchRenderer.sharedMaterial = jadeMat;
+                    }
+                }
+            }
+
+            if (windowPatchRenderer == null)
+            {
+                windowPatchRenderer = windowPatchObj.GetComponent<MeshRenderer>();
+            }
+
+            windowPatchObj.SetActive(true);
         }
 
         public void ApplyVisualProperties()
@@ -533,31 +807,47 @@ namespace SeekingForJade.Jade
             if (propertyBlock == null)
                 propertyBlock = new MaterialPropertyBlock();
 
-            meshRenderer.GetPropertyBlock(propertyBlock);
+            float smoothness = Mathf.Lerp(0.45f, 0.98f, polishLevel);
 
-            // Jade shader properties for internal cut face / subsurface reflection
+            meshRenderer.GetPropertyBlock(propertyBlock);
             propertyBlock.SetColor("_JadePrimaryColor", quality.primaryColor);
             propertyBlock.SetColor("_JadeVeinColor", quality.veinColor);
             propertyBlock.SetFloat("_JadeTranslucency", quality.translucency);
             propertyBlock.SetFloat("_JadePurity", quality.purity);
             propertyBlock.SetFloat("_JadeCracks", quality.crackSeverity);
-
+            propertyBlock.SetFloat("_Smoothness", smoothness);
             meshRenderer.SetPropertyBlock(propertyBlock);
 
-            // Submesh 0 (outer skin): If tape wrapped, apply glossy yellow packing tape
-            if (isTapeWrapped)
+            bool isSolidJadePiece = craftedForm == CraftedForm.CylindricalCore ||
+                                    craftedForm == CraftedForm.CarvedPendant ||
+                                    craftedForm == CraftedForm.CarvedBangle;
+
+            if (isSolidJadePiece)
+            {
+                MaterialPropertyBlock solidBlock = new MaterialPropertyBlock();
+                meshRenderer.GetPropertyBlock(solidBlock, 0);
+                solidBlock.SetColor("_BaseColor", quality.primaryColor);
+                solidBlock.SetColor("_Color", quality.primaryColor);
+                solidBlock.SetColor("_JadePrimaryColor", quality.primaryColor);
+                solidBlock.SetColor("_JadeVeinColor", quality.veinColor);
+                solidBlock.SetFloat("_JadeTranslucency", quality.translucency);
+                solidBlock.SetFloat("_JadePurity", quality.purity);
+                solidBlock.SetFloat("_JadeCracks", quality.crackSeverity);
+                solidBlock.SetFloat("_Smoothness", smoothness);
+                meshRenderer.SetPropertyBlock(solidBlock, 0);
+            }
+            else if (isTapeWrapped)
             {
                 MaterialPropertyBlock crustBlock = new MaterialPropertyBlock();
                 meshRenderer.GetPropertyBlock(crustBlock, 0);
-                Color tapeColor = new Color(0.92f, 0.72f, 0.18f, 1.0f); // Industrial packing tape yellow
+                Color tapeColor = new Color(0.92f, 0.72f, 0.18f, 1.0f);
                 crustBlock.SetColor("_BaseColor", tapeColor);
                 crustBlock.SetColor("_Color", tapeColor);
                 crustBlock.SetFloat("_Smoothness", 0.75f);
                 meshRenderer.SetPropertyBlock(crustBlock, 0);
             }
 
-            // Submesh 1 (cut face): If sliced, explicitly set cap colors for solid jade rendering
-            if (isSliced && meshRenderer.sharedMaterials != null && meshRenderer.sharedMaterials.Length > 1)
+            if (isSliced && !isSolidJadePiece && meshRenderer.sharedMaterials != null && meshRenderer.sharedMaterials.Length > 1)
             {
                 MaterialPropertyBlock capBlock = new MaterialPropertyBlock();
                 meshRenderer.GetPropertyBlock(capBlock, 1);
@@ -568,13 +858,90 @@ namespace SeekingForJade.Jade
                 capBlock.SetFloat("_JadeTranslucency", quality.translucency);
                 capBlock.SetFloat("_JadePurity", quality.purity);
                 capBlock.SetFloat("_JadeCracks", quality.crackSeverity);
+                capBlock.SetFloat("_Smoothness", smoothness);
                 meshRenderer.SetPropertyBlock(capBlock, 1);
+            }
+
+            if (windowPatchRenderer != null && windowPatchObj != null && windowPatchObj.activeSelf)
+            {
+                MaterialPropertyBlock winBlock = new MaterialPropertyBlock();
+                windowPatchRenderer.GetPropertyBlock(winBlock);
+                winBlock.SetColor("_BaseColor", quality.primaryColor);
+                winBlock.SetColor("_JadePrimaryColor", quality.primaryColor);
+                winBlock.SetColor("_JadeVeinColor", quality.veinColor);
+                winBlock.SetFloat("_JadeTranslucency", quality.translucency);
+                winBlock.SetFloat("_JadePurity", quality.purity);
+                winBlock.SetFloat("_JadeCracks", quality.crackSeverity);
+                winBlock.SetFloat("_Smoothness", smoothness);
+                windowPatchRenderer.SetPropertyBlock(winBlock);
+            }
+        }
+
+        [ClientRpc]
+        public void BroadcastSmashEffectClientRpc(Vector3 impactPoint, Vector3 surfaceNormal)
+        {
+            if (!IsServer)
+            {
+                try
+                {
+                    SeekingForJade.VFX.RockVFXManager.SpawnSmashImpactVFX(impactPoint, surfaceNormal);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[ProceduralRock] Client smash VFX warning: {ex.Message}");
+                }
+            }
+
+            if (TryGetComponent<RockImpactBreaker>(out var breaker))
+            {
+                breaker.PlaySmashAudio(impactPoint);
             }
         }
 
         public int GetEstimatedValue()
         {
-            return quality.CalculateValue(weightKg, isSliced ? 1.0f : 0.2f, cutEfficiency);
+            float exposedRatio = (isSliced || craftedForm != CraftedForm.RawBoulder)
+                ? 1.0f
+                : (hasWindow ? Mathf.Lerp(0.45f, 0.80f, windowQuality) : 0.20f);
+
+            float craftMult = craftedForm switch
+            {
+                CraftedForm.CylindricalCore => Mathf.Lerp(1.8f, 2.6f, craftQuality),
+                CraftedForm.CarvedPendant => Mathf.Lerp(3.0f, 5.5f, craftQuality),
+                CraftedForm.CarvedBangle => Mathf.Lerp(6.0f, 10.0f, craftQuality),
+                _ => 1.0f
+            };
+
+            float polishMult = Mathf.Lerp(1.0f, 1.35f, polishLevel);
+            return quality.CalculateValue(weightKg, exposedRatio, cutEfficiency * craftMult * polishMult);
+        }
+
+        public string GetDisplayLabel()
+        {
+            string baseLabel = craftedForm switch
+            {
+                CraftedForm.CarvedBangle => $"{quality.rarity} Jade Bangle",
+                CraftedForm.CarvedPendant => $"{quality.rarity} Jade Pendant",
+                CraftedForm.CylindricalCore => $"{quality.rarity} Jade Core",
+                CraftedForm.CutSlab => $"{quality.rarity} Jade Slab",
+                _ => hasWindow ? $"Windowed {quality.rarity} Boulder" : $"{quality.rarity}"
+            };
+
+            if (polishLevel >= 0.95f)
+            {
+                return $"{baseLabel} [Mirror Polish]";
+            }
+
+            return baseLabel;
+        }
+
+        private static Material LoadJadeInternalMaterial()
+        {
+#if UNITY_EDITOR
+            return UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
+#else
+            return Resources.Load<Material>("M_Jade_Internal");
+#endif
         }
     }
 }

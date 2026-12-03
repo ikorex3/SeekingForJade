@@ -1,3 +1,4 @@
+using SeekingForJade.UI;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -5,7 +6,17 @@ public class NetworkUI : MonoBehaviour
 {
     private void OnGUI()
     {
-        GUILayout.BeginArea(new Rect(20, 20, 200, 160));
+        // Ignore Space / Enter keyboard navigation in IMGUI while gameplay cursor is locked
+        Event evt = Event.current;
+        if (Cursor.lockState == CursorLockMode.Locked &&
+            evt != null &&
+            (evt.type == EventType.KeyDown || evt.type == EventType.KeyUp) &&
+            (evt.keyCode == KeyCode.Space || evt.keyCode == KeyCode.Return || evt.keyCode == KeyCode.KeypadEnter))
+        {
+            return;
+        }
+
+        GUILayout.BeginArea(new Rect(20, 20, 240, 160));
 
         NetworkManager manager = NetworkManager.Singleton;
         if (manager == null)
@@ -18,11 +29,13 @@ public class NetworkUI : MonoBehaviour
         {
             if (GUILayout.Button("Host", GUILayout.Height(30)))
             {
+                GUIUtility.keyboardControl = 0;
                 manager.StartHost();
             }
 
             if (GUILayout.Button("Client", GUILayout.Height(30)))
             {
+                GUIUtility.keyboardControl = 0;
                 manager.StartClient();
             }
         }
@@ -44,13 +57,24 @@ public class NetworkUI : MonoBehaviour
                 status = "Client Connected";
             }
 
-            GUILayout.Label(status);
-
-            if (GUILayout.Button("Disconnect", GUILayout.Height(30)))
+            if (Cursor.lockState == CursorLockMode.Locked)
             {
-                manager.Shutdown();
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
+                GUILayout.Label($"{status}\n[Esc] Unlock Cursor for Menu");
+            }
+            else
+            {
+                GUILayout.Label(status);
+
+                if (GUILayout.Button("Disconnect", GUILayout.Height(30)))
+                {
+                    GUIUtility.keyboardControl = 0;
+                    manager.Shutdown();
+                    SeekingForJade.Environment.LobbyCameraController.RefreshActiveState();
+                    GameHUD.Instance?.SetPrompt("");
+                    GameHUD.Instance?.HideMiniGame();
+                    Cursor.lockState = CursorLockMode.None;
+                    Cursor.visible = true;
+                }
             }
         }
 

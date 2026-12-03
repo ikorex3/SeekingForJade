@@ -64,6 +64,11 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -85,9 +90,11 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!64 &1000000000000005
 MeshCollider:
@@ -118,10 +125,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1000000000000001}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 8
-  m_LinearDamping: 0.8
-  m_AngularDamping: 2.5
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -223,6 +230,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 076b574b67e426f408ce6de79fdb9fda, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SeekingForJade.Jade.ProceduralRock
+  ShowTopMostFoldoutHeaderGroup: 1
   rockData: {fileID: 0}
   rockSeed: 0
   weightKg: 5
@@ -239,8 +247,115 @@ MonoBehaviour:
   isTapeWrapped: 0
   cutMethod: 0
   cutEfficiency: 1
+  hasWindow: 0
+  windowQuality: 0
+  polishLevel: 0
+  craftedForm: 0
+  craftQuality: 1
+  hasCoreDrilled: 0
   isMarketDisplay: 0
   marketPrice: 0
+  sliceLocalPoint: {x: 0, y: 0, z: 0}
+  sliceLocalNormal: {x: 0, y: 0, z: 0}
+  isPositiveSide: 1
+  NetState:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue:
+      RockSeed: 0
+      RockDataName:
+        utf8LengthInBytes: 0
+        bytes:
+          offset0000:
+            byte0000: 0
+            byte0001: 0
+            byte0002: 0
+            byte0003: 0
+            byte0004: 0
+            byte0005: 0
+            byte0006: 0
+            byte0007: 0
+            byte0008: 0
+            byte0009: 0
+            byte0010: 0
+            byte0011: 0
+            byte0012: 0
+            byte0013: 0
+            byte0014: 0
+            byte0015: 0
+          offset0016:
+            byte0000: 0
+            byte0001: 0
+            byte0002: 0
+            byte0003: 0
+            byte0004: 0
+            byte0005: 0
+            byte0006: 0
+            byte0007: 0
+            byte0008: 0
+            byte0009: 0
+            byte0010: 0
+            byte0011: 0
+            byte0012: 0
+            byte0013: 0
+            byte0014: 0
+            byte0015: 0
+          offset0032:
+            byte0000: 0
+            byte0001: 0
+            byte0002: 0
+            byte0003: 0
+            byte0004: 0
+            byte0005: 0
+            byte0006: 0
+            byte0007: 0
+            byte0008: 0
+            byte0009: 0
+            byte0010: 0
+            byte0011: 0
+            byte0012: 0
+            byte0013: 0
+            byte0014: 0
+            byte0015: 0
+          byte0048: 0
+          byte0049: 0
+          byte0050: 0
+          byte0051: 0
+          byte0052: 0
+          byte0053: 0
+          byte0054: 0
+          byte0055: 0
+          byte0056: 0
+          byte0057: 0
+          byte0058: 0
+          byte0059: 0
+          byte0060: 0
+          byte0061: 0
+      WeightKg: 0
+      Rarity: 0
+      Translucency: 0
+      Purity: 0
+      CrackSeverity: 0
+      PrimaryColor: {r: 0, g: 0, b: 0, a: 0}
+      VeinColor: {r: 0, g: 0, b: 0, a: 0}
+      BasePricePerKg: 0
+      IsInitialized: 0
+      IsSliced: 0
+      IsTapeWrapped: 0
+      CutMethod: 0
+      CutEfficiency: 0
+      IsMarketDisplay: 0
+      MarketPrice: 0
+      SliceLocalPoint: {x: 0, y: 0, z: 0}
+      SliceLocalNormal: {x: 0, y: 0, z: 0}
+      IsPositiveSide: 0
+      HasWindow: 0
+      WindowQuality: 0
+      PolishLevel: 0
+      CraftedForm: 0
+      CraftQuality: 0
+      HasCoreDrilled: 0
 --- !u!114 &1000000000000010
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -256,3 +371,4 @@ MonoBehaviour:
   minImpactVelocity: 3.2
   jadeCapMaterial: {fileID: 2100000, guid: cc964e74fb15c3f4db02b606823010dc, type: 2}
   isArmed: 0
+  smashImpactSound: {fileID: 8300000, guid: 05893a6377f916843875d2ed20723cfd, type: 3}

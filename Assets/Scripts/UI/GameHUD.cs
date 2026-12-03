@@ -1,6 +1,9 @@
+using System.Text;
 using SeekingForJade.Jade;
 using TMPro;
+using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace SeekingForJade.UI
@@ -13,6 +16,12 @@ namespace SeekingForJade.UI
     public class GameHUD : MonoBehaviour
     {
         public static GameHUD Instance { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Instance = null;
+        }
 
         // Cozy Jade Bazaar Color Palette
         private static readonly Color PanelBgColor = new Color(0.086f, 0.133f, 0.110f, 0.90f);      // #16221C @ 90%
@@ -28,6 +37,7 @@ namespace SeekingForJade.UI
         [SerializeField] private Sprite roundedPanelSprite;
 
         private Canvas hudCanvas;
+        private Canvas staticHudCanvas;
 
         // Crosshair
         private UnityEngine.UI.Image crosshairDot;
@@ -66,27 +76,45 @@ namespace SeekingForJade.UI
         private float torchHideTimer = 0f;
 
         // Wallet & Transaction Toast
+        private GameObject walletRoot;
         private TextMeshProUGUI walletAmountText;
         private GameObject toastRoot;
         private CanvasGroup toastGroup;
         private TextMeshProUGUI toastText;
         private float toastTimer = 0f;
 
+        // Lapidary Mini-Game Gauge Panel
+        private GameObject miniGameRoot;
+        private CanvasGroup miniGameGroup;
+        private TextMeshProUGUI miniGameTitleText;
+        private TextMeshProUGUI miniGameStatusText;
+        private UnityEngine.UI.Image miniGameProgressFill;
+        private RectTransform miniGameSweetZoneRt;
+        private RectTransform miniGameMarkerRt;
+        private TextMeshProUGUI miniGameHintText;
+        private float miniGameHideTimer = 0f;
+
         public bool IsDialogueTyping => dialogueRoot != null && dialogueRoot.activeSelf && dialogueRevealChars < dialogueFullText.Length;
 
         public static GameHUD EnsureExists()
         {
-            if (Instance != null) return Instance;
+            if (Instance != null)
+            {
+                Instance.InitializeIfNeeded();
+                return Instance;
+            }
 
             GameHUD existing = Object.FindAnyObjectByType<GameHUD>();
             if (existing != null)
             {
                 Instance = existing;
+                existing.InitializeIfNeeded();
                 return existing;
             }
 
             GameObject go = new GameObject("GameHUD");
             Instance = go.AddComponent<GameHUD>();
+            Instance.InitializeIfNeeded();
             return Instance;
         }
 
@@ -98,6 +126,20 @@ namespace SeekingForJade.UI
                 return;
             }
             Instance = this;
+            InitializeIfNeeded();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        private void InitializeIfNeeded()
+        {
+            if (hudCanvas != null && staticHudCanvas != null) return;
 
             if (roundedPanelSprite == null)
             {
@@ -109,6 +151,12 @@ namespace SeekingForJade.UI
 
         private void Update()
         {
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.f9Key.wasPressedThisFrame)
+            {
+                LogDiagnosticSnapshot("F9");
+            }
+
             float dt = Time.deltaTime;
 
             // Smooth Dialogue Typewriter & Auto-Fade
@@ -118,7 +166,13 @@ namespace SeekingForJade.UI
                 if (dialogueRevealChars < dialogueFullText.Length)
                 {
                     dialogueRevealChars = Mathf.Min(dialogueFullText.Length, dialogueRevealChars + dt * TypewriterCharsPerSecond);
-                    dialogueBodyText.maxVisibleCharacters = Mathf.FloorToInt(dialogueRevealChars);
+                    dialogueBodyText.maxVisibleCharacters = dialogueRevealChars >= dialogueFullText.Length
+                        ? int.MaxValue
+                        : Mathf.FloorToInt(dialogueRevealChars);
+                }
+                else if (dialogueBodyText.maxVisibleCharacters != int.MaxValue)
+                {
+                    dialogueBodyText.maxVisibleCharacters = int.MaxValue;
                 }
 
                 float targetAlpha = dialogueTimer < 0.6f ? Mathf.Clamp01(dialogueTimer / 0.6f) : 1f;
@@ -163,6 +217,21 @@ namespace SeekingForJade.UI
                     toastRoot.SetActive(false);
                 }
             }
+
+            // Lapidary Mini-Game Auto-Hide
+            if (miniGameHideTimer > 0f)
+            {
+                miniGameHideTimer -= dt;
+                miniGameGroup.alpha = Mathf.MoveTowards(miniGameGroup.alpha, 1f, dt * 10f);
+            }
+            else if (miniGameRoot != null && miniGameRoot.activeSelf)
+            {
+                miniGameGroup.alpha = Mathf.MoveTowards(miniGameGroup.alpha, 0f, dt * 8f);
+                if (miniGameGroup.alpha <= 0.01f)
+                {
+                    miniGameRoot.SetActive(false);
+                }
+            }
         }
 
         public void SetPrompt(string rawPrompt)
@@ -204,8 +273,9 @@ namespace SeekingForJade.UI
             if (dialogueRoot == null) return;
 
             dialogueSpeakerText.text = speaker;
-            dialogueFullText = message;
-            dialogueBodyText.text = message;
+            dialogueFullText = message ?? "";
+            dialogueBodyText.text = dialogueFullText;
+            dialogueBodyText.ForceMeshUpdate();
             dialogueRevealChars = 0f;
             dialogueBodyText.maxVisibleCharacters = 0;
             dialogueTimer = duration;
@@ -220,7 +290,50 @@ namespace SeekingForJade.UI
         {
             if (dialogueBodyText == null) return;
             dialogueRevealChars = dialogueFullText.Length;
-            dialogueBodyText.maxVisibleCharacters = dialogueFullText.Length;
+            dialogueBodyText.maxVisibleCharacters = int.MaxValue;
+        }
+
+        public void LogDiagnosticSnapshot(string reason = "F9")
+        {
+            bool selfHealed = false;
+            if (staticHudCanvas != null && !staticHudCanvas.enabled)
+            {
+                staticHudCanvas.enabled = true;
+                selfHealed = true;
+            }
+            if (walletRoot != null && !walletRoot.activeSelf)
+            {
+                walletRoot.SetActive(true);
+                selfHealed = true;
+            }
+
+            StringBuilder sb = new StringBuilder(512);
+            sb.Append("[GameHUD-Diag] reason=").Append(reason);
+            sb.Append(" selfHealed=").Append(selfHealed);
+            sb.Append(" hudActive=").Append(gameObject.activeInHierarchy);
+            sb.Append(" | dynCanvas=").Append(hudCanvas != null ? $"en={hudCanvas.enabled},scale={hudCanvas.scaleFactor:F2},rect={hudCanvas.pixelRect}" : "null");
+            sb.Append(" | staticCanvas=").Append(staticHudCanvas != null ? $"en={staticHudCanvas.enabled},scale={staticHudCanvas.scaleFactor:F2},rect={staticHudCanvas.pixelRect}" : "null");
+
+            RectTransform walletRt = walletRoot != null ? walletRoot.GetComponent<RectTransform>() : null;
+            sb.Append(" | wallet=").Append(walletRoot != null ? $"act={walletRoot.activeInHierarchy},rect={(walletRt != null ? walletRt.rect.ToString() : "null")},txt='{(walletAmountText != null ? walletAmountText.text : "null")}'" : "null");
+            sb.Append(" | prompt=").Append(promptRoot != null ? $"act={promptRoot.activeInHierarchy},a={(promptGroup != null ? promptGroup.alpha : -1f):F2},txt='{lastPromptRaw}'" : "null");
+            sb.Append(" | dlg=").Append(dialogueRoot != null ? $"act={dialogueRoot.activeInHierarchy},a={(dialogueGroup != null ? dialogueGroup.alpha : -1f):F2},t={dialogueTimer:F2}" : "null");
+            sb.Append(" | torch=").Append(torchRoot != null ? $"act={torchRoot.activeInHierarchy},a={(torchGroup != null ? torchGroup.alpha : -1f):F2},t={torchHideTimer:F2}" : "null");
+            sb.Append(" | cursor=").Append(Cursor.lockState);
+
+            NetworkManager nm = NetworkManager.Singleton;
+            bool hasPlayer = nm != null && nm.LocalClient != null && nm.LocalClient.PlayerObject != null;
+            sb.Append(" | ngo=").Append(nm != null ? $"listen={nm.IsListening},host={nm.IsHost},client={nm.IsClient},hasPlayer={hasPlayer}" : "null");
+
+            Camera[] cams = Camera.allCameras;
+            sb.Append(" | cams(").Append(cams.Length).Append(")=");
+            for (int i = 0; i < cams.Length; i++)
+            {
+                if (i > 0) sb.Append(",");
+                sb.Append(cams[i] != null ? cams[i].name : "null");
+            }
+
+            Debug.Log(sb.ToString());
         }
 
         public void SetTorchInspection(ProceduralRock rock, int mode, bool isTapeBlocked)
@@ -314,38 +427,92 @@ namespace SeekingForJade.UI
                 walletAmountText.text = $"${cash:N0}";
             }
 
-            if (!string.IsNullOrEmpty(transactionMsg) && toastRoot != null)
+            if (!string.IsNullOrEmpty(transactionMsg))
             {
-                toastText.text = transactionMsg;
-                toastText.color = transactionMsg.StartsWith("+") ? PositiveGreenColor : WarningRedColor;
-                toastTimer = 3.2f;
-                if (!toastRoot.activeSelf)
-                {
-                    toastRoot.SetActive(true);
-                }
+                ShowToast(transactionMsg, transactionMsg.StartsWith("+"));
             }
+        }
+
+        public void ShowToast(string message, bool isPositive = true, float duration = 3.2f)
+        {
+            if (string.IsNullOrEmpty(message) || toastRoot == null || toastText == null) return;
+
+            toastText.text = message;
+            toastText.color = isPositive ? PositiveGreenColor : WarningRedColor;
+            toastTimer = duration;
+            if (!toastRoot.activeSelf)
+            {
+                toastRoot.SetActive(true);
+            }
+        }
+
+        public void ShowMiniGame(string title, string status, float progress01, float gaugeValue01, float sweetMin01, float sweetMax01, string hint)
+        {
+            if (miniGameRoot == null) return;
+
+            miniGameHideTimer = 0.15f;
+            if (!miniGameRoot.activeSelf)
+            {
+                miniGameRoot.SetActive(true);
+            }
+
+            miniGameTitleText.text = title;
+            miniGameStatusText.text = status;
+            miniGameProgressFill.fillAmount = Mathf.Clamp01(progress01);
+
+            float clampedMin = Mathf.Clamp01(sweetMin01);
+            float clampedMax = Mathf.Clamp(sweetMax01, clampedMin, 1f);
+            miniGameSweetZoneRt.anchorMin = new Vector2(clampedMin, 0f);
+            miniGameSweetZoneRt.anchorMax = new Vector2(clampedMax, 1f);
+
+            float g = Mathf.Clamp01(gaugeValue01);
+            miniGameMarkerRt.anchorMin = new Vector2(g, 0f);
+            miniGameMarkerRt.anchorMax = new Vector2(g, 1f);
+
+            miniGameHintText.text = FormatKeyBadges(hint);
+        }
+
+        public void HideMiniGame()
+        {
+            miniGameHideTimer = 0f;
         }
 
         private static string FormatKeyBadges(string input)
         {
             return input
                 .Replace("[E]", "<color=#F2CB63><b>[E]</b></color>")
+                .Replace("[Hold E]", "<color=#F2CB63><b>[Hold E]</b></color>")
                 .Replace("[B]", "<color=#F2CB63><b>[B]</b></color>")
                 .Replace("[F]", "<color=#F2CB63><b>[F]</b></color>")
                 .Replace("[T]", "<color=#F2CB63><b>[T]</b></color>")
                 .Replace("[Q]", "<color=#F2CB63><b>[Q]</b></color>")
+                .Replace("[R]", "<color=#F2CB63><b>[R]</b></color>")
+                .Replace("[Space]", "<color=#F2CB63><b>[Space]</b></color>")
                 .Replace("[L-Click]", "<color=#F2CB63><b>[L-Click]</b></color>")
                 .Replace("[R-Click]", "<color=#F2CB63><b>[R-Click]</b></color>");
         }
 
         private void BuildCanvasHierarchy()
         {
-            GameObject canvasObj = new GameObject("GameHUDCanvas");
+            hudCanvas = CreateOverlayCanvas("GameHUDCanvas", 50, true);
+            staticHudCanvas = CreateOverlayCanvas("GameHUDStaticCanvas", 51, false);
+
+            BuildCrosshair(staticHudCanvas.transform);
+            BuildInteractionPrompt(hudCanvas.transform);
+            BuildDialoguePanel(hudCanvas.transform);
+            BuildMiniGamePanel(hudCanvas.transform);
+            BuildTorchInspectionPanel(hudCanvas.transform);
+            BuildWalletPanel(staticHudCanvas.transform, hudCanvas.transform);
+        }
+
+        private Canvas CreateOverlayCanvas(string canvasName, int sortingOrder, bool withRaycaster)
+        {
+            GameObject canvasObj = new GameObject(canvasName);
             canvasObj.transform.SetParent(transform, false);
 
-            hudCanvas = canvasObj.AddComponent<Canvas>();
-            hudCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            hudCanvas.sortingOrder = 50;
+            Canvas canvas = canvasObj.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = sortingOrder;
 
             UnityEngine.UI.CanvasScaler scaler = canvasObj.AddComponent<UnityEngine.UI.CanvasScaler>();
             scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -353,13 +520,12 @@ namespace SeekingForJade.UI
             scaler.screenMatchMode = UnityEngine.UI.CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
 
-            canvasObj.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+            if (withRaycaster)
+            {
+                canvasObj.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+            }
 
-            BuildCrosshair(canvasObj.transform);
-            BuildInteractionPrompt(canvasObj.transform);
-            BuildDialoguePanel(canvasObj.transform);
-            BuildTorchInspectionPanel(canvasObj.transform);
-            BuildWalletPanel(canvasObj.transform);
+            return canvas;
         }
 
         private void BuildCrosshair(Transform parent)
@@ -483,6 +649,8 @@ namespace SeekingForJade.UI
             GameObject divider = new GameObject("Divider");
             divider.transform.SetParent(innerRt, false);
             UnityEngine.UI.Image divImg = divider.AddComponent<UnityEngine.UI.Image>();
+            divImg.sprite = roundedPanelSprite;
+            divImg.type = UnityEngine.UI.Image.Type.Sliced;
             divImg.color = new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.35f);
             divImg.raycastTarget = false;
             UnityEngine.UI.LayoutElement divLe = divider.AddComponent<UnityEngine.UI.LayoutElement>();
@@ -663,9 +831,10 @@ namespace SeekingForJade.UI
             torchRoot.SetActive(false);
         }
 
-        private void BuildWalletPanel(Transform parent)
+        private void BuildWalletPanel(Transform staticParent, Transform dynamicParent)
         {
-            GameObject borderObj = CreateFramedPanel(parent, "WalletPanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgColor, GoldBorderColor, 2f);
+            GameObject borderObj = CreateFramedPanel(staticParent, "WalletPanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgColor, GoldBorderColor, 2f);
+            walletRoot = borderObj;
             borderRt.anchorMin = new Vector2(1f, 1f);
             borderRt.anchorMax = new Vector2(1f, 1f);
             borderRt.pivot = new Vector2(1f, 1f);
@@ -696,7 +865,7 @@ namespace SeekingForJade.UI
             amtLe.flexibleWidth = 1f;
 
             // Floating Transaction Toast below wallet
-            GameObject toastBorder = CreateFramedPanel(parent, "TransactionToast", out RectTransform toastRt, out RectTransform toastInner, PanelBgDeepColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.55f), 1.5f);
+            GameObject toastBorder = CreateFramedPanel(dynamicParent, "TransactionToast", out RectTransform toastRt, out RectTransform toastInner, PanelBgDeepColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.55f), 1.5f);
             toastRoot = toastBorder;
             toastGroup = toastBorder.AddComponent<CanvasGroup>();
             toastGroup.alpha = 0f;
@@ -721,6 +890,122 @@ namespace SeekingForJade.UI
 
             toastText = CreateTMPText(toastInner, "ToastText", "", 17f, FontStyles.Bold, PositiveGreenColor, TextAlignmentOptions.Right);
             toastRoot.SetActive(false);
+        }
+
+        private void BuildMiniGamePanel(Transform parent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, "LapidaryMiniGamePanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgDeepColor, GoldBorderColor, 2f);
+            miniGameRoot = borderObj;
+            miniGameGroup = borderObj.AddComponent<CanvasGroup>();
+            miniGameGroup.alpha = 0f;
+            miniGameGroup.blocksRaycasts = false;
+            miniGameGroup.interactable = false;
+
+            borderRt.anchorMin = new Vector2(0.5f, 0f);
+            borderRt.anchorMax = new Vector2(0.5f, 0f);
+            borderRt.pivot = new Vector2(0.5f, 0f);
+            borderRt.anchoredPosition = new Vector2(0f, 200f);
+            borderRt.sizeDelta = new Vector2(560f, 152f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.ContentSizeFitter borderFitter = borderObj.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            borderFitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.Unconstrained;
+            borderFitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            UnityEngine.UI.VerticalLayoutGroup innerVlg = innerRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            innerVlg.padding = new RectOffset(20, 20, 14, 14);
+            innerVlg.spacing = 8f;
+            innerVlg.childControlWidth = true;
+            innerVlg.childControlHeight = true;
+            innerVlg.childForceExpandWidth = true;
+            innerVlg.childForceExpandHeight = false;
+
+            // Header row
+            GameObject headerRow = new GameObject("HeaderRow");
+            headerRow.transform.SetParent(innerRt, false);
+            UnityEngine.UI.HorizontalLayoutGroup hlg = headerRow.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = true;
+
+            miniGameTitleText = CreateTMPText(headerRow.transform, "Title", "LAPIDARY STATION", 17f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            miniGameStatusText = CreateTMPText(headerRow.transform, "Status", "Ready", 16f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Right);
+
+            // Progress bar
+            GameObject progBgObj = new GameObject("ProgressBarBg");
+            progBgObj.transform.SetParent(innerRt, false);
+            UnityEngine.UI.Image progBg = progBgObj.AddComponent<UnityEngine.UI.Image>();
+            progBg.sprite = roundedPanelSprite;
+            progBg.type = UnityEngine.UI.Image.Type.Sliced;
+            progBg.color = new Color(0.03f, 0.05f, 0.04f, 0.95f);
+            progBg.raycastTarget = false;
+            UnityEngine.UI.LayoutElement progLe = progBgObj.AddComponent<UnityEngine.UI.LayoutElement>();
+            progLe.minHeight = 12f;
+            progLe.preferredHeight = 12f;
+
+            GameObject progFillObj = new GameObject("ProgressBarFill");
+            progFillObj.transform.SetParent(progBgObj.transform, false);
+            miniGameProgressFill = progFillObj.AddComponent<UnityEngine.UI.Image>();
+            miniGameProgressFill.sprite = roundedPanelSprite;
+            miniGameProgressFill.type = UnityEngine.UI.Image.Type.Filled;
+            miniGameProgressFill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+            miniGameProgressFill.fillOrigin = 0;
+            miniGameProgressFill.fillAmount = 0f;
+            miniGameProgressFill.color = JadeAccentColor;
+            miniGameProgressFill.raycastTarget = false;
+            RectTransform pfRt = progFillObj.GetComponent<RectTransform>();
+            pfRt.anchorMin = Vector2.zero;
+            pfRt.anchorMax = Vector2.one;
+            pfRt.offsetMin = new Vector2(2f, 2f);
+            pfRt.offsetMax = new Vector2(-2f, -2f);
+
+            // Sweet-spot precision gauge bar
+            GameObject gaugeBgObj = new GameObject("PrecisionGaugeBg");
+            gaugeBgObj.transform.SetParent(innerRt, false);
+            UnityEngine.UI.Image gaugeBg = gaugeBgObj.AddComponent<UnityEngine.UI.Image>();
+            gaugeBg.sprite = roundedPanelSprite;
+            gaugeBg.type = UnityEngine.UI.Image.Type.Sliced;
+            gaugeBg.color = new Color(0.04f, 0.06f, 0.05f, 0.96f);
+            gaugeBg.raycastTarget = false;
+            UnityEngine.UI.LayoutElement gaugeLe = gaugeBgObj.AddComponent<UnityEngine.UI.LayoutElement>();
+            gaugeLe.minHeight = 20f;
+            gaugeLe.preferredHeight = 20f;
+
+            GameObject sweetObj = new GameObject("SweetZone");
+            sweetObj.transform.SetParent(gaugeBgObj.transform, false);
+            UnityEngine.UI.Image sweetImg = sweetObj.AddComponent<UnityEngine.UI.Image>();
+            sweetImg.sprite = roundedPanelSprite;
+            sweetImg.type = UnityEngine.UI.Image.Type.Sliced;
+            sweetImg.color = new Color(0.32f, 0.85f, 0.56f, 0.45f);
+            sweetImg.raycastTarget = false;
+            miniGameSweetZoneRt = sweetObj.GetComponent<RectTransform>();
+            miniGameSweetZoneRt.anchorMin = new Vector2(0.3f, 0f);
+            miniGameSweetZoneRt.anchorMax = new Vector2(0.75f, 1f);
+            miniGameSweetZoneRt.offsetMin = new Vector2(0f, 2f);
+            miniGameSweetZoneRt.offsetMax = new Vector2(0f, -2f);
+
+            GameObject markerObj = new GameObject("GaugeMarker");
+            markerObj.transform.SetParent(gaugeBgObj.transform, false);
+            UnityEngine.UI.Image markerImg = markerObj.AddComponent<UnityEngine.UI.Image>();
+            markerImg.sprite = roundedPanelSprite;
+            markerImg.type = UnityEngine.UI.Image.Type.Sliced;
+            markerImg.color = CreamTextColor;
+            markerImg.raycastTarget = false;
+            miniGameMarkerRt = markerObj.GetComponent<RectTransform>();
+            miniGameMarkerRt.anchorMin = new Vector2(0f, 0f);
+            miniGameMarkerRt.anchorMax = new Vector2(0f, 1f);
+            miniGameMarkerRt.sizeDelta = new Vector2(6f, 4f);
+
+            miniGameHintText = CreateTMPText(innerRt, "Hint", "", 15f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Center);
+            miniGameHintText.richText = true;
+
+            miniGameRoot.SetActive(false);
         }
 
         private GameObject CreateFramedPanel(Transform parent, string name, out RectTransform outerRt, out RectTransform innerRt, Color bgColor, Color borderColor, float borderPx)

@@ -1,0 +1,102 @@
+# SeekingForJade — Software Requirements Specification (SRS)
+
+## 1. Introduction
+
+### 1.1 Purpose
+This Software Requirements Specification (SRS) defines the functional and non-functional requirements for **SeekingForJade** (赌石 — *Stone Gambling Simulator*), a 3D multiplayer lapidary simulation and stone gambling game built with **Unity 6 (6000.6.0f1)**, **URP 17.7.0**, and **Unity Netcode for GameObjects (NGO 2.13.2)**.
+
+### 1.2 Scope & Core Pillars
+Inspired by the gemstone markets of Myanmar (Hpakant) and China (Ruili, Tengchong, Guangdong), players inspect rough, crust-covered (*pí*, 皮) boulders, weigh geological and optical clues, purchase or forage stones, cleave them physically in 3D, and appraise/sell exposed jade slabs in a shared workshop and open-air bazaar.
+
+Core design pillars:
+1. **Authentic Stone Gambling Loop**: Forage or buy rough stones, inspect internal translucency with multi-spectrum optical flashlights, decide whether to risk cutting, and appraise exposed jade slabs.
+2. **Physical Mesh Slicing**: Dynamic runtime 3D plane slicing cleaves boulders into physical halves or multi-chunk shards, exposing procedurally generated internal crystal structures, veins, and flaws.
+3. **Multiplayer Bazaar & Social Tension**: Server-authoritative shared workshop and market stall where players watch live cuts, react to drops, trade/hand off stones, and cash out on a shared appraisal scale.
+4. **Graduated Equipment Progression**: From crude throw-and-smash breaks (`40%` value) to manual saws (`75%`), precision workshop drop saws (`100%`), and industrial diamond wire rigs (`115%`).
+
+---
+
+## 2. User Roles & Actors
+| Actor | Description | Authority |
+| :--- | :--- | :--- |
+| **Host / Server** | Player running the authoritative NGO server + local client | Spawns/despawns rocks, runs physics shattering, saw slicing, market restocks, wallets, and handoffs |
+| **Client Prospector** | Remote player connected to the bazaar session | Controls local movement/camera/torch, sends `[ServerRpc]` requests for mining, buying, clamping, cutting, selling, and handoff |
+| **Master Chen (NPC)** | Bazaar jade merchant (`JadeTraderNPC`) | Presents 4 physical candidate boulders on coasters, gives gemological advice, and appraises/buys sliced jade placed on the brass scale |
+
+---
+
+## 3. Functional Requirements
+
+### FR-1: Rock Sourcing & Quarry
+- **FR-1.1 Free Foraging Quarry (`MiningPile`)**:
+  - Located near the workshop clearing (`X = -3.8, Z = 2.5`).
+  - Players interact with `[E]` to mine a free `Hpakant River Boulder` (`RequestMineRockServerRpc` / `TryMineRock`).
+  - Prevents bankruptcy by ensuring players can always forage raw stones.
+- **FR-1.2 Trader Physical Inspection Display (`JadeTraderNPC`)**:
+  - Master Chen displays **4 physical candidate boulders** on wooden coasters (`MarketSlot_0`..`3`) across his counter table.
+  - Players can inspect each candidate with their flashlight before buying.
+  - Pressing `[E]` or `[B]` on a display boulder (or `[B]` at the stall for quick buy) purchases that exact boulder into the player's hands, deducting cash from their server-authoritative `PlayerWallet`.
+  - Purchased display slots automatically restock on the server after a `12s` countdown (`RESTOCK_DELAY`).
+
+### FR-2: Optical Gemological Inspection (`InspectionFlashlight`)
+- **FR-2.1 Controls**: `[F]` toggles flashlight power; `[T]` cycles optical spectrum mode.
+- **FR-2.2 Spectrum Modes**:
+  - **Warm Yellow (3000K)**: Penetrates deep into the crust; highlights internal translucency (*water level* / 水头) and color saturation.
+  - **Cool White (6500K)**: High-contrast inspection for surface crystal grain (*shā lí*, 沙粒) and outer crust fissures.
+  - **UV Purple (365nm)**: Fluorescent scan for synthetic polymer resin fills and fracture dyes (`Type-A` check).
+- **FR-2.3 Subsurface Optical Light Halo (`ProceduralRock.InspectWithLight`)**:
+  - Casts a calibrated subsurface point light (`intensity 0.22–1.15`, `range 0.35–0.95m`) tinted toward the hidden core jade color and scaled by `translucency`.
+- **FR-2.4 Tape-Wrapped Blocking**:
+  - Boulders flagged `isTapeWrapped` completely block the subsurface optical halo and display an opaque tape warning on the HUD Torch Inspection Card.
+
+### FR-3: Cutting & Slicing Progression
+| Tier | Cutting Method | Description | Value Retention | Fracture Behavior & Risk |
+| :--- | :--- | :--- | :--- | :--- |
+| **Tier 1** | **Throw & Smash** | `[L-Click]` hurls held stone at hard floor/walls (`RockImpactBreaker`) | **40% Value (-60% penalty)** | Violent 3-piece multi-chunk shatter (2 halves + chipped shard `pieceC`), `+0.45` crack severity. |
+| **Tier 2** | **Hand Saw / Portable** *(Planned)* | Slow manual hand saw for small cobbles | **75% Value** | Rough hand-cut surface, slight unevenness. |
+| **Tier 3** | **Workshop Drop Saw** (`CuttingSawStation`) | Motorized circular diamond blade with coolant (`[E]` clamp -> `[E]` start -> `[E]` reset) | **100% Value** | Clean planar slice (`MeshSlicer`) exposing internal jade cross-sections. Zero flaw penalty. |
+| **Tier 4** | **Wire / Gang Saw** *(Future)* | Industrial diamond wire for massive boulders | **115% Value** | Ultra-thin kerf, multi-slab yield with pristine polish. |
+
+### FR-4: Procedural Jade Generation & Valuation Formula
+- **FR-4.1 Rarity Tiers (`JadeRarity`)**:
+  1. **Brick Stone (砖头料)**: Ash grey/chalk (`$5/kg`, translucency `0.02–0.10`)
+  2. **Bean Green (豆青)**: Muted pea green (`$80/kg`, translucency `0.15–0.35`)
+  3. **Apple Green (苹果绿)**: Vibrant emerald green (`$450/kg`, translucency `0.40–0.70`)
+  4. **Lavender (春色 / 紫罗兰)**: Soft violet-purple (`$900/kg`, translucency `0.50–0.80`)
+  5. **Imperial Glass (玻璃种帝王绿)**: Glowing hyper-translucent emerald (`$3,500/kg`, translucency `0.85–1.00`)
+- **FR-4.2 Quality Attributes (`JadeQuality`)**: `translucency` (`0..1`), `purity` (`0..1`), `crackSeverity` (`0..1`).
+- **FR-4.3 Valuation Formula**:
+  $$\text{Value} = \max\left(5, \text{round}\left(\text{Weight}_{\text{kg}} \times \text{BasePrice} \times \text{PurityMult} \times \text{TranslucencyMult} \times \text{CrackPenalty} \times \text{ExposedRatio} \times \text{CutEfficiency}\right)\right)$$
+  where `PurityMult = lerp(0.3, 1.5, purity)`, `TranslucencyMult = lerp(0.5, 2.0, translucency)`, `CrackPenalty = lerp(1.0, 0.2, crackSeverity)`.
+
+### FR-5: Boulder Varieties
+| Variety | Crust Description | Characteristics | Flashlight Inspection | Stall Price |
+| :--- | :--- | :--- | :--- | :--- |
+| **Hpakant River Boulder** *(帕敢水石)* | Weathered golden-tan river cobble | Balanced odds, smoothed alluvial rind | Full penetration | `$150` |
+| **White Salt Boulder** *(白盐沙)* | Chalky pale white sand crust | Pristine icy/glass jade potential | High penetration | `$300` |
+| **Mo-Sha Black Boulder** *(莫西沙黑乌砂)* | Charcoal-black waxy rind | Coveted for glassy imperial green; fissure risk | Moderate penetration | `$450` |
+| **Tape-Wrapped Mystery Boulder** *(胶带赌石)* | Opaque yellow industrial packing tape | High-stakes blind gamble | **BLOCKED** | `$250` |
+
+### FR-6: Multiplayer Bazaar, Scale Appraisal & Player Handoff
+- **FR-6.1 Per-Player Economy**: Each spawned player owns a networked `PlayerWallet` (starting cash `$150`) synchronized via `NetworkVariable<int>`.
+- **FR-6.2 Shared Appraisal Scale**: Players place sliced jade pieces onto `AppraisalScalePlate` and press `[E]` to sell; the server evaluates all unique sliced rocks within `scaleCheckRadius`, despawns them, credits the seller's wallet, plays coin SFX, and displays Master Chen's appraisal line.
+- **FR-6.3 Player-to-Player Handoff & Swap**: While carrying a rock and aiming at another player within reach, pressing `[E]` hands the rock over (or swaps rocks if both players are carrying one), updating both players' `netCarriedRock` and displaying toast feedback.
+
+### FR-7: Cozy Low-Poly Visuals, uGUI HUD & Soundscapes
+- **FR-7.1 HUD (`GameHUD`)**: Responsive uGUI + TextMeshPro overlay (`1920x1080` reference) displaying crosshair, gold-badged interaction prompts, Master Chen typewriter dialogue box, Lapidary Mini-Game precision gauge, Torch Inspection Card, and Wallet + transaction toast.
+- **FR-7.2 Workshop & Bazaar Audio**: 3D spatialized SFX for saw cutting, window grinding, core drilling, lathe chiseling, diamond buffing, slice chime, rock smash, pickup/clamp/handoff, mining, coins, and flashlight clicks, plus looping 3D campfire crackle and 2D valley breeze ambience.
+
+### FR-8: Lapidary Crafting & Processing Mini-Games
+- **FR-8.1 Window Grinding (*Kāi Chuāng*, `WindowGrindingStation`)**: Accepts uncut boulders; holding `[E]` grinds a coin-sized jade peeking window onto the crust (`45%–80%` exposed value multiplier) and strips tape wrapping while keeping heat inside the sweet spot (`0.32–0.76`).
+- **FR-8.2 Core Drilling Press (`CoreDrillingStation`)**: Accepts saw-cut slabs; holding `[E]` within the pressure sweet spot (`0.30–0.75`) extracts a new networked cylindrical jade core (`1.8x–2.6x` multiplier) while marking the source slab as drilled (`60%` remaining weight).
+- **FR-8.3 Bangle & Pendant Carving Lathe (`CarvingLatheStation`)**: Accepts cut slabs or drilled cores; `[R]` switches between **Pendant** (`3` passes, `3.0x–5.5x` multiplier) and **Bangle** (`4` passes, `6.0x–10.0x` multiplier), and `[E]`/`[Space]` strikes oscillating chisel passes to morph the stone into faceted jewelry.
+- **FR-8.4 Diamond Buffing Wheel (`BuffingWheelStation`)**: Accepts any exposed jade piece (`PolishLevel < 0.99`); holding `[E]` polishes surface smoothness from `0.45` up to `0.98` (`+35%` Mirror Polish valuation bonus).
+
+---
+
+## 4. Non-Functional Requirements
+- **NFR-1 Multiplayer-First Authority**: All gameplay state mutations (rock spawning, shattering, saw slicing, market purchases, scale sales, wallets, rock handoffs) run server-authoritatively under NGO `NetworkBehaviour`.
+- **NFR-2 Deterministic Bandwidth Efficiency**: Procedural rocks replicate via compact `RockNetworkState` (seed + slice plane + metadata) rather than streaming raw vertex buffers.
+- **NFR-3 Rendering & Art Direction**: URP Lit materials calibrated to `0.04–0.82` diffuse luminance, ACES Tonemapping + clamped Bloom, following the Master Chen (`Trader_Character.fbx`) benchmark in `.agents/skills/seeking-for-jade-art-style/SKILL.md`.
+- **NFR-4 Input System**: All player input uses `UnityEngine.InputSystem` (`Keyboard.current` / `Mouse.current` / `InputSystem_Actions.inputactions`).
+- **NFR-5 Performance**: Zero per-frame GC allocations in `Update()`/`LateUpdate()`; audio assets configured with `forceToMono` on 3D sources and appropriate `AudioClipLoadType` (`DecompressOnLoad` / `CompressedInMemory` / `Streaming`).

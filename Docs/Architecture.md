@@ -1,0 +1,98 @@
+# SeekingForJade — Technical Architecture
+
+## 1. Technology Stack
+- **Engine**: Unity 6 (`6000.6.0f1`)
+- **Render Pipeline**: Universal Render Pipeline (`com.unity.render-pipelines.universal` `17.7.0`)
+- **Networking**: Unity Netcode for GameObjects (`com.unity.netcode.gameobjects` `2.13.2`) + `UnityTransport`
+- **Input**: Unity New Input System (`com.unity.inputsystem` `1.20.0`)
+- **AI & Navigation**: Unity AI Navigation (`com.unity.ai.navigation` `2.0.14`)
+- **UI**: uGUI (`com.unity.ugui` `2.6.0`) + TextMeshPro
+- **Art Benchmark**: Cozy faceted low-poly style anchored on `Trader_Character.fbx` (see `.agents/skills/seeking-for-jade-art-style/SKILL.md`)
+
+---
+
+## 2. Project Folder Structure
+```text
+Assets/
+├── Audio/                      # Generated stylized WAV SFX and ambient loops
+├── Data/Rocks/                 # ScriptableObject presets
+├── Materials/                  # Calibrated URP Lit, Jade Internal, and Tape materials
+├── Models/Characters/          # Rigged Blender FBX models (Trader_Character, Player_Character, FPHands)
+├── Prefabs / Root Assets/      # Player.prefab, ProceduralRockNetwork.prefab, DefaultNetworkPrefabs.asset
+├── Scenes/                     # SampleScene.unity
+├── Scripts/
+│   ├── Audio/                  # BazaarSoundscape.cs
+│   ├── Economy/                # JadeTraderNPC.cs, PlayerWallet.cs
+│   ├── Editor/                 # SceneSetupHelper.cs, VisualImprovementsSetup.cs, AudioAssetGenerator.cs, MaterialURPConverter.cs
+│   ├── Environment/            # LowPolyMeshGenerator.cs, MiningPile.cs
+│   ├── Jade/                   # ProceduralRock.cs, ProceduralRockGenerator.cs, RockData.cs, JadeQuality.cs, RockImpactBreaker.cs
+│   ├── Player/                 # PlayerInteraction.cs, PlayerVisuals.cs, LowPolyCharacterBuilder.cs
+│   ├── Slicing/                # MeshSlicer.cs
+│   ├── Tools/                  # InspectionFlashlight.cs
+│   ├── UI/                     # GameHUD.cs
+│   ├── VFX/                    # RockVFXManager.cs
+│   └── Workstations/           # CuttingSawStation.cs
+├── Settings/                   # RockData assets, AnimatorControllers, URP Volume Profile
+├── Shaders/                    # JadeInternalURP.shader
+└── Textures/Stylized/          # Stylized low-poly URP textures & cookies
+```
+Root-level player/network scripts (`PlayerMovement.cs`, `ClientNetworkTransform.cs`, `NetworkUI.cs`) reside directly under `Assets/`.
+
+---
+
+## 3. Multiplayer-First Architecture (NGO 2.13.2)
+
+### 3.1 Authority & Prefab Registry
+- `Assets/DefaultNetworkPrefabs.asset` registers `Assets/Player.prefab` and `Assets/ProceduralRockNetwork.prefab`.
+- Scene stations (`CuttingWorkbench`, `TraderStall`, `MiningQuarry`) are in-scene `NetworkObject`s so clients can invoke `[ServerRpc(RequireOwnership = false)]` directly on them.
+- `Player.prefab` uses `ClientNetworkTransform` for responsive owner movement while keeping `PlayerInteraction` rock carrying, throwing, clamping, and handoffs server-authoritative.
+
+### 3.2 Deterministic Rock Synchronization (`ProceduralRock`)
+Instead of serializing vertex/triangle arrays over the network, `ProceduralRock` replicates a compact `RockNetworkState` struct (`INetworkSerializable`) via `NetworkVariable<RockNetworkState> NetState`:
+- Replicates `RockSeed`, `RockDataName`, `WeightKg`, `JadeQuality` fields, `IsSliced`, `IsTapeWrapped`, `CutMethod`, `CutEfficiency`, `IsMarketDisplay`, `MarketPrice`, and slice-plane data (`SliceLocalPoint`, `SliceLocalNormal`, `IsPositiveSide`).
+- On `OnNetworkSpawn` / `OnValueChanged`, clients resolve `RockData` by name (`ProceduralRockGenerator.GetRockDataByName`), ensure `crustMaterial` is assigned, generate the identical procedural mesh from `RockSeed`, and—if `IsSliced`—re-run `MeshSlicer.SliceSingleSideLocal(...)` locally.
+
+### 3.3 Networked Gameplay Loops
+| System | Script | Authority Model | Sync Mechanism |
+| :--- | :--- | :--- | :--- |
+| **Quarry Mining** | `MiningPile` + `PlayerInteraction` | Server spawns & ejects | `RequestMineRockServerRpc` -> `NetworkObject.Spawn()` |
+| **Impact Shattering** | `RockImpactBreaker` + `ProceduralRock` | Server detects impact & splits | `MeshSlicer.Slice` -> spawns `pieceB`/`pieceC` + `BroadcastSmashEffectClientRpc` (VFX + 3D audio) |
+| **Drop Saw Station** | `CuttingSawStation` | Server state machine & slice | `NetworkVariable<SawState>`, `NetworkVariable<float> netArmProgress`, `ServerLoadRock`, `RequestStartCutServerRpc`, spawns `pieceB` |
+| **Trader & Scale** | `JadeTraderNPC` | Server spawns display & processes trades | `RequestBuyDisplayRockServerRpc`, `RequestBuyFirstAvailableServerRpc`, `RequestSellPlacedSlicesServerRpc` (`Despawn`), `PlayCoinAudioClientRpc` |
+| **Per-Player Wallet** | `PlayerWallet` (on `Player.prefab`) | Server owns balance | `NetworkVariable<int> netCash` + targeted owner `NotifyTransactionClientRpc` |
+| **Rock Carrying & Handoff** | `PlayerInteraction` | Server owns `netCarriedRock` | `RequestPickUpServerRpc`, `RequestThrowServerRpc`, `RequestDropServerRpc`, `RequestClampRockToSawServerRpc`, `RequestHandOffRockServerRpc` |
+| **Window Grinding (*Kāi Chuāng*)** | `WindowGrindingStation` | Server heat/progress simulation | `NetworkVariable` state/heat/progress/quality + `SetGrindingActiveServerRpc` + `KaiChuangWindow` child visual |
+| **Core Drilling Press** | `CoreDrillingStation` | Server bore pressure simulation | `NetworkVariable` state/pressure/progress + spawns `CraftedForm.CylindricalCore` `ProceduralRock` |
+| **Carving Lathe** | `CarvingLatheStation` | Server chisel pass evaluation | `NetworkVariable` recipe/passes/quality + `SubmitChiselPassServerRpc` -> morphs into `CarvedPendant`/`CarvedBangle` |
+| **Diamond Buffing Wheel** | `BuffingWheelStation` | Server polish progression | `NetworkVariable` polish progress + incremental `ProceduralRock.ServerSetPolishLevel` (`_Smoothness`) |
+
+---
+
+## 4. Core Subsystems
+
+### 4.1 Runtime 3D Mesh Slicing (`MeshSlicer.cs`)
+- `MeshSlicer.Slice(target, planePoint, planeNormal, capMaterial)` partitions triangles against a world-space plane converted to local space, interpolates edge intersections, generates planar-UV angularly sorted triangle-fan caps with verified outward normals, rebuilds convex `MeshCollider`s, and appends `M_Jade_Internal.mat` as submesh 1.
+- `MeshSlicer.SliceSingleSideLocal(...)` reconstructs a single half deterministically on remote clients from `(SliceLocalPoint, SliceLocalNormal, IsPositiveSide)`.
+
+### 4.2 Custom Jade Shader (`JadeInternalURP.shader`)
+- URP shader supporting subsurface light wrap, procedural FBM vein noise, cotton inclusion masking, fracture crack lines, vitreous specular highlights, and `Cull Off` double-sided cut-cap rendering driven per-instance via `MaterialPropertyBlock`.
+
+### 4.3 Optical Inspection & URP Lighting (`InspectionFlashlight.cs`)
+- Uses calibrated spotlight intensities (`7.5–9.0`) with close-range `SmoothStep` distance attenuation (`0.25m–1.85m`) and radial cookie `T_Flashlight_Cookie` to prevent `1/d^2` blowout.
+- `SampleSceneProfile.asset` applies ACES Tonemapping and clamped Bloom (`threshold = 1.15`, `intensity = 0.22`, `clamp = 3.5`).
+
+### 4.4 Procedural Meshes, Art & Character Visuals
+- `LowPolyMeshGenerator.cs`: Flat-shaded unshared-normal procedural meshes for terrain, dirt path ribbons, conifers, boulders, and watertight quarry outcrops.
+- `LapidaryMeshGenerator.cs`: Watertight flat-shaded low-poly meshes for *Kāi Chuāng* peeking window discs, chamfered jade cores, octagonal heirloom pendants, and faceted torus jade bangles, replicated deterministically via `RockNetworkState.CraftedForm`.
+- `PlayerVisuals.cs`: Manages local first-person viewmodel (`FPHands`, `ShadowCastingMode.Off`) vs local shadow caster (`ThirdPersonAvatar`, `ShadowCastingMode.ShadowsOnly`) and remote player full visibility (`ShadowCastingMode.On`), driving `PlayerAnimatorController.controller` (`Speed`, `Mining`).
+
+### 4.5 UI (`GameHUD.cs`) & Audio (`BazaarSoundscape.cs`)
+- `GameHUD.cs` builds a `1920x1080` Screen Space Overlay canvas in `Awake()` with cached references and zero per-frame allocations (crosshair, prompt bar, typewriter dialogue box, reusable **Lapidary Mini-Game precision gauge**, torch card, wallet & transaction toast).
+- `BazaarSoundscape.cs` plays 2D valley ambience while 3D spatial `AudioSource`s (`spatialBlend = 1.0`) sit on `CuttingWorkbench`, `WindowGrindingStation`, `CoreDrillingStation`, `CarvingLatheStation`, `BuffingWheelStation`, `TraderStall`, `MiningQuarry`, `Campfire_Hearth`, and `Player.prefab`.
+
+### 4.6 Editor Automation
+- `SceneSetupHelper.cs` (`SeekingForJade/Setup Prototype Scene`): One-click scene, prefab, workstation, quarry, trader, and test rock assembly.
+- `VisualImprovementsSetup.cs` (`SeekingForJade/Apply Visual Improvements`): Bazaar canopy, dressing props, lighting, and HUD setup.
+- `LapidaryStationsSetup.cs` (`SeekingForJade/Setup Milestone 4 Lapidary Stations`): Builds all 4 Milestone 4 lapidary courtyard stations and triggers audio wiring.
+- `AudioAssetGenerator.cs` (`SeekingForJade/Audio/Generate & Wire Workshop Audio`): Synthesizes WAV clips, configures `AudioImporter` settings, and wires all scene/prefab audio references.
+- `MaterialURPConverter.cs`: Batch-upgrades legacy Built-in materials to URP Lit / Particles Unlit.
