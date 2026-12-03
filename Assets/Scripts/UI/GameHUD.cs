@@ -72,6 +72,17 @@ namespace SeekingForJade.UI
         private TextMeshProUGUI toastText;
         private float toastTimer = 0f;
 
+        // Lapidary Mini-Game Gauge Panel
+        private GameObject miniGameRoot;
+        private CanvasGroup miniGameGroup;
+        private TextMeshProUGUI miniGameTitleText;
+        private TextMeshProUGUI miniGameStatusText;
+        private UnityEngine.UI.Image miniGameProgressFill;
+        private RectTransform miniGameSweetZoneRt;
+        private RectTransform miniGameMarkerRt;
+        private TextMeshProUGUI miniGameHintText;
+        private float miniGameHideTimer = 0f;
+
         public bool IsDialogueTyping => dialogueRoot != null && dialogueRoot.activeSelf && dialogueRevealChars < dialogueFullText.Length;
 
         public static GameHUD EnsureExists()
@@ -161,6 +172,21 @@ namespace SeekingForJade.UI
                 if (toastGroup.alpha <= 0.01f)
                 {
                     toastRoot.SetActive(false);
+                }
+            }
+
+            // Lapidary Mini-Game Auto-Hide
+            if (miniGameHideTimer > 0f)
+            {
+                miniGameHideTimer -= dt;
+                miniGameGroup.alpha = Mathf.MoveTowards(miniGameGroup.alpha, 1f, dt * 10f);
+            }
+            else if (miniGameRoot != null && miniGameRoot.activeSelf)
+            {
+                miniGameGroup.alpha = Mathf.MoveTowards(miniGameGroup.alpha, 0f, dt * 8f);
+                if (miniGameGroup.alpha <= 0.01f)
+                {
+                    miniGameRoot.SetActive(false);
                 }
             }
         }
@@ -333,14 +359,48 @@ namespace SeekingForJade.UI
             }
         }
 
+        public void ShowMiniGame(string title, string status, float progress01, float gaugeValue01, float sweetMin01, float sweetMax01, string hint)
+        {
+            if (miniGameRoot == null) return;
+
+            miniGameHideTimer = 0.15f;
+            if (!miniGameRoot.activeSelf)
+            {
+                miniGameRoot.SetActive(true);
+            }
+
+            miniGameTitleText.text = title;
+            miniGameStatusText.text = status;
+            miniGameProgressFill.fillAmount = Mathf.Clamp01(progress01);
+
+            float clampedMin = Mathf.Clamp01(sweetMin01);
+            float clampedMax = Mathf.Clamp(sweetMax01, clampedMin, 1f);
+            miniGameSweetZoneRt.anchorMin = new Vector2(clampedMin, 0f);
+            miniGameSweetZoneRt.anchorMax = new Vector2(clampedMax, 1f);
+
+            float g = Mathf.Clamp01(gaugeValue01);
+            miniGameMarkerRt.anchorMin = new Vector2(g, 0f);
+            miniGameMarkerRt.anchorMax = new Vector2(g, 1f);
+
+            miniGameHintText.text = FormatKeyBadges(hint);
+        }
+
+        public void HideMiniGame()
+        {
+            miniGameHideTimer = 0f;
+        }
+
         private static string FormatKeyBadges(string input)
         {
             return input
                 .Replace("[E]", "<color=#F2CB63><b>[E]</b></color>")
+                .Replace("[Hold E]", "<color=#F2CB63><b>[Hold E]</b></color>")
                 .Replace("[B]", "<color=#F2CB63><b>[B]</b></color>")
                 .Replace("[F]", "<color=#F2CB63><b>[F]</b></color>")
                 .Replace("[T]", "<color=#F2CB63><b>[T]</b></color>")
                 .Replace("[Q]", "<color=#F2CB63><b>[Q]</b></color>")
+                .Replace("[R]", "<color=#F2CB63><b>[R]</b></color>")
+                .Replace("[Space]", "<color=#F2CB63><b>[Space]</b></color>")
                 .Replace("[L-Click]", "<color=#F2CB63><b>[L-Click]</b></color>")
                 .Replace("[R-Click]", "<color=#F2CB63><b>[R-Click]</b></color>");
         }
@@ -365,6 +425,7 @@ namespace SeekingForJade.UI
             BuildCrosshair(canvasObj.transform);
             BuildInteractionPrompt(canvasObj.transform);
             BuildDialoguePanel(canvasObj.transform);
+            BuildMiniGamePanel(canvasObj.transform);
             BuildTorchInspectionPanel(canvasObj.transform);
             BuildWalletPanel(canvasObj.transform);
         }
@@ -728,6 +789,120 @@ namespace SeekingForJade.UI
 
             toastText = CreateTMPText(toastInner, "ToastText", "", 17f, FontStyles.Bold, PositiveGreenColor, TextAlignmentOptions.Right);
             toastRoot.SetActive(false);
+        }
+
+        private void BuildMiniGamePanel(Transform parent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, "LapidaryMiniGamePanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgDeepColor, GoldBorderColor, 2f);
+            miniGameRoot = borderObj;
+            miniGameGroup = borderObj.AddComponent<CanvasGroup>();
+            miniGameGroup.alpha = 0f;
+            miniGameGroup.blocksRaycasts = false;
+            miniGameGroup.interactable = false;
+
+            borderRt.anchorMin = new Vector2(0.5f, 0f);
+            borderRt.anchorMax = new Vector2(0.5f, 0f);
+            borderRt.pivot = new Vector2(0.5f, 0f);
+            borderRt.anchoredPosition = new Vector2(0f, 200f);
+            borderRt.sizeDelta = new Vector2(560f, 152f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.ContentSizeFitter borderFitter = borderObj.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            borderFitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.Unconstrained;
+            borderFitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            UnityEngine.UI.VerticalLayoutGroup innerVlg = innerRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            innerVlg.padding = new RectOffset(20, 20, 14, 14);
+            innerVlg.spacing = 8f;
+            innerVlg.childControlWidth = true;
+            innerVlg.childControlHeight = true;
+            innerVlg.childForceExpandWidth = true;
+            innerVlg.childForceExpandHeight = false;
+
+            // Header row
+            GameObject headerRow = new GameObject("HeaderRow");
+            headerRow.transform.SetParent(innerRt, false);
+            UnityEngine.UI.HorizontalLayoutGroup hlg = headerRow.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = true;
+
+            miniGameTitleText = CreateTMPText(headerRow.transform, "Title", "LAPIDARY STATION", 17f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            miniGameStatusText = CreateTMPText(headerRow.transform, "Status", "Ready", 16f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Right);
+
+            // Progress bar
+            GameObject progBgObj = new GameObject("ProgressBarBg");
+            progBgObj.transform.SetParent(innerRt, false);
+            UnityEngine.UI.Image progBg = progBgObj.AddComponent<UnityEngine.UI.Image>();
+            progBg.sprite = roundedPanelSprite;
+            progBg.type = UnityEngine.UI.Image.Type.Sliced;
+            progBg.color = new Color(0.03f, 0.05f, 0.04f, 0.95f);
+            progBg.raycastTarget = false;
+            UnityEngine.UI.LayoutElement progLe = progBgObj.AddComponent<UnityEngine.UI.LayoutElement>();
+            progLe.minHeight = 12f;
+            progLe.preferredHeight = 12f;
+
+            GameObject progFillObj = new GameObject("ProgressBarFill");
+            progFillObj.transform.SetParent(progBgObj.transform, false);
+            miniGameProgressFill = progFillObj.AddComponent<UnityEngine.UI.Image>();
+            miniGameProgressFill.sprite = roundedPanelSprite;
+            miniGameProgressFill.type = UnityEngine.UI.Image.Type.Filled;
+            miniGameProgressFill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+            miniGameProgressFill.fillOrigin = 0;
+            miniGameProgressFill.fillAmount = 0f;
+            miniGameProgressFill.color = JadeAccentColor;
+            miniGameProgressFill.raycastTarget = false;
+            RectTransform pfRt = progFillObj.GetComponent<RectTransform>();
+            pfRt.anchorMin = Vector2.zero;
+            pfRt.anchorMax = Vector2.one;
+            pfRt.offsetMin = new Vector2(2f, 2f);
+            pfRt.offsetMax = new Vector2(-2f, -2f);
+
+            // Sweet-spot precision gauge bar
+            GameObject gaugeBgObj = new GameObject("PrecisionGaugeBg");
+            gaugeBgObj.transform.SetParent(innerRt, false);
+            UnityEngine.UI.Image gaugeBg = gaugeBgObj.AddComponent<UnityEngine.UI.Image>();
+            gaugeBg.sprite = roundedPanelSprite;
+            gaugeBg.type = UnityEngine.UI.Image.Type.Sliced;
+            gaugeBg.color = new Color(0.04f, 0.06f, 0.05f, 0.96f);
+            gaugeBg.raycastTarget = false;
+            UnityEngine.UI.LayoutElement gaugeLe = gaugeBgObj.AddComponent<UnityEngine.UI.LayoutElement>();
+            gaugeLe.minHeight = 20f;
+            gaugeLe.preferredHeight = 20f;
+
+            GameObject sweetObj = new GameObject("SweetZone");
+            sweetObj.transform.SetParent(gaugeBgObj.transform, false);
+            UnityEngine.UI.Image sweetImg = sweetObj.AddComponent<UnityEngine.UI.Image>();
+            sweetImg.sprite = roundedPanelSprite;
+            sweetImg.type = UnityEngine.UI.Image.Type.Sliced;
+            sweetImg.color = new Color(0.32f, 0.85f, 0.56f, 0.45f);
+            sweetImg.raycastTarget = false;
+            miniGameSweetZoneRt = sweetObj.GetComponent<RectTransform>();
+            miniGameSweetZoneRt.anchorMin = new Vector2(0.3f, 0f);
+            miniGameSweetZoneRt.anchorMax = new Vector2(0.75f, 1f);
+            miniGameSweetZoneRt.offsetMin = new Vector2(0f, 2f);
+            miniGameSweetZoneRt.offsetMax = new Vector2(0f, -2f);
+
+            GameObject markerObj = new GameObject("GaugeMarker");
+            markerObj.transform.SetParent(gaugeBgObj.transform, false);
+            UnityEngine.UI.Image markerImg = markerObj.AddComponent<UnityEngine.UI.Image>();
+            markerImg.color = CreamTextColor;
+            markerImg.raycastTarget = false;
+            miniGameMarkerRt = markerObj.GetComponent<RectTransform>();
+            miniGameMarkerRt.anchorMin = new Vector2(0f, 0f);
+            miniGameMarkerRt.anchorMax = new Vector2(0f, 1f);
+            miniGameMarkerRt.sizeDelta = new Vector2(6f, 4f);
+
+            miniGameHintText = CreateTMPText(innerRt, "Hint", "", 15f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Center);
+            miniGameHintText.richText = true;
+
+            miniGameRoot.SetActive(false);
         }
 
         private GameObject CreateFramedPanel(Transform parent, string name, out RectTransform outerRt, out RectTransform innerRt, Color bgColor, Color borderColor, float borderPx)

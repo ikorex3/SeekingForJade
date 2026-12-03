@@ -258,33 +258,36 @@ namespace SeekingForJade.Economy
             ulong sellerClientId = rpcParams.Receive.SenderClientId;
             PlayerWallet sellerWallet = PlayerWallet.GetForClient(sellerClientId);
 
-            if (TrySellPlacedSlicesInternal(sellerWallet, out int totalEarnings, out int count, out int smashCount))
+            if (TrySellPlacedSlicesInternal(sellerWallet, out int totalEarnings, out int count, out int smashCount, out int craftedCount))
             {
                 if (IsSpawned)
                 {
                     PlayCoinAudioClientRpc();
                     string methodMsg = smashCount > 0
                         ? $"Sold {count} piece{(count > 1 ? "s" : "")} for ${totalEarnings:N0}. Shame about the smash cracks — use the saw next time!"
-                        : $"Clean work! Paid ${totalEarnings:N0} for {count} precision-cut jade piece{(count > 1 ? "s" : "")}!";
+                        : (craftedCount > 0
+                            ? $"Exquisite craftsmanship! Paid ${totalEarnings:N0} for {count} piece{(count > 1 ? "s" : "")} (including crafted lapidary work)!"
+                            : $"Clean work! Paid ${totalEarnings:N0} for {count} precision-cut jade piece{(count > 1 ? "s" : "")}!");
                     ShowTraderDialogueClientRpc(methodMsg, BuildClientRpcParams(sellerClientId));
                 }
             }
             else
             {
-                sellerWallet?.ServerNotifyToast("Place sliced jade on Master Chen's brass scale first!", false);
+                sellerWallet?.ServerNotifyToast("Place exposed or crafted jade on Master Chen's brass scale first!", false);
             }
         }
 
         public bool TrySellPlacedSlices(out int totalEarnings, out int count)
         {
-            return TrySellPlacedSlicesInternal(PlayerWallet.Instance, out totalEarnings, out count, out _);
+            return TrySellPlacedSlicesInternal(PlayerWallet.Instance, out totalEarnings, out count, out _, out _);
         }
 
-        private bool TrySellPlacedSlicesInternal(PlayerWallet sellerWallet, out int totalEarnings, out int count, out int smashCount)
+        private bool TrySellPlacedSlicesInternal(PlayerWallet sellerWallet, out int totalEarnings, out int count, out int smashCount, out int craftedCount)
         {
             totalEarnings = 0;
             count = 0;
             smashCount = 0;
+            craftedCount = 0;
 
             if (IsSpawned && !IsServer) return false;
 
@@ -298,6 +301,12 @@ namespace SeekingForJade.Economy
                 totalEarnings += value;
                 count++;
                 if (rock.Method == CutMethod.RoughSmash) smashCount++;
+                if (rock.Form == CraftedForm.CylindricalCore ||
+                    rock.Form == CraftedForm.CarvedPendant ||
+                    rock.Form == CraftedForm.CarvedBangle)
+                {
+                    craftedCount++;
+                }
 
                 if (rock.TryGetComponent<NetworkObject>(out var netObj) && netObj.IsSpawned)
                 {
@@ -330,20 +339,40 @@ namespace SeekingForJade.Economy
             int totalVal = 0;
             int sawCount = 0;
             int smashCount = 0;
+            int craftedCount = 0;
+            int polishedCount = 0;
 
             foreach (var rock in scaleRockBuffer)
             {
                 if (rock == null) continue;
                 totalVal += rock.GetEstimatedValue();
-                if (rock.Method == CutMethod.RoughSmash) smashCount++;
-                else sawCount++;
+                if (rock.Form == CraftedForm.CylindricalCore ||
+                    rock.Form == CraftedForm.CarvedPendant ||
+                    rock.Form == CraftedForm.CarvedBangle)
+                {
+                    craftedCount++;
+                }
+                else if (rock.Method == CutMethod.RoughSmash)
+                {
+                    smashCount++;
+                }
+                else
+                {
+                    sawCount++;
+                }
+
+                if (rock.PolishLevel >= 0.95f) polishedCount++;
             }
 
-            int count = sawCount + smashCount;
+            int count = sawCount + smashCount + craftedCount;
             if (count > 0)
             {
                 string breakdown = "";
-                if (sawCount > 0 && smashCount > 0)
+                if (craftedCount > 0)
+                {
+                    breakdown = $" ({craftedCount} Crafted Jewelry/Core)";
+                }
+                else if (sawCount > 0 && smashCount > 0)
                 {
                     breakdown = $" ({sawCount} Clean Saw / {smashCount} Smashed)";
                 }
@@ -353,13 +382,18 @@ namespace SeekingForJade.Economy
                 }
                 else
                 {
-                    breakdown = " (Precision Saw: Full Value)";
+                    breakdown = " (Exposed / Precision Cut)";
+                }
+
+                if (polishedCount > 0)
+                {
+                    breakdown += " [Mirror Polished +35%]";
                 }
 
                 return $"[E] Sell {count} Jade Piece{(count > 1 ? "s" : "")}{breakdown} for ${totalVal:N0}";
             }
 
-            return "Scale Empty: Place Sliced Jade here to sell";
+            return "Scale Empty: Place Sliced, Windowed, or Crafted Jade here to sell";
         }
 
         private void CollectScaleRocks(HashSet<ProceduralRock> results)
@@ -371,7 +405,7 @@ namespace SeekingForJade.Economy
             for (int i = 0; i < hits.Length; i++)
             {
                 ProceduralRock rock = hits[i].GetComponentInParent<ProceduralRock>();
-                if (rock != null && rock.IsSliced && !rock.IsMarketDisplay)
+                if (rock != null && !rock.IsMarketDisplay && rock.HasExposedJade)
                 {
                     results.Add(rock);
                 }
