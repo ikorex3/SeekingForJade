@@ -19,6 +19,8 @@ public class PlayerMovement : NetworkBehaviour
     [SerializeField] private Transform playerCamera;
 
     private CharacterController controller;
+    private Camera cachedPlayerCamera;
+    private bool invertY = false;
     private float xRotation = 0f;
     private Vector3 verticalVelocity;
     private float jumpCooldownTimer = 0f;
@@ -26,6 +28,34 @@ public class PlayerMovement : NetworkBehaviour
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        if (playerCamera != null)
+        {
+            cachedPlayerCamera = playerCamera.GetComponent<Camera>();
+        }
+        if (cachedPlayerCamera == null)
+        {
+            cachedPlayerCamera = GetComponentInChildren<Camera>();
+        }
+
+        SeekingForJade.Core.GameSettingsManager.OnSettingsChanged += ApplySettings;
+        ApplySettings();
+    }
+
+    public override void OnDestroy()
+    {
+        base.OnDestroy();
+        SeekingForJade.Core.GameSettingsManager.OnSettingsChanged -= ApplySettings;
+    }
+
+    private void ApplySettings()
+    {
+        SeekingForJade.Core.GameSettingsManager.EnsureLoaded();
+        mouseSensitivity = SeekingForJade.Core.GameSettingsManager.MouseSensitivity;
+        invertY = SeekingForJade.Core.GameSettingsManager.InvertY;
+        if (cachedPlayerCamera != null)
+        {
+            cachedPlayerCamera.fieldOfView = SeekingForJade.Core.GameSettingsManager.FieldOfView;
+        }
     }
 
     public override void OnNetworkSpawn()
@@ -46,8 +76,13 @@ public class PlayerMovement : NetworkBehaviour
             return;
         }
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        ApplySettings();
+        SeekingForJade.Environment.LobbyCameraController.SetLocalPlayerPresent(true);
+        if (!SeekingForJade.UI.GameMenuController.IsGameplayBlocked)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
         SeekingForJade.Environment.LobbyCameraController.RefreshActiveState();
     }
 
@@ -57,6 +92,7 @@ public class PlayerMovement : NetworkBehaviour
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            SeekingForJade.Environment.LobbyCameraController.SetLocalPlayerPresent(false);
             SeekingForJade.Environment.LobbyCameraController.RefreshActiveState();
         }
     }
@@ -64,14 +100,9 @@ public class PlayerMovement : NetworkBehaviour
     private void Update()
     {
         if (!IsOwner) return;
+        if (SeekingForJade.UI.GameMenuController.IsGameplayBlocked) return;
 
         var keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-        {
-            bool isLocked = Cursor.lockState == CursorLockMode.Locked;
-            Cursor.lockState = isLocked ? CursorLockMode.None : CursorLockMode.Locked;
-            Cursor.visible = !isLocked;
-        }
 
         if (jumpCooldownTimer > 0f)
         {
@@ -85,7 +116,8 @@ public class PlayerMovement : NetworkBehaviour
 
             transform.Rotate(0f, mouseDelta.x, 0f);
 
-            xRotation -= mouseDelta.y;
+            float pitchDelta = invertY ? -mouseDelta.y : mouseDelta.y;
+            xRotation -= pitchDelta;
             xRotation = Mathf.Clamp(xRotation, -85f, 85f);
 
             if (playerCamera != null)

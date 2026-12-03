@@ -156,6 +156,13 @@ namespace SeekingForJade.Player
                 netCameraPitch.Value = pitch;
             }
 
+            if (GameMenuController.IsGameplayBlocked)
+            {
+                ReleaseActiveHoldStations();
+                GameHUD.Instance?.SetPrompt("");
+                return;
+            }
+
             currentPrompt = "";
 
             if (playerCamera == null)
