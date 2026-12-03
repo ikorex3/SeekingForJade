@@ -226,11 +226,7 @@ namespace SeekingForJade.Economy
 
         public string GetGreetingPrompt()
         {
-            if (adviceDisplayTimer > 0f && !string.IsNullOrEmpty(activeAdvice))
-            {
-                return $"Master Chen: {activeAdvice}";
-            }
-            return $"Master Chen (Merchant): [E] Talk / Advice | [B] Buy Nearest Stone (${GetFirstAvailablePrice()}) | [F] Torch Stones";
+            return $"Master Chen: [E] Talk / Advice  |  [B] Quick Buy (${GetFirstAvailablePrice()})  |  [F] Torch Stones";
         }
 
         public string SpeakNextAdvice()

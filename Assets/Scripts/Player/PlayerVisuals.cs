@@ -31,6 +31,12 @@ namespace SeekingForJade.Player
         private void Awake()
         {
             charController = GetComponent<CharacterController>();
+
+            // Always start with first-person arms hidden so remote clients / prefab previews never show extra arms
+            if (firstPersonHands != null)
+            {
+                firstPersonHands.SetActive(false);
+            }
         }
 
         public void TriggerMiningAnimation()
@@ -93,6 +99,12 @@ namespace SeekingForJade.Player
             if (firstPersonHands != null)
             {
                 firstPersonHands.SetActive(true);
+                // Prevent first-person viewmodel from casting floating ghost shadows (real shadow comes from ThirdPersonAvatar)
+                Renderer[] fpRenderers = firstPersonHands.GetComponentsInChildren<Renderer>(true);
+                foreach (var r in fpRenderers)
+                {
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                }
             }
 
             if (thirdPersonAvatar != null)

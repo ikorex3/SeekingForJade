@@ -38,10 +38,12 @@
 - Always use the **New Input System** (`UnityEngine.InputSystem`). Do not use legacy `Input.GetKeyDown` or `Input.GetAxis`.
 - Reference and bind actions through the project asset `InputSystem_Actions.inputactions`.
 
-### 4. Rendering & URP Guidelines
+### 4. Rendering, Art Direction & URP Guidelines
 - Always design shaders and materials for URP.
+- **Canonical Art Style Benchmark**: All 3D models, materials, textures, lighting, and UI MUST follow the cozy faceted low-poly standard anchored on **Master Chen (`Trader_Character.fbx`)**. Before authoring or importing any 3D asset, texture, or visual upgrade, consult `.agents/skills/seeking-for-jade-art-style/SKILL.md`.
+- Keep diffuse material albedo luminance within `0.04 – 0.82` (avoid `#FFFFFF`) and keep close-range URP light intensities calibrated (no unattenuated blowout).
 - In Unity 6, custom render passes and renderer features must use the **Render Graph API** (`ScriptableRenderPass` with `AddRasterRenderPass` / `RecordRenderGraph`).
-- Use the Volume framework (`UnityEngine.Rendering.Volume`) for post-processing effects (Bloom, Tone Mapping, Color Adjustments).
+- Use the Volume framework (`UnityEngine.Rendering.Volume`) for post-processing effects (ACES Tonemapping, clamped Bloom, Color Adjustments, Vignette).
 
 ### 5. Living Documentation Discipline
 - Always update and maintain `README.md` at the project root with every change or new feature.
@@ -66,6 +68,7 @@ Antigravity is connected to the live Unity Editor via the `unityMCP` server. Fol
 
 ## Workspace Skills
 Specialized procedures are located in `.agents/skills/`. When performing tasks in the following domains, consult the corresponding skill's `SKILL.md`:
+- **Art Style & 3D Modeling Standard**: `.agents/skills/seeking-for-jade-art-style/`
 - **URP Post-Processing**: `.agents/skills/urp-postprocessing/`
 - **Render Graph Validation**: `.agents/skills/validate-urp-render-graph-renderer-feature/`
 - **AI Navigation & NavMesh**: `.agents/skills/initialize-ai-navigation/`

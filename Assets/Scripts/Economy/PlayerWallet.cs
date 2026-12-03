@@ -1,4 +1,5 @@
 using System;
+using SeekingForJade.UI;
 using UnityEngine;
 
 namespace SeekingForJade.Economy
@@ -30,6 +31,11 @@ namespace SeekingForJade.Economy
             }
         }
 
+        private void Start()
+        {
+            GameHUD.EnsureExists().SetWallet(cash);
+        }
+
         private void Update()
         {
             if (messageTimer > 0f)
@@ -48,6 +54,7 @@ namespace SeekingForJade.Economy
             cash += amount;
             lastTransactionMessage = $"+${amount:N0} ({reason})";
             messageTimer = 3.5f;
+            GameHUD.EnsureExists().SetWallet(cash, lastTransactionMessage);
             OnCashChanged?.Invoke(cash);
         }
 
@@ -57,39 +64,9 @@ namespace SeekingForJade.Economy
             cash -= amount;
             lastTransactionMessage = $"-${amount:N0} ({item})";
             messageTimer = 3.5f;
+            GameHUD.EnsureExists().SetWallet(cash, lastTransactionMessage);
             OnCashChanged?.Invoke(cash);
             return true;
-        }
-
-        private void OnGUI()
-        {
-            // Top-right wallet display
-            float boxWidth = 220;
-            float boxHeight = 45;
-            float x = Screen.width - boxWidth - 25;
-            float y = 25;
-
-            GUIStyle walletStyle = new GUIStyle(GUI.skin.box);
-            walletStyle.fontSize = 20;
-            walletStyle.fontStyle = FontStyle.Bold;
-            walletStyle.normal.textColor = new Color(0.2f, 0.95f, 0.4f);
-            walletStyle.alignment = TextAnchor.MiddleCenter;
-
-            GUI.Box(new Rect(x, y, boxWidth, boxHeight), $"Cash: ${cash:N0}", walletStyle);
-
-            // Floating transaction notice
-            if (!string.IsNullOrEmpty(lastTransactionMessage))
-            {
-                GUIStyle msgStyle = new GUIStyle(GUI.skin.label);
-                msgStyle.fontSize = 16;
-                msgStyle.fontStyle = FontStyle.Bold;
-                msgStyle.normal.textColor = lastTransactionMessage.StartsWith("+") 
-                    ? new Color(0.3f, 1.0f, 0.4f) 
-                    : new Color(1.0f, 0.4f, 0.4f);
-                msgStyle.alignment = TextAnchor.MiddleRight;
-
-                GUI.Label(new Rect(x - 200, y + 8, 190, 30), lastTransactionMessage, msgStyle);
-            }
         }
     }
 }
