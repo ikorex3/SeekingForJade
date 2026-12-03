@@ -10,16 +10,58 @@ namespace SeekingForJade.Environment
     [RequireComponent(typeof(Camera), typeof(AudioListener))]
     public class LobbyCameraController : MonoBehaviour
     {
+        private static LobbyCameraController instance;
+
         private Camera lobbyCamera;
         private AudioListener lobbyListener;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            instance = null;
+        }
+
         private void Awake()
         {
+            instance = this;
             lobbyCamera = GetComponent<Camera>();
             lobbyListener = GetComponent<AudioListener>();
+            ApplyCameraState();
+        }
+
+        private void OnEnable()
+        {
+            instance = this;
+            ApplyCameraState();
+        }
+
+        private void OnDestroy()
+        {
+            if (instance == this)
+            {
+                instance = null;
+            }
+        }
+
+        private void Update()
+        {
+            ApplyCameraState();
         }
 
         private void LateUpdate()
+        {
+            ApplyCameraState();
+        }
+
+        public static void RefreshActiveState()
+        {
+            if (instance != null)
+            {
+                instance.ApplyCameraState();
+            }
+        }
+
+        public void ApplyCameraState()
         {
             bool hasLocalPlayer =
                 NetworkManager.Singleton != null &&

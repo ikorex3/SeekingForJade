@@ -7,6 +7,12 @@ namespace SeekingForJade.VFX
     {
         private static Material particleMat;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            particleMat = null;
+        }
+
         public static Material GetParticleMaterial()
         {
             if (particleMat == null)

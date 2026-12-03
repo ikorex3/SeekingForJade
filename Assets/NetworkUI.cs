@@ -69,6 +69,7 @@ public class NetworkUI : MonoBehaviour
                 {
                     GUIUtility.keyboardControl = 0;
                     manager.Shutdown();
+                    SeekingForJade.Environment.LobbyCameraController.RefreshActiveState();
                     GameHUD.Instance?.SetPrompt("");
                     GameHUD.Instance?.HideMiniGame();
                     Cursor.lockState = CursorLockMode.None;

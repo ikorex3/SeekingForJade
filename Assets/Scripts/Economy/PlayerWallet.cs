@@ -10,6 +10,12 @@ namespace SeekingForJade.Economy
         public static PlayerWallet LocalInstance { get; private set; }
         public static PlayerWallet Instance => LocalInstance;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            LocalInstance = null;
+        }
+
         [Header("Starting Funds")]
         [SerializeField] private int cash = 150;
 

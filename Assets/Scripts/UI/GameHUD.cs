@@ -1,6 +1,9 @@
+using System.Text;
 using SeekingForJade.Jade;
 using TMPro;
+using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace SeekingForJade.UI
@@ -13,6 +16,12 @@ namespace SeekingForJade.UI
     public class GameHUD : MonoBehaviour
     {
         public static GameHUD Instance { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Instance = null;
+        }
 
         // Cozy Jade Bazaar Color Palette
         private static readonly Color PanelBgColor = new Color(0.086f, 0.133f, 0.110f, 0.90f);      // #16221C @ 90%
@@ -28,6 +37,7 @@ namespace SeekingForJade.UI
         [SerializeField] private Sprite roundedPanelSprite;
 
         private Canvas hudCanvas;
+        private Canvas staticHudCanvas;
 
         // Crosshair
         private UnityEngine.UI.Image crosshairDot;
@@ -66,6 +76,7 @@ namespace SeekingForJade.UI
         private float torchHideTimer = 0f;
 
         // Wallet & Transaction Toast
+        private GameObject walletRoot;
         private TextMeshProUGUI walletAmountText;
         private GameObject toastRoot;
         private CanvasGroup toastGroup;
@@ -87,17 +98,23 @@ namespace SeekingForJade.UI
 
         public static GameHUD EnsureExists()
         {
-            if (Instance != null) return Instance;
+            if (Instance != null)
+            {
+                Instance.InitializeIfNeeded();
+                return Instance;
+            }
 
             GameHUD existing = Object.FindAnyObjectByType<GameHUD>();
             if (existing != null)
             {
                 Instance = existing;
+                existing.InitializeIfNeeded();
                 return existing;
             }
 
             GameObject go = new GameObject("GameHUD");
             Instance = go.AddComponent<GameHUD>();
+            Instance.InitializeIfNeeded();
             return Instance;
         }
 
@@ -109,6 +126,20 @@ namespace SeekingForJade.UI
                 return;
             }
             Instance = this;
+            InitializeIfNeeded();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        private void InitializeIfNeeded()
+        {
+            if (hudCanvas != null && staticHudCanvas != null) return;
 
             if (roundedPanelSprite == null)
             {
@@ -120,6 +151,12 @@ namespace SeekingForJade.UI
 
         private void Update()
         {
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.f9Key.wasPressedThisFrame)
+            {
+                LogDiagnosticSnapshot("F9");
+            }
+
             float dt = Time.deltaTime;
 
             // Smooth Dialogue Typewriter & Auto-Fade
@@ -129,7 +166,13 @@ namespace SeekingForJade.UI
                 if (dialogueRevealChars < dialogueFullText.Length)
                 {
                     dialogueRevealChars = Mathf.Min(dialogueFullText.Length, dialogueRevealChars + dt * TypewriterCharsPerSecond);
-                    dialogueBodyText.maxVisibleCharacters = Mathf.FloorToInt(dialogueRevealChars);
+                    dialogueBodyText.maxVisibleCharacters = dialogueRevealChars >= dialogueFullText.Length
+                        ? int.MaxValue
+                        : Mathf.FloorToInt(dialogueRevealChars);
+                }
+                else if (dialogueBodyText.maxVisibleCharacters != int.MaxValue)
+                {
+                    dialogueBodyText.maxVisibleCharacters = int.MaxValue;
                 }
 
                 float targetAlpha = dialogueTimer < 0.6f ? Mathf.Clamp01(dialogueTimer / 0.6f) : 1f;
@@ -230,8 +273,9 @@ namespace SeekingForJade.UI
             if (dialogueRoot == null) return;
 
             dialogueSpeakerText.text = speaker;
-            dialogueFullText = message;
-            dialogueBodyText.text = message;
+            dialogueFullText = message ?? "";
+            dialogueBodyText.text = dialogueFullText;
+            dialogueBodyText.ForceMeshUpdate();
             dialogueRevealChars = 0f;
             dialogueBodyText.maxVisibleCharacters = 0;
             dialogueTimer = duration;
@@ -246,7 +290,50 @@ namespace SeekingForJade.UI
         {
             if (dialogueBodyText == null) return;
             dialogueRevealChars = dialogueFullText.Length;
-            dialogueBodyText.maxVisibleCharacters = dialogueFullText.Length;
+            dialogueBodyText.maxVisibleCharacters = int.MaxValue;
+        }
+
+        public void LogDiagnosticSnapshot(string reason = "F9")
+        {
+            bool selfHealed = false;
+            if (staticHudCanvas != null && !staticHudCanvas.enabled)
+            {
+                staticHudCanvas.enabled = true;
+                selfHealed = true;
+            }
+            if (walletRoot != null && !walletRoot.activeSelf)
+            {
+                walletRoot.SetActive(true);
+                selfHealed = true;
+            }
+
+            StringBuilder sb = new StringBuilder(512);
+            sb.Append("[GameHUD-Diag] reason=").Append(reason);
+            sb.Append(" selfHealed=").Append(selfHealed);
+            sb.Append(" hudActive=").Append(gameObject.activeInHierarchy);
+            sb.Append(" | dynCanvas=").Append(hudCanvas != null ? $"en={hudCanvas.enabled},scale={hudCanvas.scaleFactor:F2},rect={hudCanvas.pixelRect}" : "null");
+            sb.Append(" | staticCanvas=").Append(staticHudCanvas != null ? $"en={staticHudCanvas.enabled},scale={staticHudCanvas.scaleFactor:F2},rect={staticHudCanvas.pixelRect}" : "null");
+
+            RectTransform walletRt = walletRoot != null ? walletRoot.GetComponent<RectTransform>() : null;
+            sb.Append(" | wallet=").Append(walletRoot != null ? $"act={walletRoot.activeInHierarchy},rect={(walletRt != null ? walletRt.rect.ToString() : "null")},txt='{(walletAmountText != null ? walletAmountText.text : "null")}'" : "null");
+            sb.Append(" | prompt=").Append(promptRoot != null ? $"act={promptRoot.activeInHierarchy},a={(promptGroup != null ? promptGroup.alpha : -1f):F2},txt='{lastPromptRaw}'" : "null");
+            sb.Append(" | dlg=").Append(dialogueRoot != null ? $"act={dialogueRoot.activeInHierarchy},a={(dialogueGroup != null ? dialogueGroup.alpha : -1f):F2},t={dialogueTimer:F2}" : "null");
+            sb.Append(" | torch=").Append(torchRoot != null ? $"act={torchRoot.activeInHierarchy},a={(torchGroup != null ? torchGroup.alpha : -1f):F2},t={torchHideTimer:F2}" : "null");
+            sb.Append(" | cursor=").Append(Cursor.lockState);
+
+            NetworkManager nm = NetworkManager.Singleton;
+            bool hasPlayer = nm != null && nm.LocalClient != null && nm.LocalClient.PlayerObject != null;
+            sb.Append(" | ngo=").Append(nm != null ? $"listen={nm.IsListening},host={nm.IsHost},client={nm.IsClient},hasPlayer={hasPlayer}" : "null");
+
+            Camera[] cams = Camera.allCameras;
+            sb.Append(" | cams(").Append(cams.Length).Append(")=");
+            for (int i = 0; i < cams.Length; i++)
+            {
+                if (i > 0) sb.Append(",");
+                sb.Append(cams[i] != null ? cams[i].name : "null");
+            }
+
+            Debug.Log(sb.ToString());
         }
 
         public void SetTorchInspection(ProceduralRock rock, int mode, bool isTapeBlocked)
@@ -407,12 +494,25 @@ namespace SeekingForJade.UI
 
         private void BuildCanvasHierarchy()
         {
-            GameObject canvasObj = new GameObject("GameHUDCanvas");
+            hudCanvas = CreateOverlayCanvas("GameHUDCanvas", 50, true);
+            staticHudCanvas = CreateOverlayCanvas("GameHUDStaticCanvas", 51, false);
+
+            BuildCrosshair(staticHudCanvas.transform);
+            BuildInteractionPrompt(hudCanvas.transform);
+            BuildDialoguePanel(hudCanvas.transform);
+            BuildMiniGamePanel(hudCanvas.transform);
+            BuildTorchInspectionPanel(hudCanvas.transform);
+            BuildWalletPanel(staticHudCanvas.transform, hudCanvas.transform);
+        }
+
+        private Canvas CreateOverlayCanvas(string canvasName, int sortingOrder, bool withRaycaster)
+        {
+            GameObject canvasObj = new GameObject(canvasName);
             canvasObj.transform.SetParent(transform, false);
 
-            hudCanvas = canvasObj.AddComponent<Canvas>();
-            hudCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            hudCanvas.sortingOrder = 50;
+            Canvas canvas = canvasObj.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = sortingOrder;
 
             UnityEngine.UI.CanvasScaler scaler = canvasObj.AddComponent<UnityEngine.UI.CanvasScaler>();
             scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -420,14 +520,12 @@ namespace SeekingForJade.UI
             scaler.screenMatchMode = UnityEngine.UI.CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
 
-            canvasObj.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+            if (withRaycaster)
+            {
+                canvasObj.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+            }
 
-            BuildCrosshair(canvasObj.transform);
-            BuildInteractionPrompt(canvasObj.transform);
-            BuildDialoguePanel(canvasObj.transform);
-            BuildMiniGamePanel(canvasObj.transform);
-            BuildTorchInspectionPanel(canvasObj.transform);
-            BuildWalletPanel(canvasObj.transform);
+            return canvas;
         }
 
         private void BuildCrosshair(Transform parent)
@@ -551,6 +649,8 @@ namespace SeekingForJade.UI
             GameObject divider = new GameObject("Divider");
             divider.transform.SetParent(innerRt, false);
             UnityEngine.UI.Image divImg = divider.AddComponent<UnityEngine.UI.Image>();
+            divImg.sprite = roundedPanelSprite;
+            divImg.type = UnityEngine.UI.Image.Type.Sliced;
             divImg.color = new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.35f);
             divImg.raycastTarget = false;
             UnityEngine.UI.LayoutElement divLe = divider.AddComponent<UnityEngine.UI.LayoutElement>();
@@ -731,9 +831,10 @@ namespace SeekingForJade.UI
             torchRoot.SetActive(false);
         }
 
-        private void BuildWalletPanel(Transform parent)
+        private void BuildWalletPanel(Transform staticParent, Transform dynamicParent)
         {
-            GameObject borderObj = CreateFramedPanel(parent, "WalletPanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgColor, GoldBorderColor, 2f);
+            GameObject borderObj = CreateFramedPanel(staticParent, "WalletPanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgColor, GoldBorderColor, 2f);
+            walletRoot = borderObj;
             borderRt.anchorMin = new Vector2(1f, 1f);
             borderRt.anchorMax = new Vector2(1f, 1f);
             borderRt.pivot = new Vector2(1f, 1f);
@@ -764,7 +865,7 @@ namespace SeekingForJade.UI
             amtLe.flexibleWidth = 1f;
 
             // Floating Transaction Toast below wallet
-            GameObject toastBorder = CreateFramedPanel(parent, "TransactionToast", out RectTransform toastRt, out RectTransform toastInner, PanelBgDeepColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.55f), 1.5f);
+            GameObject toastBorder = CreateFramedPanel(dynamicParent, "TransactionToast", out RectTransform toastRt, out RectTransform toastInner, PanelBgDeepColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.55f), 1.5f);
             toastRoot = toastBorder;
             toastGroup = toastBorder.AddComponent<CanvasGroup>();
             toastGroup.alpha = 0f;
@@ -892,6 +993,8 @@ namespace SeekingForJade.UI
             GameObject markerObj = new GameObject("GaugeMarker");
             markerObj.transform.SetParent(gaugeBgObj.transform, false);
             UnityEngine.UI.Image markerImg = markerObj.AddComponent<UnityEngine.UI.Image>();
+            markerImg.sprite = roundedPanelSprite;
+            markerImg.type = UnityEngine.UI.Image.Type.Sliced;
             markerImg.color = CreamTextColor;
             markerImg.raycastTarget = false;
             miniGameMarkerRt = markerObj.GetComponent<RectTransform>();
