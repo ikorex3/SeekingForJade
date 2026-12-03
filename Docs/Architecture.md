@@ -22,16 +22,17 @@ Assets/
 ├── Scenes/                     # SampleScene.unity
 ├── Scripts/
 │   ├── Audio/                  # BazaarSoundscape.cs
+│   ├── Core/                   # GameSettingsManager.cs, SaveSlotManager.cs
 │   ├── Economy/                # JadeTraderNPC.cs, PlayerWallet.cs
-│   ├── Editor/                 # SceneSetupHelper.cs, VisualImprovementsSetup.cs, AudioAssetGenerator.cs, MaterialURPConverter.cs
-│   ├── Environment/            # LowPolyMeshGenerator.cs, MiningPile.cs
-│   ├── Jade/                   # ProceduralRock.cs, ProceduralRockGenerator.cs, RockData.cs, JadeQuality.cs, RockImpactBreaker.cs
+│   ├── Editor/                 # SceneSetupHelper.cs, VisualImprovementsSetup.cs, LapidaryStationsSetup.cs, AudioAssetGenerator.cs, MaterialURPConverter.cs
+│   ├── Environment/            # LowPolyMeshGenerator.cs, MiningPile.cs, LobbyCameraController.cs
+│   ├── Jade/                   # ProceduralRock.cs, ProceduralRockGenerator.cs, RockData.cs, JadeQuality.cs, RockImpactBreaker.cs, LapidaryMeshGenerator.cs
 │   ├── Player/                 # PlayerInteraction.cs, PlayerVisuals.cs, LowPolyCharacterBuilder.cs
 │   ├── Slicing/                # MeshSlicer.cs
 │   ├── Tools/                  # InspectionFlashlight.cs
-│   ├── UI/                     # GameHUD.cs
+│   ├── UI/                     # GameHUD.cs, GameMenuController.cs
 │   ├── VFX/                    # RockVFXManager.cs
-│   └── Workstations/           # CuttingSawStation.cs
+│   └── Workstations/           # CuttingSawStation.cs, WindowGrindingStation.cs, CoreDrillingStation.cs, CarvingLatheStation.cs, BuffingWheelStation.cs
 ├── Settings/                   # RockData assets, AnimatorControllers, URP Volume Profile
 ├── Shaders/                    # JadeInternalURP.shader
 └── Textures/Stylized/          # Stylized low-poly URP textures & cookies
@@ -86,9 +87,10 @@ Instead of serializing vertex/triangle arrays over the network, `ProceduralRock`
 - `LapidaryMeshGenerator.cs`: Watertight flat-shaded low-poly meshes for *Kāi Chuāng* peeking window discs, chamfered jade cores, octagonal heirloom pendants, and faceted torus jade bangles, replicated deterministically via `RockNetworkState.CraftedForm`.
 - `PlayerVisuals.cs`: Manages local first-person viewmodel (`FPHands`, `ShadowCastingMode.Off`) vs local shadow caster (`ThirdPersonAvatar`, `ShadowCastingMode.ShadowsOnly`) and remote player full visibility (`ShadowCastingMode.On`), driving `PlayerAnimatorController.controller` (`Speed`, `Mining`).
 
-### 4.5 UI (`GameHUD.cs`) & Audio (`BazaarSoundscape.cs`)
-- `GameHUD.cs` builds a `1920x1080` Screen Space Overlay canvas in `Awake()` with cached references and zero per-frame allocations (crosshair, prompt bar, typewriter dialogue box, reusable **Lapidary Mini-Game precision gauge**, torch card, wallet & transaction toast).
-- `BazaarSoundscape.cs` plays 2D valley ambience while 3D spatial `AudioSource`s (`spatialBlend = 1.0`) sit on `CuttingWorkbench`, `WindowGrindingStation`, `CoreDrillingStation`, `CarvingLatheStation`, `BuffingWheelStation`, `TraderStall`, `MiningQuarry`, `Campfire_Hearth`, and `Player.prefab`.
+### 4.5 UI (`GameHUD.cs`, `GameMenuController.cs`), Persistence & Audio (`BazaarSoundscape.cs`)
+- `GameHUD.cs` builds `GameHUDCanvas` (dynamic/animated panels: prompt bar, typewriter dialogue box, **Lapidary Mini-Game precision gauge**, torch card, transaction toast) and `GameHUDStaticCanvas` (persistent `CrosshairRing`, `WalletPanel`, and top-left `SessionBadge` pill) in `Awake()` with zero per-frame allocations.
+- `GameMenuController.cs` provides full-screen cozy uGUI screens (`MainMenu`, `NewGame`, scrollable `LoadGame`, `JoinMultiplayer`, two-column `Settings`, `ControlsGuide`, and multiplayer-safe `[Esc]` `PauseMenu`) backed by `GameSettingsManager` (`PlayerPrefs`) and `SaveSlotManager` (JSON save slots under `Application.persistentDataPath/Saves`).
+- `BazaarSoundscape.cs` plays 2D valley ambience scaled by `GameSettingsManager.AmbientVolume` while 3D spatial `AudioSource`s (`spatialBlend = 1.0`) sit on `CuttingWorkbench`, `WindowGrindingStation`, `CoreDrillingStation`, `CarvingLatheStation`, `BuffingWheelStation`, `TraderStall`, `MiningQuarry`, `Campfire_Hearth`, and `Player.prefab`.
 
 ### 4.6 Editor Automation
 - `SceneSetupHelper.cs` (`SeekingForJade/Setup Prototype Scene`): One-click scene, prefab, workstation, quarry, trader, and test rock assembly.

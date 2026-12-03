@@ -43,7 +43,7 @@
 ## 🕹 Quick Start & Controls
 
 1. Open **Unity 6 (`6000.6.0f1`)** and load `Assets/Scenes/SampleScene.unity`.
-2. Press **Play** and click **Host** (or **Client** on a second instance) on the `NetworkUI` overlay.
+2. Press **Play** to enter the **Main Menu**: click **New Game** (or **Continue** / **Load Game** to resume a saved workshop), **Join Multiplayer** to connect to a host IP/port, or **Settings** / **Controls & Guide**.
 3. Visit **Master Chen's Trader Stall** to the right of the central workshop shelter (`X = 3.8, Z = 2.5`) or forage free stones at the **Mining Quarry** (`X = -3.8, Z = 2.5`).
 4. Process stones at the **4 Lapidary Crafting Stations** in the front courtyard (`WindowGrindingStation`, `BuffingWheelStation`, `CoreDrillingStation`, `CarvingLatheStation`).
 
@@ -58,4 +58,5 @@
 | **`[T]`** | Cycle optical spectrum (`Warm 3000K` -> `Cool 6500K` -> `UV 365nm`) |
 | **`[Left Click]`** | Throw held rock (Throw & Smash: 3 jagged fragments, `-60%` value penalty) |
 | **`[Q]` / `[Right Click]`** | Drop held rock gently / Eject or collect piece early from lapidary stations |
-| **`[Esc]`** | Toggle mouse cursor lock/unlock (to click UI or Disconnect) |
+| **`[Esc]`** | Open Pause Menu (Resume, Save Game, Settings, Controls & Guide, Main Menu, Quit) |
+| **`[F9]`** | Log HUD diagnostic snapshot & auto-recover static HUD canvas |

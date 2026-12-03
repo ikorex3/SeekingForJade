@@ -627,7 +627,6 @@ namespace SeekingForJade.UI
             scrimRt.offsetMin = Vector2.zero;
             scrimRt.offsetMax = Vector2.zero;
             backdropScrim = scrimObj.AddComponent<UnityEngine.UI.Image>();
-            backdropScrim.sprite = roundedPanelSprite;
             backdropScrim.color = new Color(0.03f, 0.05f, 0.04f, 0.30f);
             backdropScrim.raycastTarget = true;
 
@@ -1670,10 +1669,14 @@ namespace SeekingForJade.UI
             GameObject row = CreateHorizontalRow(block.transform, "ControlsRow", 8f, 36f);
 
             GameObject prevBtn = CreateButton(row.transform, "PrevBtn", "<", SecondaryBtnNormal, GoldBorderColor, 36f, out _, onPrev);
-            prevBtn.GetComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 42f;
+            var prevLe = prevBtn.GetComponent<UnityEngine.UI.LayoutElement>();
+            prevLe.minWidth = 42f;
+            prevLe.preferredWidth = 42f;
+            prevLe.flexibleWidth = 0f;
 
             GameObject valFrame = CreateFramedCard(row.transform, "ValueBox", out _, out RectTransform valInner, 0f, 36f, PanelBgDeepColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.5f), 1.5f);
             UnityEngine.UI.LayoutElement valLe = valFrame.AddComponent<UnityEngine.UI.LayoutElement>();
+            valLe.minWidth = 180f;
             valLe.preferredHeight = 36f;
             valLe.flexibleWidth = 1f;
             UnityEngine.UI.HorizontalLayoutGroup valHlg = valInner.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
@@ -1683,7 +1686,10 @@ namespace SeekingForJade.UI
             valueText = CreateTMPText(valInner, "ValueText", "-", 15f, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Center);
 
             GameObject nextBtn = CreateButton(row.transform, "NextBtn", ">", SecondaryBtnNormal, GoldBorderColor, 36f, out _, onNext);
-            nextBtn.GetComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 42f;
+            var nextLe = nextBtn.GetComponent<UnityEngine.UI.LayoutElement>();
+            nextLe.minWidth = 42f;
+            nextLe.preferredWidth = 42f;
+            nextLe.flexibleWidth = 0f;
         }
 
         private void CreateToggleRow(Transform parent, string label, out UnityEngine.UI.Image btnBg, out TextMeshProUGUI btnText, UnityEngine.Events.UnityAction onToggle)

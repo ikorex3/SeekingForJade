@@ -56,6 +56,9 @@ namespace SeekingForJade.Editor
             // 9. Ensure fallback LobbyCamera exists for pre-Host / Disconnect view
             SetupLobbyCamera();
 
+            // 10. Ensure GameMenu and InputSystem EventSystem exist
+            SetupGameMenuAndEventSystem();
+
             EditorSceneManager.MarkSceneDirty(activeScene);
             EditorSceneManager.SaveScene(activeScene);
 
@@ -79,6 +82,46 @@ namespace SeekingForJade.Editor
 
             camObj.AddComponent<AudioListener>();
             camObj.AddComponent<LobbyCameraController>();
+        }
+
+        public static void SetupGameMenuAndEventSystem()
+        {
+            UnityEngine.EventSystems.EventSystem es = Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>();
+            if (es == null)
+            {
+                GameObject esObj = new GameObject("EventSystem");
+                es = esObj.AddComponent<UnityEngine.EventSystems.EventSystem>();
+            }
+
+            UnityEngine.EventSystems.StandaloneInputModule legacy = es.GetComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+            if (legacy != null)
+            {
+                Object.DestroyImmediate(legacy);
+            }
+
+            if (es.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>() == null)
+            {
+                es.gameObject.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            }
+
+            SeekingForJade.UI.GameMenuController menu = Object.FindAnyObjectByType<SeekingForJade.UI.GameMenuController>();
+            if (menu == null)
+            {
+                GameObject menuObj = new GameObject("GameMenu");
+                menu = menuObj.AddComponent<SeekingForJade.UI.GameMenuController>();
+            }
+
+            Sprite roundedSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Textures/Stylized/T_UI_RoundedPanel.png");
+            if (roundedSprite != null)
+            {
+                SerializedObject so = new SerializedObject(menu);
+                SerializedProperty prop = so.FindProperty("roundedPanelSprite");
+                if (prop != null)
+                {
+                    prop.objectReferenceValue = roundedSprite;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
         }
 
         public class MaterialMaterials
