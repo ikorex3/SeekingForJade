@@ -390,6 +390,12 @@ namespace SeekingForJade.Editor
                     interaction = playerPrefab.AddComponent<PlayerInteraction>();
                 }
 
+                // Ensure per-player networked PlayerWallet exists on Player prefab
+                if (playerPrefab.GetComponent<SeekingForJade.Economy.PlayerWallet>() == null)
+                {
+                    playerPrefab.AddComponent<SeekingForJade.Economy.PlayerWallet>();
+                }
+
                 // Ensure PlayerVisuals exists
                 PlayerVisuals visuals = playerPrefab.GetComponent<PlayerVisuals>();
                 if (visuals == null)
@@ -612,7 +618,11 @@ namespace SeekingForJade.Editor
             Collider hubCol = hub.GetComponent<Collider>();
             if (hubCol != null) Object.DestroyImmediate(hubCol);
 
-            // Add CuttingSawStation Component
+            // Add CuttingSawStation Component + NetworkObject
+            if (!bench.TryGetComponent<NetworkObject>(out _))
+            {
+                bench.AddComponent<NetworkObject>();
+            }
             CuttingSawStation station = bench.AddComponent<CuttingSawStation>();
 
             SerializedObject so = new SerializedObject(station);
@@ -636,10 +646,11 @@ namespace SeekingForJade.Editor
 
         private static void SetupEconomyAndQuarry(MaterialMaterials mats)
         {
-            if (Object.FindAnyObjectByType<SeekingForJade.Economy.PlayerWallet>() == null)
+            // Remove legacy scene-root PlayerWallet (PlayerWallet now lives on Assets/Player.prefab per player)
+            GameObject legacyWallet = GameObject.Find("PlayerWallet");
+            if (legacyWallet != null)
             {
-                GameObject walletObj = new GameObject("PlayerWallet");
-                walletObj.AddComponent<SeekingForJade.Economy.PlayerWallet>();
+                Object.DestroyImmediate(legacyWallet);
             }
 
             RockData riverRock = AssetDatabase.LoadAssetAtPath<RockData>("Assets/Settings/HpakantRiverBoulder.asset");
@@ -765,6 +776,7 @@ namespace SeekingForJade.Editor
                 mats
             );
 
+            if (!trader.TryGetComponent<NetworkObject>(out _)) trader.AddComponent<NetworkObject>();
             var npc = trader.AddComponent<SeekingForJade.Economy.JadeTraderNPC>();
             SerializedObject soNpc = new SerializedObject(npc);
             soNpc.FindProperty("scaleZone").objectReferenceValue = scale.transform;
@@ -801,8 +813,7 @@ namespace SeekingForJade.Editor
 
             soNpc.ApplyModifiedProperties();
 
-            // Populate initial display rocks immediately in editor
-            npc.InitializeDisplayTable();
+            // Display rocks are spawned server-authoritatively on OnNetworkSpawn (or Start in offline mode)
 
             // Hanging Town Lantern over Master Chen's stall
             GameObject stallLantern = SpawnPrefab("Assets/FantasyMedievalTown_LITE/Prefabs/Lantern_01_LITE.prefab", trader.transform, new Vector3(0f, 2.3f, 0f), Quaternion.identity, Vector3.one);
