@@ -27,6 +27,7 @@ namespace SeekingForJade.Player
 
         private WindowGrindingStation activeGrinderHold;
         private CoreDrillingStation activeDrillHold;
+        private BuffingWheelStation activeBuffHold;
 
         [Header("Network State")]
         private readonly NetworkVariable<NetworkObjectReference> netCarriedRock = new(
@@ -309,7 +310,40 @@ namespace SeekingForJade.Player
                         }
                     }
 
-                    // 5. Check Player-to-Player Rock Handoff / Swap
+                    // 5. Check Diamond Buffing Wheel
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        BuffingWheelStation buff = hit.collider.GetComponentInParent<BuffingWheelStation>();
+                        if (buff != null)
+                        {
+                            if (buff.State == BuffState.Idle)
+                            {
+                                if (!carriedRock.HasExposedJade)
+                                {
+                                    currentPrompt = "Expose jade first (Window Grinder or Saw) before polishing";
+                                }
+                                else if (carriedRock.PolishLevel >= 0.99f)
+                                {
+                                    currentPrompt = "This jade piece already has a Mirror Polish!";
+                                }
+                                else
+                                {
+                                    currentPrompt = "[E] Mount on Diamond Buffing Wheel (+35% Value)";
+                                    if (interactPressed)
+                                    {
+                                        MountOnBuffingWheel(buff);
+                                        return;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                currentPrompt = "Diamond Buffing Wheel is occupied";
+                            }
+                        }
+                    }
+
+                    // 6. Check Player-to-Player Rock Handoff / Swap
                     if (string.IsNullOrEmpty(currentPrompt))
                     {
                         PlayerInteraction otherPlayer = hit.collider.GetComponentInParent<PlayerInteraction>();
@@ -568,6 +602,65 @@ namespace SeekingForJade.Player
                                 return;
                             }
                         }
+                    }
+
+                    // Check Diamond Buffing Wheel
+                    BuffingWheelStation buff = hit.collider.GetComponentInParent<BuffingWheelStation>();
+                    if (buff != null)
+                    {
+                        if (buff.State == BuffState.Loaded || buff.State == BuffState.Buffing)
+                        {
+                            bool holdingE = keyboard.eKey.isPressed;
+                            if (holdingE)
+                            {
+                                if (activeBuffHold != buff)
+                                {
+                                    activeBuffHold = buff;
+                                    buff.SetBuffingActiveLocal(true);
+                                }
+                            }
+                            else if (activeBuffHold == buff)
+                            {
+                                activeBuffHold = null;
+                                buff.SetBuffingActiveLocal(false);
+                            }
+
+                            GameHUD.EnsureExists().ShowMiniGame(
+                                "DIAMOND BUFFING WHEEL",
+                                $"Polish {Mathf.RoundToInt(buff.PolishProgress * 100f)}%",
+                                buff.PolishProgress,
+                                buff.PolishProgress,
+                                0.85f,
+                                1.0f,
+                                "[Hold E] Polish to Mirror Finish (+35% Value)   ·   [Q] Collect"
+                            );
+                            currentPrompt = "[Hold E] Polish Jade | [Q] Collect";
+
+                            if (dropPressed)
+                            {
+                                ReleaseActiveHoldStations();
+                                if (IsSpawned && buff.IsSpawned) buff.RequestCollectPolishedPieceServerRpc();
+                                else buff.CollectPolishedPieceLocal();
+                                return;
+                            }
+                        }
+                        else if (buff.State == BuffState.Complete)
+                        {
+                            ReleaseActiveHoldStations();
+                            GameHUD.Instance?.HideMiniGame();
+                            currentPrompt = "[E] Collect Mirror-Polished Jade (+35% Value)";
+                            if (interactPressed)
+                            {
+                                if (IsSpawned && buff.IsSpawned) buff.RequestCollectPolishedPieceServerRpc();
+                                else buff.CollectPolishedPieceLocal();
+                                return;
+                            }
+                        }
+                    }
+                    else if (activeBuffHold != null)
+                    {
+                        activeBuffHold.SetBuffingActiveLocal(false);
+                        activeBuffHold = null;
                     }
 
                     // Check Mining Pile
@@ -949,6 +1042,22 @@ namespace SeekingForJade.Player
             }
         }
 
+        private void MountOnBuffingWheel(BuffingWheelStation buff)
+        {
+            if (buff == null || carriedRock == null) return;
+
+            if (IsSpawned && buff.IsSpawned)
+            {
+                RequestMountOnBuffingWheelServerRpc(buff.NetworkObject);
+            }
+            else
+            {
+                ProceduralRock rockToMount = carriedRock;
+                carriedRock = null;
+                buff.ServerLoadRock(rockToMount);
+            }
+        }
+
         private void ReleaseActiveHoldStations()
         {
             if (activeGrinderHold != null)
@@ -960,6 +1069,11 @@ namespace SeekingForJade.Player
             {
                 activeDrillHold.SetDrillingActiveLocal(false);
                 activeDrillHold = null;
+            }
+            if (activeBuffHold != null)
+            {
+                activeBuffHold.SetBuffingActiveLocal(false);
+                activeBuffHold = null;
             }
         }
 
@@ -1101,6 +1215,22 @@ namespace SeekingForJade.Player
             netCarriedRock.Value = default;
             SetRockColliderClientRpc(rockNetObj, true);
             lathe.ServerLoadRock(rock);
+        }
+
+        [ServerRpc]
+        private void RequestMountOnBuffingWheelServerRpc(NetworkObjectReference buffRef)
+        {
+            if (!netCarriedRock.Value.TryGet(out NetworkObject rockNetObj)) return;
+            if (!buffRef.TryGet(out NetworkObject buffNetObj)) return;
+            if (!buffNetObj.TryGetComponent<BuffingWheelStation>(out var buff)) return;
+            if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
+
+            if (Vector3.Distance(transform.position, buff.transform.position) > reachDistance + 2.5f) return;
+            if (buff.State != BuffState.Idle || !rock.HasExposedJade || rock.PolishLevel >= 0.99f) return;
+
+            netCarriedRock.Value = default;
+            SetRockColliderClientRpc(rockNetObj, true);
+            buff.ServerLoadRock(rock);
         }
 
         [ServerRpc]
