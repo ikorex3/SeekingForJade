@@ -1,0 +1,143 @@
+# SeekingForJade — Changelog & Update History
+
+All changes made to the codebase are tracked here in chronological order:
+
+### [2026-12-03] - Documentation Restructuring & Milestone 3 Multiplayer + Workshop Audio
+**Branch**: `fannulain-branch`
+- **Documentation Split (`Docs/` + Lean `README.md`)**:
+  - Extracted detailed requirements, technical architecture, roadmap, and changelog out of `README.md` into `Docs/SRS.md`, `Docs/Architecture.md`, `Docs/Implementation Plan.md`, and `Docs/Changelog.md`.
+  - Refactored `README.md` into a concise entry point with links to `Docs/`, updated Controls table, and Milestone overview; updated `GEMINI.md` living-documentation rules.
+- **Networked Cutting Station (`CuttingSawStation.cs`)**:
+  - Converted `CuttingSawStation` to `NetworkBehaviour` (`[RequireComponent(typeof(NetworkObject))]`) with `NetworkVariable<SawState>`, `NetworkVariable<float>` arm travel progress, and `NetworkVariable<NetworkObjectReference>` clamped rock reference.
+  - Added server-authoritative `ServerLoadRock`, `[Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]` (`RequestStartCutServerRpc`, `RequestResetStationServerRpc`), network spawning of sliced `pieceB` halves, and 3D spatialized clamp/grind/chime `ClientRpc` audio feedback.
+- **Networked Trader, Appraisal Scale & Per-Player Wallet (`JadeTraderNPC.cs`, `PlayerWallet.cs`)**:
+  - Converted `PlayerWallet` to `NetworkBehaviour` attached to `Assets/Player.prefab` with server-authoritative `NetworkVariable<int> netCash`, per-client lookup (`GetForClient`), and targeted owner transaction toasts (`NotifyTransactionClientRpc`, `NotifyToastClientRpc`, backed by `GameHUD.ShowToast`).
+  - Converted `JadeTraderNPC` to `NetworkBehaviour`: display boulders now spawn and restock server-authoritatively on `OnNetworkSpawn()`, purchases deduct cash from the buyer's wallet and place the boulder into their hands (`RequestBuyDisplayRockServerRpc`, `RequestBuyFirstAvailableServerRpc`), and scale appraisal (`RequestSellPlacedSlicesServerRpc`) deduplicates multi-collider hits, despawns sold pieces over NGO, credits the seller, and plays coin/dialogue feedback.
+- **Player-to-Player Rock Handoff / Swap (`PlayerInteraction.cs`)**:
+  - Added `[E]` player-to-player rock handoff and two-player rock swap (`RequestHandOffRockServerRpc`), sliced-rock clamping guard at the saw station, and `PlayInteractionAudioClientRpc` pickup/drop/handoff sound effects.
+- **Rock Network Fixes & Compiler Cleanup**:
+  - Updated `ProceduralRock.ApplyNetworkState` to assign `rockData.crustMaterial` prior to local slicing and preserve `isKinematic` while a rock is carried (`!nt.enabled`).
+  - Made `RockImpactBreaker.OnCollisionEnter` server-authoritative in multiplayer and added `ProceduralRock.BroadcastSmashEffectClientRpc` for remote VFX and 3D smash audio.
+  - Resolved `CS0414` warning in `InspectionFlashlight.cs` via `IsInspectingTapeRock` property.
+- **Workshop & Bazaar Soundscapes (`AudioAssetGenerator.cs`, `BazaarSoundscape.cs`)**:
+  - Generated 10 deterministic PCM `.wav` assets in `Assets/Audio/` (`SFX_SawBladeGrind_Loop`, `SFX_SawMotorSpin`, `SFX_SliceSuccess`, `SFX_RockImpactSmash`, `SFX_RockPickupDrop`, `SFX_QuarryMine`, `SFX_CoinTrade`, `SFX_FlashlightClick`, `AMB_BazaarValley_Loop`, `AMB_CampfireCrackle_Loop`) configured with Unity 6 `AudioImporter` settings (`forceToMono` for 3D SFX, Vorbis compression, appropriate `LoadType`).
+  - Wired audio across `CuttingWorkbench`, `TraderStall`, `MiningQuarry`, `Campfire_Hearth`, `BazaarSoundscape`, `Assets/Player.prefab`, and `Assets/ProceduralRockNetwork.prefab`; updated `SampleScene.unity` NGO scene objects/cleanup via Unity MCP and aligned `SceneSetupHelper.cs`.
+
+### [2026-12-02] - Visual Improvements: Art Direction Standard, Rigged Trader, Bazaar Textures, Calibrated URP Flashlight & Cozy uGUI HUD
+**Branch**: `feature/visual-improvements`
+- **Canonical Art Direction Skill & Rules**: Created `.agents/skills/seeking-for-jade-art-style/SKILL.md` and updated `GEMINI.md` establishing **Master Chen (`Trader_Character.fbx`)** as the gold-standard visual benchmark (faceted low-poly silhouettes, calibrated URP PBR palette with diffuse luminance `0.04–0.82`, Blender→Unity Humanoid export checklist, lighting, and UI cohesion rules).
+- **Custom Rigged Master Chen (`Trader_Character.fbx`)**: Exported `Trader_Character.blend` (Blender 5.3) with normalized `1.0m` scale, 46 standardized Humanoid bones (`Hips` root, legs under `Hips`, fingers under hands), Humanoid `Trader_CharacterAvatar`, `TraderAnimatorController.controller` wired to the `Idle` clip (fixing `GetClipFromAsset` to skip `tpose` sub-clips), and 9 extracted URP Lit materials. Scaled to `1.2x` (`~1.81m` eye level) behind `TraderStall` in `SampleScene.unity`.
+- **Stylized Textures & Bazaar Environment Dressing**:
+  - Generated 9 stylized low-poly URP textures in `Assets/Textures/Stylized/` (`T_Stylized_WoodPlanks`, `T_Stylized_RoofShingles`, `T_Stylized_Metal`, `T_Stylized_Brass`, `T_Stylized_EmeraldCanopy`, `T_Stylized_DirtPath`, `T_Stylized_Grass`, `T_Flashlight_Cookie`, `T_UI_RoundedPanel`) and wired them onto workshop, counter, roof, brass appraisal scale, paths, and terrain materials.
+  - Built an emerald-and-gold striped merchant canopy (`StallCanopy`) with timber posts, brass counter trim, candles, and gem sacks over `TraderStall`, grounded street-lamps (`Lantern_01_LITE`) flanking both stalls, laid flagstone plaza pads (`Floor_01_LITE`) and woven rug (`Carpet_01`), added crossroads signpost (`Pointer_01`), cozy merchant cottage backdrop (`House_01_LITE`), and meadow grass/flower tufts via `VisualImprovementsSetup.cs` (`SeekingForJade/Apply Visual Improvements`).
+- **URP Flashlight Overexposure Fix**:
+  - Replaced extreme URP Spotlight intensities (`1600–2200`) in `InspectionFlashlight.cs` and `Player.prefab` with calibrated intensities (`7.5–9.0`), smooth close-range distance attenuation (`0.25m–1.85m`) to counter `1/d²` blowout, and a soft radial `T_Flashlight_Cookie` mask.
+  - Calibrated `ProceduralRock.InspectWithLight` subsurface halo offset (`+0.14m` along normal, intensity `0.22–1.15`) to showcase true internal jade hue without washing out stone crusts, lowered `M_WhiteSalt_Crust` smoothness to `0.15`, enabled `renderPostProcessing = true` on `PlayerCamera`, and switched `SampleSceneProfile.asset` to **ACES Tonemapping** with **clamped Bloom** (`threshold = 1.15`, `intensity = 0.22`, `clamp = 3.5`).
+- **Cozy uGUI + TextMeshPro `GameHUD`**:
+  - Created `Assets/Scripts/UI/GameHUD.cs` (Screen Space - Overlay Canvas, `1920x1080` CanvasScaler, 9-slice rounded gold-framed emerald-charcoal panels, zero per-frame GC) replacing all legacy clipping `OnGUI()` boxes in `PlayerInteraction.cs`, `InspectionFlashlight.cs`, and `PlayerWallet.cs`.
+  - Features auto-wrapping interaction prompts with gold `[Key]` badges, a dedicated bottom-center Master Chen Dialogue Box with typewriter reveal, a right-side Torch Inspection Card with visual Water-Level bar + jade hue color swatch + tape alert, and a top-right Wallet & Transaction Toast.
+- **Custom Rigged Jade Prospector Player Model (`Player_Character.fbx`) & Double-Avatar Fix**:
+  - Modeled a slim, youthful faceted low-poly Jade Prospector in Blender 5.3 (`S:\KPI\4курс\gamedev\Player_Character.blend` → `Assets/Models/Characters/Player_Character/Player_Character.fbx`, `2,777` polys, 46 Humanoid bones, `1.78m` height) harmonized with Master Chen's art style: wide-brimmed straw hat with chin strap, faceted hair cap, indigo mandarin-collar tunic with double diagonal golden lapel stripes/cuffs/hem, burlap backpack with twin emerald jade pockets & over-shoulder straps, crossbody leather satchel overflowing with jade nuggets, green hip canteen, and khaki explorer boots.
+  - Configured Unity Humanoid `Player_CharacterAvatar` (`ValidHumanoid = True`), extracted 17 calibrated URP Lit materials, and replaced both overlapping legacy avatars (`AvatarVisuals` cube-man + Blink `ThirdPersonAvatar`) in `Assets/Player.prefab` with a single clean `ThirdPersonAvatar` + indigo-matched first-person sleeves.
+  - Modeled custom faceted first-person hands (`Assets/Models/Characters/Player_Character/FPHands_Prospector.fbx`) with indigo sleeves, antique gold cuffs, 5-finger hands, and a brass-and-iron gemological flashlight; set `FPHands` inactive by default in `Assets/Player.prefab` (and `ShadowCastingMode.Off` in `PlayerVisuals.cs`) so they render exclusively in first-person for the local owner and never clutter Prefab Preview or remote players.
+  - Fixed `PlayerAnimatorController.controller` so `Idle`, `Run`, and `Mining` reference real animation clips (skipping `tpose` sub-clips), and added `SeekingForJade/Setup Rigged Player Avatar` in `SceneSetupHelper.cs`.
+- **Compiler & Runtime Fixes**: Removed duplicate `var keyboard` declaration in `Assets/PlayerMovement.cs` (`CS0128`) and added `IsSpawned` guard in `PlayerInteraction.LateUpdate()` to eliminate pre-spawn `NetworkObjectReference` exceptions.
+
+### [2026-10-17] - Multiplayer Disconnect & Cursor Toggle QoL
+- **NetworkUI**: Added a `Disconnect` button for active Host/Client sessions (`NetworkManager.Singleton.Shutdown()`) and dynamic connected player count display.
+- **Cursor State Management**: Added `[Esc]` key cursor toggle in `PlayerMovement.cs` allowing players to unlock and relock mouse cursor for UI interaction, and implemented `OnNetworkDespawn()` cursor cleanup.
+- **Input Guarding**: Protected rock throwing and dropping interactions in `PlayerInteraction.cs` so mouse clicks do not inadvertently throw rocks while interacting with UI.
+
+### [2026-09-11] - Network Synchronization Phase 2: Frame-0 Rock State Sync & Impact Shattering
+**Branch**: `feature/multiplayer_debug`
+- **Frame-0 Rock Sync**: Fixed Netcode warnings by eliminating unspawned `NetState.Value` writes. Host and Client now render 100% identical procedural rock meshes from frame 0 with zero shape morphing.
+- **Quarry Ejection & Elevation**: Elevated spawn origin to `1.5m` atop the quarry mound peak, preventing mound mesh intersections and popping mined rocks out cleanly for both Host and Client.
+- **Reliable Impact Shattering**: Lowered impact threshold to `1.5f` and added breaker state reset logic on throw, ensuring all thrown rocks shatter into synchronized network shards.
+- **Free Instant Mining**: Refactored `MiningPile.cs` to allow continuous instant quarry mining (`IsReady => true`) via `RequestMineRockServerRpc`.
+- **Netcode & Exception Protections**: Added mesh readability checks, explicit `Vector3` struct serialization, and `NetworkObject` lifecycle safety across `MeshSlicer.cs` and `ProceduralRock.cs`.
+
+### [2026-09-11] - Network Synchronization Phase 1: ProceduralRock NetworkBehaviour & Network Prefab
+**Branch**: `feature/multiplayer-rock-sync`
+- **NetworkBehaviour Conversion**: Refactored `ProceduralRock.cs` from `MonoBehaviour` to `NetworkBehaviour`, adding `[RequireComponent(typeof(NetworkObject), typeof(NetworkTransform))]`.
+- **Procedural State Synchronization**: Implemented `RockNetworkState` struct (`INetworkSerializable`) and `NetworkVariable<RockNetworkState> NetState` to synchronize rock seed, weight, jade quality, colors, translucency, tape wrapping, and market display status from server to clients.
+- **Deterministic Client Reconstruction**: When remote clients spawn a rock, `OnNetworkSpawn` decodes `NetState` and deterministically reconstructs identical mesh geometry and materials locally, ensuring zero desync without sending heavy mesh data across the wire.
+- **Procedural Rock Network Prefab**: Created `ProceduralRockNetwork.prefab` with `NetworkObject` and `NetworkTransform` and registered it in `DefaultNetworkPrefabs.asset`.
+- **Dynamic Spawning & Name Lookup**: Updated `ProceduralRockGenerator.cs` to instantiate `ProceduralRockNetwork.prefab` and look up `RockData` by name across network peers.
+- **Editor Automation Tools**: Added `[MenuItem("SeekingForJade/Networking/Create Rock Network Prefab")]` and `[MenuItem("SeekingForJade/Networking/Add Network Components to Scene Rocks")]` in `SceneSetupHelper.cs`.
+
+### [2026-09-11] - Store Assets & VFX Integration (Nature, Town, Props, Rocks, Campfire & Animations)
+**Branch**: `feature/rock-cutting-improvements`
+- **Universal Render Pipeline Material Conversion**: Built `MaterialURPConverter.cs` to batch-upgrade all imported store assets from legacy Built-in Standard shaders (`fileID: 46`) to `Universal Render Pipeline/Lit` and `Universal Render Pipeline/Particles/Unlit`, preserving diffuse albedos, normal maps, tints, smoothness, and emissions with zero magenta/pink rendering.
+- **VFX Particle Systems**:
+  - **Campfire Hearth & Smoke**: Integrated `FX_Fire_01.prefab` with firewood and stone hearth near the workshop, casting warm flickering light and drifting smoke/ember particles.
+  - **Saw Coolant Water Mist & Stone Slurry**: Added dynamic high-velocity coolant spray and stone dust particle emitter to `CuttingSawStation.cs` via `RockVFXManager.cs`, activating whenever the spinning blade cleaves into a boulder.
+  - **Smash Impact Dust & Pebble Burst**: Connected `RockVFXManager.SpawnSmashImpactVFX` to `RockImpactBreaker.cs`, generating a concussive shockwave, dust cloud, and flying stone fragments upon high-impact collisions.
+  - **Quarry Mining Dust FX**: Spawns impact dust and rock burst particles upon successfully mining a stone from `MiningPile.cs`.
+- **Environment & Nature Dressing (`SimpleNaturePack`)**:
+  - Replaced primitive cylinder trees with `SimpleNaturePack` stylized low-poly conifer and broadleaf trees (`Tree_01` to `Tree_05`).
+  - Enriched ground glades with wild bushes (`Bush_01`-`Bush_03`), flower clusters (`Flowers_01`, `Flowers_02`), forest mushrooms (`Mushroom_01`, `Mushroom_02`), tree stumps, and fallen branches.
+- **Medieval Town & Market Architecture (`FantasyMedievalTown_LITE`)**:
+  - Hung illuminated medieval brass lanterns (`Lantern_01_LITE`) with warm point lights over the cutting workbench shelter and Master Chen's stall.
+  - Added wooden perimeter fences (`Fence_01_LITE`) and town barrels (`Barrel_01_LITE`) and flower boxes (`FlowerPot_03_LITE`).
+- **Medieval Workshop & Market Props (`LowPolyMedievalPropsLite`)**:
+  - Dressed Master Chen's counter table with stacks of minted gold/bronze coins (`Coin_01`-`Coin_03`), merchant ceramic jugs, wooden cups, and lockboxes (`Box_01`).
+  - Dressed workshop with stone coolant water buckets (`Bucket_01`), toolboxes (`Box_01`), hand axes (`Axe_01`), and stacked timber planks.
+- **Faceted Rock Variety (`BrokenVector/LowPolyRockPack`)**:
+  - Integrated 24 faceted rock meshes (`Rock Type1` through `Type6`) into `ProceduralRockGenerator.cs` and perimeter scenery, normalized to handheld boulder scale and fully sliceable/shatterable.
+- **Rigged Character & Animations (`Blink/FREE_HumanLowPoly`)**:
+  - Integrated `HumanMale_Character_FREE` as the third-person multiplayer avatar with `PlayerAnimatorController.controller`.
+  - Wired `Idle`, `RunForward`, and `MiningLoop` animation clips driven dynamically by player velocity and mining interactions.
+
+### [2026-09-11] - Master Chen Trader NPC Character Model & Dialogue System
+**Branch**: `feature/rock-cutting-improvements`
+- **Master Chen NPC 3D Model**: Implemented `LowPolyCharacterBuilder.BuildMerchantNPC` generating an authentic 3D merchant character model standing proudly behind his counter table at `(X = 3.8, Z = 2.5)` facing the customer approach path.
+- **Visual Features**: Styled in the cozy *How to Fish* aesthetic with traditional dark emerald silk robes, golden sash, golden collar trim, merchant skullcap with green jade medallion, expressive eyes, dark mustache, goatee, and jeweler's golden monocle loupe.
+- **Transform Hierarchy Fix**: Resolved Unity `SetParent` world rotation cancellation bug by using `SetParent(..., false)` and explicit local orientations, guaranteeing proper face alignment.
+- **Dynamic Dialogue & Guidance**: Added dialogue advice system in `JadeTraderNPC.cs` featuring authentic stone gambling wisdom. Interacting with Master Chen (`[E]`) cycles through lapidary tips on water level, tape warnings, and saw vs smash valuation.
+- **Unified Controls**: Supported both `[E]` and `[B]` for purchasing candidate display boulders and interacting with Master Chen.
+
+### [2026-09-11] - Watertight Outcrop Fix, Roleplay Inspection Table & Multi-Part Smash Fracture System
+**Branch**: `feature/rock-cutting-improvements`
+- **Watertight Procedural Mesh Fix**: Completely resolved torn/disconnected mesh artifacts on the quarry bedrock outcrop and boulders. Refactored `AddFacetedSphere` in `LowPolyMeshGenerator.cs` to pre-deform shared base vertices before triangulating with flat normals, ensuring 100% closed, watertight polygonal topology. Implemented `GenerateQuarryRockOutcrop(seed)` creating a natural multi-mound bedrock formation.
+- **Higher-Poly Rock Density**: Upgraded `ProceduralRockGenerator.cs` default subdivisions from 2 to 3 (320 triangles, ~960 flat-shaded vertices) with multi-octave Perlin noise displacement, delivering rich organic boulder silhouettes.
+- **Interactive Roleplay Market Inspection Table**: Replaced blind abstract NPC buying menus with a physical 4-slot display table at Master Chen's stall (`JadeTraderNPC.cs`). Each boulder is physically presented on its own wooden coaster with price tags ($150 - $450). Players can walk right up to candidate rocks, shine their multi-spectrum flashlight on them to inspect translucency, color, and internal grain *before* choosing to buy. Interacting `[E]` directly purchases that specific stone. Includes automatic restock timer for purchased slots.
+- **Subsurface Optical Light Halo**: Added `InspectWithLight(...)` to `ProceduralRock.cs`. When the flashlight beam strikes an inspectable rock crust, a real-time point light halo blooms from within the stone, matching the hidden jade rarity color and scaled by `Quality.translucency`. Retains 100% optical blockage on tape-wrapped rocks.
+- **Multi-Part Smash Fracture & Valuation Discrepancy**: Upgraded `RockImpactBreaker.cs` from a simple 2-half split to a dynamic 3-piece violent shattering (two primary fracture chunks + small chipped shard `pieceC`) with scatter impulse vectors. Implemented explicit cut valuation differentiation in `JadeQuality.cs` and `ProceduralRock.cs`:
+  - **Clean Precision Saw Cuts**: Preserves 100% market value (`cutEfficiency = 1.0f`, 0 crack penalty).
+  - **Crude Smash Breaks**: Suffers a severe -60% value penalty (`cutEfficiency = 0.40f`) plus an additional `+0.45` internal fissure/crack penalty.
+  - `JadeTraderNPC.cs` appraisal now explicitly reports whether slabs were cleanly saw-cut or crudely shattered, dynamically explaining the value difference to the player.
+
+### [2026-09-11] - Host/Client Multiplayer Synchronization & Unity MCP Integration
+**Branch**: `feature/multiplayer-sync`
+- **Unity MCP Live Connection**: Connected and verified live Unity Editor MCP server (`unityMCP`) for automated scene queries, asset checks, and clean compilation monitoring.
+- **Player Movement & Rock Collision Fix**: Eliminated player movement blocking while carrying rocks by disabling the rock's `Collider` (`col.enabled = false`) and setting `isKinematic = true` on pickup, restoring them cleanly on throw/drop via `SetRockColliderClientRpc`.
+- **Remote Player Camera & HoldPoint Lifecycle**: Fixed camera deactivation in `PlayerMovement.OnNetworkSpawn()`. Instead of deactivating `playerCamera.gameObject` (which killed `HoldPoint` and broke network positioning on clients), now selectively disables only the `Camera` and `AudioListener` components, keeping the transform hierarchy and `HoldPoint` active.
+- **Carried Rock NetworkTransform Deconfliction**: Disconnected `NetworkTransform` on carried rocks while held to eliminate packet snapping and network jitter with `LateUpdate`, re-enabling `NetworkTransform` and physics on throw/drop.
+- **NGO Hierarchy & Parenting Cleanup**: Resolved `TestRocks` non-NetworkObject container parenting issues in `SampleScene.unity` and `SceneSetupHelper.cs`, ensuring all networked boulders exist at scene root.
+- **Deterministic Procedural Rock Networking**: Added `[System.Serializable]` `RockNetworkState` struct and `NetworkVariable<RockNetworkState>` in `ProceduralRock.cs` for seed-based client reconstruction without serializing raw meshes over the wire.
+
+### [2026-09-11] - Low-Poly Art Overhaul, Boulder Diversity & Tape-Wrapped Mystery Boulder
+**Branch**: `feature/rock-cutting-improvements`
+- **Low-Poly Art Overhaul**: Implemented `LowPolyMeshGenerator.cs` generating flat-shaded conifer pines (tiered cones with random needle offsets), deciduous trees (faceted icosphere clusters), rolling valley terrain with enclosed hill perimeter, and winding dirt paths inspired by *How to Fish*.
+- **Workshop Timber Shelter**: Constructed rustic lean-to shelter with timber posts, header beams, sloped cedar plank roof, and hanging brass lantern with a warm point light over the cutting workbench.
+- **Tape-Wrapped Mystery Rock**: Created `TapeWrappedMysteryBoulder.asset` and updated `ProceduralRock.cs` and `InspectionFlashlight.cs`. Yellow industrial packing tape (`M_Tape_Wrapped.mat`) completely blocks optical inspection beams with a dedicated GUI warning (`🔒 Opaque Tape: Flashlight inspection blocked!`). Slicing the rock cleanly exposes the internal jade core while preserving the outer tape shell.
+- **Geological Boulder Varieties**: Implemented `MoShaBlackBoulder.asset` (charcoal black waxy rind, high-grade core probability) and `WhiteSaltBoulder.asset` (pale chalky white sand crust, ice jade core). Wired all 4 boulders into `JadeTraderNPC.cs` catalog with tiered pricing.
+- **First-Person & Third-Person Character Visuals**: Implemented `LowPolyCharacterBuilder.cs` and `PlayerVisuals.cs` creating stylized first-person arms with rolled-up denim sleeves and held flashlight, and a multiplayer third-person artisan avatar with cap, visor, apron, tool belt, and boots. Automatically hides local avatar head from the camera while casting player shadows.
+- **Scene Assembly**: Automated complete environment setup in `SceneSetupHelper.cs` via `SeekingForJade > Setup Prototype Scene`.
+
+### [2026-09-11] - Visual Polish, Rock Physics & Slice Rendering Fixes
+**Branch**: `feature/rock-cutting-improvements`
+- **Saw Blade Orientation**: Corrected saw blade cylinder rotation (`Quaternion.Euler(0, 0, 90)`) to align the disc vertically in the Y-Z plane. Corrected spin axis to `Vector3.up` (cylinder axle) in local space. Added industrial `BladeGuard` hood and central `BladeHub` collar.
+- **Solid Jade Cross-Section**: Fixed transparent cut faces by assigning `JadeInternalURP.shader` to `M_Jade_Internal.mat` with `Cull Off`, verifying outward cap triangle winding in `MeshSlicer.cs`, and isolating property blocks so outer crust remains natural stone while the cut cap face renders vibrant jade.
+- **Dark Floor Material**: Created `M_Dark_Floor.mat` with dark slate charcoal tone (`#1E2129`), replacing the blinding white floor plane.
+- **Rock Physics & Natural Resting**: Added linear (0.8) and angular (2.5) damping to rock Rigidbodies. Adjusted spawn heights to `Y = 1.15m` and clamped rock mount to `Y = 1.22m` so boulders rest naturally without clipping or rolling endlessly.
+- **Multiplayer Starter Cube**: Relocated starter test cube away from the cutting workbench.
+- **Audio Listener**: Ensured player camera prefab includes an `AudioListener` to eliminate missing listener warnings.
+
+### [2026-09-11] - Economy, Mining & Slicing Systems
+**Branch**: `feature/rock-cutting-improvements`
+- **Tier 1 Throw & Smash**: Implemented `RockImpactBreaker.cs` and `PlayerInteraction.cs` left-click throwing with high-velocity collision slicing and crude break penalty (+0.35 crack severity, 50% price reduction).
+- **Free Foraging Quarry**: Added `MiningPile.cs` with 15s cooldown to mine free boulders.
+- **Trader & Appraisal Scale**: Added `JadeTraderNPC.cs` for scale selling and boulder purchasing, paired with `PlayerWallet.cs` HUD money tracker.
+- **Precision Saw Station**: Built `CuttingSawStation.cs` with vice clamping, blade descent routine, and dynamic slicing.
+- **Inspection Flashlight**: Built `InspectionFlashlight.cs` with Warm Yellow, Cool White, and UV Purple modes.

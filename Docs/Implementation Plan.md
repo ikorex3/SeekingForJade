@@ -1,0 +1,45 @@
+# SeekingForJade — Implementation Plan & Roadmap
+
+## Milestone 1: Core Physics & Cutting Prototype ✅
+- [x] Procedural icosphere deformed rock generator with non-uniform silhouettes.
+- [x] Dynamic runtime 3D mesh plane slicer (`MeshSlicer.cs`).
+- [x] Custom URP Jade SSS internal shader with procedural grain and veins.
+- [x] Multi-spectrum inspection flashlight (`InspectionFlashlight.cs`).
+- [x] Tier 1 Throw & Smash mechanic with impact detection and crude break penalty (`RockImpactBreaker.cs`).
+- [x] Tier 3 Workshop cutting drop saw station with blade animation and audio (`CuttingSawStation.cs`).
+- [x] Free rock foraging quarry with cooldown (`MiningPile.cs`).
+- [x] NPC trader with buy catalog and appraisal scale selling (`JadeTraderNPC.cs`, `PlayerWallet.cs`).
+- [x] Visual overhaul: dark slate workshop floor, industrial blade guard/hub, stable rock placement.
+
+## Milestone 2: Low-Poly Visual Overhaul & Rock Diversity ✅
+- [x] Faceted low-poly procedural environment (*How to Fish* aesthetic) via `LowPolyMeshGenerator.cs`.
+- [x] Watertight procedural mesh topology: pre-deformed vertices eliminating gaps/tears on quarry outcrop and boulders.
+- [x] Conifer pine trees, leafy deciduous trees, rolling hill perimeter, and winding dirt paths.
+- [x] Rustic timber workshop shelter with warm hanging brass lantern.
+- [x] 4 distinct authentic boulder varieties: Hpakant River, Mo-Sha Black Sand, White Salt, and Tape-Wrapped Mystery.
+- [x] Physical interactive market inspection table with 4 candidate rocks on coasters at Master Chen's stall.
+- [x] Subsurface optical light halo reacting to torch beam and jade rarity/translucency (`ProceduralRock.cs`).
+- [x] High-polygon organic stone silhouettes (level 3 subdivisions with multi-octave Perlin displacement).
+- [x] Dynamic 3-piece smash shatter (`RockImpactBreaker.cs`) with -60% value penalty vs clean saw cuts.
+- [x] First-person stylized arms/hands holding flashlight and third-person multiplayer artisan avatar (`LowPolyCharacterBuilder.cs`, `PlayerVisuals.cs`).
+
+## Milestone 3: Multiplayer Synchronization & Bazaar Atmosphere 🔄
+- [x] Network synchronization for procedural rocks (seed, weight, quality attributes replicated via NGO).
+- [x] Networked impact shattering: Server-authoritative mesh split & shard scatter replicated across peers.
+- [x] Networked cutting station: Server-authoritative saw slicing and blade movement (`CuttingSawStation.cs`).
+- [x] Networked trader & appraisal scale: Synchronized market display sales, per-player wallets, and scale weigh-ins (`JadeTraderNPC.cs`, `PlayerWallet.cs`).
+- [x] Player-to-player rock handoff / swap interaction (`PlayerInteraction.cs`).
+- [ ] Proximity voice chat (Vivox integration — requires Unity Gaming Services Vivox activation & `com.unity.services.vivox` package).
+- [x] Workshop soundscapes: diamond blade grinding, water coolant spray, rock impact thuds, campfire crackle, and valley ambience.
+
+## Milestone 4: Lapidary Crafting & Processing Mini-Games ⏳
+- [ ] Window grinding station (*Kāi Chuāng*): mini-game to expose coin-sized jade patches.
+- [ ] Core drilling: drilling cylindrical jade cores out of cut slabs.
+- [ ] Bangle & pendant carving lathe: turn rough slabs into finished jewelry pieces for 3x - 10x value multipliers.
+- [ ] Diamond buffing wheel: polish cut faces to mirror glassy finishes.
+
+## Milestone 5: Economy, Progression & Metagame ⏳
+- [ ] Player progression: Apprentice -> Cutter -> Master Appraiser -> Jade Tycoon.
+- [ ] High-stakes VIP auction room with live bidding wars.
+- [ ] Specialized boulder origins (e.g., Old Mine *Lao Keng*, Mo Sha, River Gravel vs. Mountain Quarry).
+- [ ] Tool upgrades: High-power UV torches, laser-guided wire saws, automated hydraulic clamps.

@@ -46,9 +46,9 @@
 - Use the Volume framework (`UnityEngine.Rendering.Volume`) for post-processing effects (ACES Tonemapping, clamped Bloom, Color Adjustments, Vignette).
 
 ### 5. Living Documentation Discipline
-- Always update and maintain `README.md` at the project root with every change or new feature.
-- Update the **Changelog & Update History** section of `README.md` chronologically detailing what was added, modified, or fixed.
-- Keep the **Implementation Plan & Roadmap** checklist synchronized as tasks are completed or new milestones are planned.
+- Keep `README.md` at the project root concise as the main entry point linking to the `Docs/` directory (`Docs/SRS.md`, `Docs/Architecture.md`, `Docs/Implementation Plan.md`, `Docs/Changelog.md`).
+- Update `Docs/Changelog.md` chronologically detailing what was added, modified, or fixed with every change or new feature.
+- Keep `Docs/Implementation Plan.md` (and the summary table in `README.md`) synchronized as tasks are completed or new milestones are planned.
 
 ---
 
