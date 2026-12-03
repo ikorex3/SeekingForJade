@@ -61,6 +61,10 @@ Instead of serializing vertex/triangle arrays over the network, `ProceduralRock`
 | **Trader & Scale** | `JadeTraderNPC` | Server spawns display & processes trades | `RequestBuyDisplayRockServerRpc`, `RequestBuyFirstAvailableServerRpc`, `RequestSellPlacedSlicesServerRpc` (`Despawn`), `PlayCoinAudioClientRpc` |
 | **Per-Player Wallet** | `PlayerWallet` (on `Player.prefab`) | Server owns balance | `NetworkVariable<int> netCash` + targeted owner `NotifyTransactionClientRpc` |
 | **Rock Carrying & Handoff** | `PlayerInteraction` | Server owns `netCarriedRock` | `RequestPickUpServerRpc`, `RequestThrowServerRpc`, `RequestDropServerRpc`, `RequestClampRockToSawServerRpc`, `RequestHandOffRockServerRpc` |
+| **Window Grinding (*Kāi Chuāng*)** | `WindowGrindingStation` | Server heat/progress simulation | `NetworkVariable` state/heat/progress/quality + `SetGrindingActiveServerRpc` + `KaiChuangWindow` child visual |
+| **Core Drilling Press** | `CoreDrillingStation` | Server bore pressure simulation | `NetworkVariable` state/pressure/progress + spawns `CraftedForm.CylindricalCore` `ProceduralRock` |
+| **Carving Lathe** | `CarvingLatheStation` | Server chisel pass evaluation | `NetworkVariable` recipe/passes/quality + `SubmitChiselPassServerRpc` -> morphs into `CarvedPendant`/`CarvedBangle` |
+| **Diamond Buffing Wheel** | `BuffingWheelStation` | Server polish progression | `NetworkVariable` polish progress + incremental `ProceduralRock.ServerSetPolishLevel` (`_Smoothness`) |
 
 ---
 
@@ -79,14 +83,16 @@ Instead of serializing vertex/triangle arrays over the network, `ProceduralRock`
 
 ### 4.4 Procedural Meshes, Art & Character Visuals
 - `LowPolyMeshGenerator.cs`: Flat-shaded unshared-normal procedural meshes for terrain, dirt path ribbons, conifers, boulders, and watertight quarry outcrops.
+- `LapidaryMeshGenerator.cs`: Watertight flat-shaded low-poly meshes for *Kāi Chuāng* peeking window discs, chamfered jade cores, octagonal heirloom pendants, and faceted torus jade bangles, replicated deterministically via `RockNetworkState.CraftedForm`.
 - `PlayerVisuals.cs`: Manages local first-person viewmodel (`FPHands`, `ShadowCastingMode.Off`) vs local shadow caster (`ThirdPersonAvatar`, `ShadowCastingMode.ShadowsOnly`) and remote player full visibility (`ShadowCastingMode.On`), driving `PlayerAnimatorController.controller` (`Speed`, `Mining`).
 
 ### 4.5 UI (`GameHUD.cs`) & Audio (`BazaarSoundscape.cs`)
-- `GameHUD.cs` builds a `1920x1080` Screen Space Overlay canvas in `Awake()` with cached references and zero per-frame allocations (crosshair, prompt bar, typewriter dialogue box, torch card, wallet & transaction toast).
-- `BazaarSoundscape.cs` plays 2D valley ambience while 3D spatial `AudioSource`s (`spatialBlend = 1.0`) sit on `CuttingWorkbench`, `TraderStall`, `MiningQuarry`, `Campfire_Hearth`, and `Player.prefab`.
+- `GameHUD.cs` builds a `1920x1080` Screen Space Overlay canvas in `Awake()` with cached references and zero per-frame allocations (crosshair, prompt bar, typewriter dialogue box, reusable **Lapidary Mini-Game precision gauge**, torch card, wallet & transaction toast).
+- `BazaarSoundscape.cs` plays 2D valley ambience while 3D spatial `AudioSource`s (`spatialBlend = 1.0`) sit on `CuttingWorkbench`, `WindowGrindingStation`, `CoreDrillingStation`, `CarvingLatheStation`, `BuffingWheelStation`, `TraderStall`, `MiningQuarry`, `Campfire_Hearth`, and `Player.prefab`.
 
 ### 4.6 Editor Automation
 - `SceneSetupHelper.cs` (`SeekingForJade/Setup Prototype Scene`): One-click scene, prefab, workstation, quarry, trader, and test rock assembly.
 - `VisualImprovementsSetup.cs` (`SeekingForJade/Apply Visual Improvements`): Bazaar canopy, dressing props, lighting, and HUD setup.
+- `LapidaryStationsSetup.cs` (`SeekingForJade/Setup Milestone 4 Lapidary Stations`): Builds all 4 Milestone 4 lapidary courtyard stations and triggers audio wiring.
 - `AudioAssetGenerator.cs` (`SeekingForJade/Audio/Generate & Wire Workshop Audio`): Synthesizes WAV clips, configures `AudioImporter` settings, and wires all scene/prefab audio references.
 - `MaterialURPConverter.cs`: Batch-upgrades legacy Built-in materials to URP Lit / Particles Unlit.

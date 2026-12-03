@@ -32,11 +32,11 @@
 - [ ] Proximity voice chat (Vivox integration — requires Unity Gaming Services Vivox activation & `com.unity.services.vivox` package).
 - [x] Workshop soundscapes: diamond blade grinding, water coolant spray, rock impact thuds, campfire crackle, and valley ambience.
 
-## Milestone 4: Lapidary Crafting & Processing Mini-Games ⏳
-- [ ] Window grinding station (*Kāi Chuāng*): mini-game to expose coin-sized jade patches.
-- [ ] Core drilling: drilling cylindrical jade cores out of cut slabs.
-- [ ] Bangle & pendant carving lathe: turn rough slabs into finished jewelry pieces for 3x - 10x value multipliers.
-- [ ] Diamond buffing wheel: polish cut faces to mirror glassy finishes.
+## Milestone 4: Lapidary Crafting & Processing Mini-Games ✅
+- [x] Window grinding station (*Kāi Chuāng*): mini-game to expose coin-sized jade patches (`WindowGrindingStation.cs`).
+- [x] Core drilling: drilling cylindrical jade cores out of cut slabs (`CoreDrillingStation.cs`).
+- [x] Bangle & pendant carving lathe: turn rough slabs/cores into finished jewelry pieces for 3x - 10x value multipliers (`CarvingLatheStation.cs`).
+- [x] Diamond buffing wheel: polish cut faces and jewelry to mirror glassy finishes (`BuffingWheelStation.cs`).
 
 ## Milestone 5: Economy, Progression & Metagame ⏳
 - [ ] Player progression: Apprentice -> Cutter -> Master Appraiser -> Jade Tycoon.

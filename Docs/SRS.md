@@ -83,8 +83,14 @@ Core design pillars:
 - **FR-6.3 Player-to-Player Handoff & Swap**: While carrying a rock and aiming at another player within reach, pressing `[E]` hands the rock over (or swaps rocks if both players are carrying one), updating both players' `netCarriedRock` and displaying toast feedback.
 
 ### FR-7: Cozy Low-Poly Visuals, uGUI HUD & Soundscapes
-- **FR-7.1 HUD (`GameHUD`)**: Responsive uGUI + TextMeshPro overlay (`1920x1080` reference) displaying crosshair, gold-badged interaction prompts, Master Chen typewriter dialogue box, Torch Inspection Card, and Wallet + transaction toast.
-- **FR-7.2 Workshop & Bazaar Audio**: 3D spatialized SFX for saw cutting, slice chime, rock smash, pickup/clamp/handoff, mining, coins, and flashlight clicks, plus looping 3D campfire crackle and 2D valley breeze ambience.
+- **FR-7.1 HUD (`GameHUD`)**: Responsive uGUI + TextMeshPro overlay (`1920x1080` reference) displaying crosshair, gold-badged interaction prompts, Master Chen typewriter dialogue box, Lapidary Mini-Game precision gauge, Torch Inspection Card, and Wallet + transaction toast.
+- **FR-7.2 Workshop & Bazaar Audio**: 3D spatialized SFX for saw cutting, window grinding, core drilling, lathe chiseling, diamond buffing, slice chime, rock smash, pickup/clamp/handoff, mining, coins, and flashlight clicks, plus looping 3D campfire crackle and 2D valley breeze ambience.
+
+### FR-8: Lapidary Crafting & Processing Mini-Games
+- **FR-8.1 Window Grinding (*Kāi Chuāng*, `WindowGrindingStation`)**: Accepts uncut boulders; holding `[E]` grinds a coin-sized jade peeking window onto the crust (`45%–80%` exposed value multiplier) and strips tape wrapping while keeping heat inside the sweet spot (`0.32–0.76`).
+- **FR-8.2 Core Drilling Press (`CoreDrillingStation`)**: Accepts saw-cut slabs; holding `[E]` within the pressure sweet spot (`0.30–0.75`) extracts a new networked cylindrical jade core (`1.8x–2.6x` multiplier) while marking the source slab as drilled (`60%` remaining weight).
+- **FR-8.3 Bangle & Pendant Carving Lathe (`CarvingLatheStation`)**: Accepts cut slabs or drilled cores; `[R]` switches between **Pendant** (`3` passes, `3.0x–5.5x` multiplier) and **Bangle** (`4` passes, `6.0x–10.0x` multiplier), and `[E]`/`[Space]` strikes oscillating chisel passes to morph the stone into faceted jewelry.
+- **FR-8.4 Diamond Buffing Wheel (`BuffingWheelStation`)**: Accepts any exposed jade piece (`PolishLevel < 0.99`); holding `[E]` polishes surface smoothness from `0.45` up to `0.98` (`+35%` Mirror Polish valuation bonus).
 
 ---
 

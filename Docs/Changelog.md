@@ -2,6 +2,22 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-03] - Milestone 4: Lapidary Crafting & Processing Mini-Games
+**Branch**: `fannulain-branch`
+- **Procedural Lapidary Geometry & Extended Rock Sync (`LapidaryMeshGenerator.cs`, `ProceduralRock.cs`, `JadeTraderNPC.cs`)**:
+  - Created `LapidaryMeshGenerator.cs` generating watertight flat-shaded low-poly meshes for *Kāi Chuāng* window patches, chamfered cylindrical jade cores, octagonal heirloom pendants, and faceted torus bangles.
+  - Extended `RockNetworkState` and `ProceduralRock` with `HasWindow`, `WindowQuality`, `PolishLevel`, `CraftedForm`, `CraftQuality`, and `HasCoreDrilled`, plus server-authoritative mutations, `KaiChuangWindow` child visual, `_Smoothness` polish rendering, and jewelry/polish multipliers (`1.8x–2.6x` core, `3x–5.5x` pendant, `6x–10x` bangle, `+35%` mirror polish).
+  - Updated `JadeTraderNPC` appraisal scale to accept and break down windowed boulders, drilled cores, carved jewelry, and mirror-polished jade.
+- **Lapidary Mini-Game HUD (`GameHUD.cs`)**:
+  - Added reusable `LapidaryMiniGamePanel` with progress bar, configurable green sweet-spot zone, live indicator needle, and control badges (`ShowMiniGame` / `HideMiniGame`).
+- **Four Networked Lapidary Workstations (`WindowGrindingStation.cs`, `CoreDrillingStation.cs`, `CarvingLatheStation.cs`, `BuffingWheelStation.cs`, `PlayerInteraction.cs`)**:
+  - **Window Grinding (*Kāi Chuāng*)**: Hold `[E]` heat-management mini-game exposing a coin-sized jade window on raw boulders and stripping tape wrapping.
+  - **Core Drilling Press**: Hold `[E]` pressure-zone mini-game extracting a new networked cylindrical jade core from saw-cut slabs.
+  - **Bangle & Pendant Carving Lathe**: `[R]` toggles Pendant vs Bangle recipe and `[E]`/`[Space]` times oscillating chisel passes to morph slabs/cores into finished jewelry.
+  - **Diamond Buffing Wheel**: Hold `[E]` mirror-polishing station raising `_Smoothness` and value (`+35%`) across all NGO peers.
+- **Courtyard Assembly & Workshop Audio (`LapidaryStationsSetup.cs`, `AudioAssetGenerator.cs`, `SceneSetupHelper.cs`, `SampleScene.unity`)**:
+  - Built all 4 low-poly stations in `SampleScene.unity` with `NetworkObject`, `ParticleSystem` FX, and 4 newly synthesized spatial WAV clips (`SFX_GrinderBurr_Loop`, `SFX_CoreDrill_Loop`, `SFX_LatheChisel_Hit`, `SFX_BuffingWheel_Loop`); cleaned 12 stale stacked `Rock_*` objects at Master Chen's counter.
+
 ### [2026-12-03] - Documentation Restructuring & Milestone 3 Multiplayer + Workshop Audio
 **Branch**: `fannulain-branch`
 - **Documentation Split (`Docs/` + Lean `README.md`)**:
