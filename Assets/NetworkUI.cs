@@ -6,6 +6,11 @@ public class NetworkUI : MonoBehaviour
 {
     private void OnGUI()
     {
+        if (GameMenuController.Instance != null)
+        {
+            return;
+        }
+
         // Ignore Space / Enter keyboard navigation in IMGUI while gameplay cursor is locked
         Event evt = Event.current;
         if (Cursor.lockState == CursorLockMode.Locked &&

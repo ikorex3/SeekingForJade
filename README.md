@@ -34,7 +34,7 @@
 | :--- | :--- | :--- |
 | **Milestone 1** | ✅ Complete | Core Physics, Dynamic 3D Mesh Slicing & Cutting Prototype |
 | **Milestone 2** | ✅ Complete | Cozy Low-Poly Visual Overhaul, Bazaar Dressing & Boulder Diversity |
-| **Milestone 3** | 🔄 In Progress | Multiplayer Synchronization (Saw, Trader, Wallets, Handoff) & Workshop Soundscapes *(Vivox deferred)* |
+| **Milestone 3** | ✅ Complete | Multiplayer Synchronization (Saw, Trader, Wallets, Handoff), Vivox 3D Proximity Voice & Workshop Soundscapes |
 | **Milestone 4** | ✅ Complete | Lapidary Crafting & Processing Mini-Games (*Kāi Chuāng*, Core Drilling, Carving, Polishing) |
 | **Milestone 5** | ⏳ Planned | Economy Progression, VIP Auctions, Specialized Origins & Tool Upgrades |
 
@@ -43,7 +43,7 @@
 ## 🕹 Quick Start & Controls
 
 1. Open **Unity 6 (`6000.6.0f1`)** and load `Assets/Scenes/SampleScene.unity`.
-2. Press **Play** and click **Host** (or **Client** on a second instance) on the `NetworkUI` overlay.
+2. Press **Play** to enter the **Main Menu**: click **New Game** (or **Continue** / **Load Game** to resume a saved workshop), **Join Multiplayer** to connect to a host IP/port, or **Settings** / **Controls & Guide**.
 3. Visit **Master Chen's Trader Stall** to the right of the central workshop shelter (`X = 3.8, Z = 2.5`) or forage free stones at the **Mining Quarry** (`X = -3.8, Z = 2.5`).
 4. Process stones at the **4 Lapidary Crafting Stations** in the front courtyard (`WindowGrindingStation`, `BuffingWheelStation`, `CoreDrillingStation`, `CarvingLatheStation`).
 
@@ -52,10 +52,13 @@
 | **`[W] [A] [S] [D]`** | Move |
 | **`[Space]` / `[Shift]`** | Jump / Sprint |
 | **`[E]` / `[Hold E]`** | Interact / Mount & Collect at Stations / **Hold `[E]`** to Grind, Drill, or Buff / Strike Lathe Pass / **Hand Off or Swap rock with another player** |
-| **`[Space]` / `[R]`** | Strike Carving Lathe chisel pass (`[Space]`) / Switch Bangle vs Pendant recipe (`[R]`) |
+| **`[R]`** (or **`[Space]`** on Lathe) | Strike Carving Lathe chisel pass (`[Space]`) / Switch Bangle vs Pendant recipe (`[R]`) |
+| **`[M]`** | Mute / Unmute Vivox microphone (Open Mic default) |
+| **`[V]`** | Hold to transmit in Push-to-Talk voice mode (when enabled in Settings or Inspector) |
 | **`[B]`** | Quick Buy displayed boulder or nearest available candidate at Master Chen's stall |
 | **`[F]`** | Toggle Gemological Inspection Flashlight (shine on table boulders before buying) |
 | **`[T]`** | Cycle optical spectrum (`Warm 3000K` -> `Cool 6500K` -> `UV 365nm`) |
 | **`[Left Click]`** | Throw held rock (Throw & Smash: 3 jagged fragments, `-60%` value penalty) |
 | **`[Q]` / `[Right Click]`** | Drop held rock gently / Eject or collect piece early from lapidary stations |
-| **`[Esc]`** | Toggle mouse cursor lock/unlock (to click UI or Disconnect) |
+| **`[Esc]`** | Open Pause Menu (Resume, Save Game, Settings, Controls & Guide, Main Menu, Quit) |
+| **`[F9]`** | Log HUD diagnostic snapshot & auto-recover static HUD canvas |

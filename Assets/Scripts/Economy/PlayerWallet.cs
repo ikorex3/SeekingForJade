@@ -110,6 +110,24 @@ namespace SeekingForJade.Economy
             ServerAddMoney(amount, reason);
         }
 
+        public void ServerSetCash(int exactCash)
+        {
+            if (IsSpawned && !IsServer) return;
+
+            int clamped = Mathf.Max(0, exactCash);
+            cash = clamped;
+            if (IsSpawned)
+            {
+                netCash.Value = clamped;
+            }
+
+            if (IsOwner || !IsSpawned)
+            {
+                GameHUD.EnsureExists().SetWallet(clamped);
+                OnCashChanged?.Invoke(clamped);
+            }
+        }
+
         public bool TrySpendMoney(int amount, string item = "")
         {
             return ServerTrySpendMoney(amount, item);

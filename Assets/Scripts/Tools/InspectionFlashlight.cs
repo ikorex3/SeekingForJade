@@ -64,6 +64,7 @@ namespace SeekingForJade.Tools
         private void Update()
         {
             if (!IsLocalPlayer) return;
+            if (GameMenuController.IsGameplayBlocked) return;
 
             var keyboard = Keyboard.current;
             if (keyboard == null) return;

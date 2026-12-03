@@ -23,13 +23,13 @@
 - [x] Dynamic 3-piece smash shatter (`RockImpactBreaker.cs`) with -60% value penalty vs clean saw cuts.
 - [x] First-person stylized arms/hands holding flashlight and third-person multiplayer artisan avatar (`LowPolyCharacterBuilder.cs`, `PlayerVisuals.cs`).
 
-## Milestone 3: Multiplayer Synchronization & Bazaar Atmosphere 🔄
+## Milestone 3: Multiplayer Synchronization & Bazaar Atmosphere ✅
 - [x] Network synchronization for procedural rocks (seed, weight, quality attributes replicated via NGO).
 - [x] Networked impact shattering: Server-authoritative mesh split & shard scatter replicated across peers.
 - [x] Networked cutting station: Server-authoritative saw slicing and blade movement (`CuttingSawStation.cs`).
 - [x] Networked trader & appraisal scale: Synchronized market display sales, per-player wallets, and scale weigh-ins (`JadeTraderNPC.cs`, `PlayerWallet.cs`).
 - [x] Player-to-player rock handoff / swap interaction (`PlayerInteraction.cs`).
-- [ ] Proximity voice chat (Vivox integration — requires Unity Gaming Services Vivox activation & `com.unity.services.vivox` package).
+- [x] Proximity voice chat (Unity Vivox `16.13.0` + `Authentication` `3.9.1`: 3D spatial voice `4m`/`24m`, Open Mic `[M]` Mute, `[V]` Push-to-Talk, and Settings mic UI via `ProximityVoiceManager.cs`).
 - [x] Workshop soundscapes: diamond blade grinding, water coolant spray, rock impact thuds, campfire crackle, and valley ambience.
 
 ## Milestone 4: Lapidary Crafting & Processing Mini-Games ✅
@@ -37,6 +37,7 @@
 - [x] Core drilling: drilling cylindrical jade cores out of cut slabs (`CoreDrillingStation.cs`).
 - [x] Bangle & pendant carving lathe: turn rough slabs/cores into finished jewelry pieces for 3x - 10x value multipliers (`CarvingLatheStation.cs`).
 - [x] Diamond buffing wheel: polish cut faces and jewelry to mirror glassy finishes (`BuffingWheelStation.cs`).
+- [x] Complete Menu & UI Flow: Main Menu (Continue, New Game, Load Game JSON save slots, Join Multiplayer), Settings (Audio, Mouse/FOV, Display Resolution/Mode/Quality/VSync), Controls & Guide, and `[Esc]` Multiplayer-Safe Pause Menu (`GameMenuController.cs`, `GameSettingsManager.cs`, `SaveSlotManager.cs`).
 
 ## Milestone 5: Economy, Progression & Metagame ⏳
 - [ ] Player progression: Apprentice -> Cutter -> Master Appraiser -> Jade Tycoon.

@@ -350,12 +350,10 @@ namespace SeekingForJade.Jade
             ApplyVisualProperties();
         }
 
-        public void PushLocalStateToNetwork()
+        public RockNetworkState CaptureNetworkState()
         {
-            if (!IsSpawned || !IsServer) return;
-
             FixedString64Bytes dataName = rockData != null ? new FixedString64Bytes(rockData.name) : default;
-            NetState.Value = new RockNetworkState
+            return new RockNetworkState
             {
                 RockSeed = rockSeed,
                 RockDataName = dataName,
@@ -384,6 +382,21 @@ namespace SeekingForJade.Jade
                 CraftQuality = craftQuality,
                 HasCoreDrilled = hasCoreDrilled
             };
+        }
+
+        public void ServerRestoreSavedState(RockNetworkState state)
+        {
+            if (IsSpawned && !IsServer) return;
+
+            ApplyNetworkState(state);
+            PushLocalStateToNetwork();
+        }
+
+        public void PushLocalStateToNetwork()
+        {
+            if (!IsSpawned || !IsServer) return;
+
+            NetState.Value = CaptureNetworkState();
         }
 
         public void SetSliceData(Vector3 localPoint, Vector3 localNormal, bool positiveSide)

@@ -42,7 +42,7 @@ namespace SeekingForJade.Audio
             if (ambientSource == null || !ambientSource.isPlaying) return;
 
             float swell = Mathf.Sin(Time.time * breezeCycleSpeed) * breezeDepth;
-            ambientSource.volume = Mathf.Clamp01(baseVolume + swell);
+            ambientSource.volume = Mathf.Clamp01((baseVolume + swell) * SeekingForJade.Core.GameSettingsManager.AmbientVolume);
         }
 
         private void ConfigureSource()

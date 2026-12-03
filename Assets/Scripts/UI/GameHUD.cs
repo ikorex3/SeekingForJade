@@ -76,6 +76,12 @@ namespace SeekingForJade.UI
         private float torchHideTimer = 0f;
 
         // Wallet & Transaction Toast
+        private bool isHudVisible = true;
+        private GameObject sessionBadgeRoot;
+        private TextMeshProUGUI sessionBadgeText;
+        private GameObject voiceStatusRoot;
+        private UnityEngine.UI.Image voiceStatusBorder;
+        private TextMeshProUGUI voiceStatusText;
         private GameObject walletRoot;
         private TextMeshProUGUI walletAmountText;
         private GameObject toastRoot;
@@ -147,6 +153,61 @@ namespace SeekingForJade.UI
             }
 
             BuildCanvasHierarchy();
+            if (hudCanvas != null) hudCanvas.enabled = isHudVisible;
+            if (staticHudCanvas != null) staticHudCanvas.enabled = isHudVisible;
+        }
+
+        public void SetHudVisible(bool visible)
+        {
+            isHudVisible = visible;
+            InitializeIfNeeded();
+
+            if (hudCanvas != null) hudCanvas.enabled = visible;
+            if (staticHudCanvas != null) staticHudCanvas.enabled = visible;
+
+            if (!visible)
+            {
+                SetPrompt("");
+                HideMiniGame();
+                SetTorchInspection(null, 0, false);
+                dialogueTimer = 0f;
+                toastTimer = 0f;
+                if (dialogueRoot != null) dialogueRoot.SetActive(false);
+                if (torchRoot != null) torchRoot.SetActive(false);
+                if (toastRoot != null) toastRoot.SetActive(false);
+                if (miniGameRoot != null) miniGameRoot.SetActive(false);
+            }
+        }
+
+        public void SetSessionBadge(string text)
+        {
+            InitializeIfNeeded();
+            if (sessionBadgeRoot == null || sessionBadgeText == null) return;
+
+            bool show = !string.IsNullOrEmpty(text);
+            sessionBadgeRoot.SetActive(show);
+            if (show)
+            {
+                sessionBadgeText.text = FormatKeyBadges(text);
+            }
+        }
+
+        public void SetVoiceStatus(string label, Color accentColor, bool visible = true)
+        {
+            InitializeIfNeeded();
+            if (voiceStatusRoot == null || voiceStatusText == null) return;
+
+            bool show = visible && !string.IsNullOrEmpty(label);
+            voiceStatusRoot.SetActive(show);
+            if (show)
+            {
+                voiceStatusText.text = FormatKeyBadges(label);
+                voiceStatusText.color = accentColor;
+                if (voiceStatusBorder != null)
+                {
+                    voiceStatusBorder.color = new Color(accentColor.r, accentColor.g, accentColor.b, 0.78f);
+                }
+            }
         }
 
         private void Update()
@@ -296,12 +357,12 @@ namespace SeekingForJade.UI
         public void LogDiagnosticSnapshot(string reason = "F9")
         {
             bool selfHealed = false;
-            if (staticHudCanvas != null && !staticHudCanvas.enabled)
+            if (isHudVisible && staticHudCanvas != null && !staticHudCanvas.enabled)
             {
                 staticHudCanvas.enabled = true;
                 selfHealed = true;
             }
-            if (walletRoot != null && !walletRoot.activeSelf)
+            if (isHudVisible && walletRoot != null && !walletRoot.activeSelf)
             {
                 walletRoot.SetActive(true);
                 selfHealed = true;
@@ -487,6 +548,10 @@ namespace SeekingForJade.UI
                 .Replace("[T]", "<color=#F2CB63><b>[T]</b></color>")
                 .Replace("[Q]", "<color=#F2CB63><b>[Q]</b></color>")
                 .Replace("[R]", "<color=#F2CB63><b>[R]</b></color>")
+                .Replace("[M]", "<color=#F2CB63><b>[M]</b></color>")
+                .Replace("[V]", "<color=#F2CB63><b>[V]</b></color>")
+                .Replace("[Hold V]", "<color=#F2CB63><b>[Hold V]</b></color>")
+                .Replace("[Esc]", "<color=#F2CB63><b>[Esc]</b></color>")
                 .Replace("[Space]", "<color=#F2CB63><b>[Space]</b></color>")
                 .Replace("[L-Click]", "<color=#F2CB63><b>[L-Click]</b></color>")
                 .Replace("[R-Click]", "<color=#F2CB63><b>[R-Click]</b></color>");
@@ -498,6 +563,8 @@ namespace SeekingForJade.UI
             staticHudCanvas = CreateOverlayCanvas("GameHUDStaticCanvas", 51, false);
 
             BuildCrosshair(staticHudCanvas.transform);
+            BuildSessionBadge(staticHudCanvas.transform);
+            BuildVoiceStatusBadge(staticHudCanvas.transform);
             BuildInteractionPrompt(hudCanvas.transform);
             BuildDialoguePanel(hudCanvas.transform);
             BuildMiniGamePanel(hudCanvas.transform);
@@ -829,6 +896,80 @@ namespace SeekingForJade.UI
             footer.richText = true;
 
             torchRoot.SetActive(false);
+        }
+
+        private void BuildSessionBadge(Transform staticParent)
+        {
+            sessionBadgeRoot = CreateCornerBadge(
+                staticParent,
+                "SessionBadge",
+                "SessionBadgeText",
+                new Vector2(24f, -22f),
+                new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.72f),
+                "Host  |  [Esc] Menu",
+                15f,
+                out _,
+                out sessionBadgeText
+            );
+        }
+
+        private void BuildVoiceStatusBadge(Transform staticParent)
+        {
+            voiceStatusRoot = CreateCornerBadge(
+                staticParent,
+                "VoiceStatusBadge",
+                "VoiceStatusText",
+                new Vector2(24f, -66f),
+                new Color(JadeAccentColor.r, JadeAccentColor.g, JadeAccentColor.b, 0.72f),
+                "MIC LIVE  [M]",
+                14f,
+                out voiceStatusBorder,
+                out voiceStatusText
+            );
+        }
+
+        private GameObject CreateCornerBadge(
+            Transform parent,
+            string rootName,
+            string textName,
+            Vector2 anchoredPos,
+            Color borderColor,
+            string defaultText,
+            float fontSize,
+            out UnityEngine.UI.Image borderImg,
+            out TextMeshProUGUI textComponent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, rootName, out RectTransform borderRt, out RectTransform innerRt, PanelBgColor, borderColor, 1.5f);
+            borderImg = borderObj.GetComponent<UnityEngine.UI.Image>();
+
+            borderRt.anchorMin = new Vector2(0f, 1f);
+            borderRt.anchorMax = new Vector2(0f, 1f);
+            borderRt.pivot = new Vector2(0f, 1f);
+            borderRt.anchoredPosition = anchoredPos;
+            borderRt.sizeDelta = new Vector2(260f, 36f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.ContentSizeFitter fitter = borderObj.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            fitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            UnityEngine.UI.HorizontalLayoutGroup innerHlg = innerRt.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            innerHlg.padding = new RectOffset(14, 14, 7, 7);
+            innerHlg.childAlignment = TextAnchor.MiddleLeft;
+            innerHlg.childControlWidth = true;
+            innerHlg.childControlHeight = true;
+            innerHlg.childForceExpandWidth = false;
+
+            textComponent = CreateTMPText(innerRt, textName, defaultText, fontSize, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Left);
+            textComponent.textWrappingMode = TextWrappingModes.NoWrap;
+            borderObj.SetActive(false);
+            return borderObj;
         }
 
         private void BuildWalletPanel(Transform staticParent, Transform dynamicParent)
