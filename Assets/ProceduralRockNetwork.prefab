@@ -247,6 +247,12 @@ MonoBehaviour:
   isTapeWrapped: 0
   cutMethod: 0
   cutEfficiency: 1
+  hasWindow: 0
+  windowQuality: 0
+  polishLevel: 0
+  craftedForm: 0
+  craftQuality: 1
+  hasCoreDrilled: 0
   isMarketDisplay: 0
   marketPrice: 0
   sliceLocalPoint: {x: 0, y: 0, z: 0}
@@ -344,6 +350,12 @@ MonoBehaviour:
       SliceLocalPoint: {x: 0, y: 0, z: 0}
       SliceLocalNormal: {x: 0, y: 0, z: 0}
       IsPositiveSide: 0
+      HasWindow: 0
+      WindowQuality: 0
+      PolishLevel: 0
+      CraftedForm: 0
+      CraftQuality: 0
+      HasCoreDrilled: 0
 --- !u!114 &1000000000000010
 MonoBehaviour:
   m_ObjectHideFlags: 0
