@@ -79,6 +79,9 @@ namespace SeekingForJade.UI
         private bool isHudVisible = true;
         private GameObject sessionBadgeRoot;
         private TextMeshProUGUI sessionBadgeText;
+        private GameObject voiceStatusRoot;
+        private UnityEngine.UI.Image voiceStatusBorder;
+        private TextMeshProUGUI voiceStatusText;
         private GameObject walletRoot;
         private TextMeshProUGUI walletAmountText;
         private GameObject toastRoot;
@@ -186,6 +189,24 @@ namespace SeekingForJade.UI
             if (show)
             {
                 sessionBadgeText.text = FormatKeyBadges(text);
+            }
+        }
+
+        public void SetVoiceStatus(string label, Color accentColor, bool visible = true)
+        {
+            InitializeIfNeeded();
+            if (voiceStatusRoot == null || voiceStatusText == null) return;
+
+            bool show = visible && !string.IsNullOrEmpty(label);
+            voiceStatusRoot.SetActive(show);
+            if (show)
+            {
+                voiceStatusText.text = FormatKeyBadges(label);
+                voiceStatusText.color = accentColor;
+                if (voiceStatusBorder != null)
+                {
+                    voiceStatusBorder.color = new Color(accentColor.r, accentColor.g, accentColor.b, 0.78f);
+                }
             }
         }
 
@@ -527,6 +548,10 @@ namespace SeekingForJade.UI
                 .Replace("[T]", "<color=#F2CB63><b>[T]</b></color>")
                 .Replace("[Q]", "<color=#F2CB63><b>[Q]</b></color>")
                 .Replace("[R]", "<color=#F2CB63><b>[R]</b></color>")
+                .Replace("[M]", "<color=#F2CB63><b>[M]</b></color>")
+                .Replace("[V]", "<color=#F2CB63><b>[V]</b></color>")
+                .Replace("[Hold V]", "<color=#F2CB63><b>[Hold V]</b></color>")
+                .Replace("[Esc]", "<color=#F2CB63><b>[Esc]</b></color>")
                 .Replace("[Space]", "<color=#F2CB63><b>[Space]</b></color>")
                 .Replace("[L-Click]", "<color=#F2CB63><b>[L-Click]</b></color>")
                 .Replace("[R-Click]", "<color=#F2CB63><b>[R-Click]</b></color>");
@@ -539,6 +564,7 @@ namespace SeekingForJade.UI
 
             BuildCrosshair(staticHudCanvas.transform);
             BuildSessionBadge(staticHudCanvas.transform);
+            BuildVoiceStatusBadge(staticHudCanvas.transform);
             BuildInteractionPrompt(hudCanvas.transform);
             BuildDialoguePanel(hudCanvas.transform);
             BuildMiniGamePanel(hudCanvas.transform);
@@ -874,14 +900,53 @@ namespace SeekingForJade.UI
 
         private void BuildSessionBadge(Transform staticParent)
         {
-            GameObject borderObj = CreateFramedPanel(staticParent, "SessionBadge", out RectTransform borderRt, out RectTransform innerRt, PanelBgColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.72f), 1.5f);
-            sessionBadgeRoot = borderObj;
+            sessionBadgeRoot = CreateCornerBadge(
+                staticParent,
+                "SessionBadge",
+                "SessionBadgeText",
+                new Vector2(24f, -22f),
+                new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.72f),
+                "Host  |  [Esc] Menu",
+                15f,
+                out _,
+                out sessionBadgeText
+            );
+        }
+
+        private void BuildVoiceStatusBadge(Transform staticParent)
+        {
+            voiceStatusRoot = CreateCornerBadge(
+                staticParent,
+                "VoiceStatusBadge",
+                "VoiceStatusText",
+                new Vector2(24f, -66f),
+                new Color(JadeAccentColor.r, JadeAccentColor.g, JadeAccentColor.b, 0.72f),
+                "MIC LIVE  [M]",
+                14f,
+                out voiceStatusBorder,
+                out voiceStatusText
+            );
+        }
+
+        private GameObject CreateCornerBadge(
+            Transform parent,
+            string rootName,
+            string textName,
+            Vector2 anchoredPos,
+            Color borderColor,
+            string defaultText,
+            float fontSize,
+            out UnityEngine.UI.Image borderImg,
+            out TextMeshProUGUI textComponent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, rootName, out RectTransform borderRt, out RectTransform innerRt, PanelBgColor, borderColor, 1.5f);
+            borderImg = borderObj.GetComponent<UnityEngine.UI.Image>();
 
             borderRt.anchorMin = new Vector2(0f, 1f);
             borderRt.anchorMax = new Vector2(0f, 1f);
             borderRt.pivot = new Vector2(0f, 1f);
-            borderRt.anchoredPosition = new Vector2(24f, -22f);
-            borderRt.sizeDelta = new Vector2(320f, 38f);
+            borderRt.anchoredPosition = anchoredPos;
+            borderRt.sizeDelta = new Vector2(260f, 36f);
 
             UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
             borderVlg.padding = new RectOffset(2, 2, 2, 2);
@@ -901,9 +966,10 @@ namespace SeekingForJade.UI
             innerHlg.childControlHeight = true;
             innerHlg.childForceExpandWidth = false;
 
-            sessionBadgeText = CreateTMPText(innerRt, "SessionBadgeText", "Host  |  [Esc] Menu", 15f, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Left);
-            sessionBadgeText.textWrappingMode = TextWrappingModes.NoWrap;
-            sessionBadgeRoot.SetActive(false);
+            textComponent = CreateTMPText(innerRt, textName, defaultText, fontSize, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Left);
+            textComponent.textWrappingMode = TextWrappingModes.NoWrap;
+            borderObj.SetActive(false);
+            return borderObj;
         }
 
         private void BuildWalletPanel(Transform staticParent, Transform dynamicParent)

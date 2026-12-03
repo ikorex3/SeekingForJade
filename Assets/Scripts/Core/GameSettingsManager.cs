@@ -21,6 +21,10 @@ namespace SeekingForJade.Core
         private const string PrefFullscreenMode = "SFJ_FullscreenMode";
         private const string PrefVSync = "SFJ_VSync";
         private const string PrefQuality = "SFJ_QualityLevel";
+        private const string PrefVoicePtt = "SFJ_VoicePushToTalk";
+        private const string PrefVoiceInputVol = "SFJ_VoiceInputVolume";
+        private const string PrefVoiceOutputVol = "SFJ_VoiceOutputVolume";
+        private const string PrefVoiceInputDeviceId = "SFJ_VoiceInputDeviceId";
 
         private static bool isLoaded = false;
         private static ResolutionOption[] cachedResolutions;
@@ -50,6 +54,11 @@ namespace SeekingForJade.Core
         public static int FullScreenModeIndex { get; private set; } = 0; // 0=Borderless, 1=Fullscreen, 2=Windowed
         public static bool VSyncEnabled { get; private set; } = true;
         public static int QualityLevel { get; private set; } = 0;
+        public static bool VoicePushToTalk { get; private set; } = false;
+        public static float VoiceInputVolume { get; private set; } = 0.50f;
+        public static float VoiceOutputVolume { get; private set; } = 0.50f;
+        public static string VoiceInputDeviceId { get; private set; } = "";
+        public static bool HasVoicePushToTalkOverride => PlayerPrefs.HasKey(PrefVoicePtt);
 
         public static event Action OnSettingsChanged;
 
@@ -93,6 +102,10 @@ namespace SeekingForJade.Core
             FullScreenModeIndex = Mathf.Clamp(PlayerPrefs.GetInt(PrefFullscreenMode, 0), 0, 2);
             VSyncEnabled = PlayerPrefs.GetInt(PrefVSync, 1) != 0;
             QualityLevel = Mathf.Clamp(PlayerPrefs.GetInt(PrefQuality, defaultQuality), 0, maxQuality);
+            VoicePushToTalk = PlayerPrefs.GetInt(PrefVoicePtt, 0) != 0;
+            VoiceInputVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefVoiceInputVol, 0.50f));
+            VoiceOutputVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefVoiceOutputVol, 0.50f));
+            VoiceInputDeviceId = PlayerPrefs.GetString(PrefVoiceInputDeviceId, "");
         }
 
         public static ResolutionOption[] GetAvailableResolutions()
@@ -250,6 +263,47 @@ namespace SeekingForJade.Core
             OnSettingsChanged?.Invoke();
         }
 
+        public static void SetVoicePushToTalk(bool pushToTalk)
+        {
+            EnsureLoaded();
+            VoicePushToTalk = pushToTalk;
+            PlayerPrefs.SetInt(PrefVoicePtt, VoicePushToTalk ? 1 : 0);
+            PlayerPrefs.Save();
+            OnSettingsChanged?.Invoke();
+        }
+
+        public static void SetVoiceInputVolume(float normalizedVolume)
+        {
+            EnsureLoaded();
+            VoiceInputVolume = Mathf.Clamp01(normalizedVolume);
+            PlayerPrefs.SetFloat(PrefVoiceInputVol, VoiceInputVolume);
+            PlayerPrefs.Save();
+            OnSettingsChanged?.Invoke();
+        }
+
+        public static void SetVoiceOutputVolume(float normalizedVolume)
+        {
+            EnsureLoaded();
+            VoiceOutputVolume = Mathf.Clamp01(normalizedVolume);
+            PlayerPrefs.SetFloat(PrefVoiceOutputVol, VoiceOutputVolume);
+            PlayerPrefs.Save();
+            OnSettingsChanged?.Invoke();
+        }
+
+        public static void SetVoiceInputDeviceId(string deviceId)
+        {
+            EnsureLoaded();
+            VoiceInputDeviceId = deviceId ?? "";
+            PlayerPrefs.SetString(PrefVoiceInputDeviceId, VoiceInputDeviceId);
+            PlayerPrefs.Save();
+            OnSettingsChanged?.Invoke();
+        }
+
+        public static int ToVivoxVolumeDb(float normalized01)
+        {
+            return Mathf.RoundToInt(Mathf.Lerp(-50f, 50f, Mathf.Clamp01(normalized01)));
+        }
+
         public static void ApplyDisplaySettings()
         {
             EnsureLoaded();
@@ -282,6 +336,10 @@ namespace SeekingForJade.Core
 
             int maxQuality = Mathf.Max(0, QualitySettings.names.Length - 1);
             QualityLevel = maxQuality;
+            VoicePushToTalk = false;
+            VoiceInputVolume = 0.50f;
+            VoiceOutputVolume = 0.50f;
+            VoiceInputDeviceId = "";
 
             PlayerPrefs.SetFloat(PrefMasterVol, MasterVolume);
             PlayerPrefs.SetFloat(PrefAmbientVol, AmbientVolume);
@@ -294,6 +352,10 @@ namespace SeekingForJade.Core
             PlayerPrefs.SetInt(PrefResHeight, ResolutionHeight);
             PlayerPrefs.SetInt(PrefFullscreenMode, FullScreenModeIndex);
             PlayerPrefs.SetInt(PrefQuality, QualityLevel);
+            PlayerPrefs.SetInt(PrefVoicePtt, 0);
+            PlayerPrefs.SetFloat(PrefVoiceInputVol, VoiceInputVolume);
+            PlayerPrefs.SetFloat(PrefVoiceOutputVol, VoiceOutputVolume);
+            PlayerPrefs.SetString(PrefVoiceInputDeviceId, "");
             PlayerPrefs.Save();
 
             ApplyNonDisplaySettings();
