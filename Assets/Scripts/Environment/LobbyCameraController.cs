@@ -11,6 +11,7 @@ namespace SeekingForJade.Environment
     public class LobbyCameraController : MonoBehaviour
     {
         private static LobbyCameraController instance;
+        private static bool localPlayerPresent;
 
         private Camera lobbyCamera;
         private AudioListener lobbyListener;
@@ -19,6 +20,13 @@ namespace SeekingForJade.Environment
         private static void ResetStatics()
         {
             instance = null;
+            localPlayerPresent = false;
+        }
+
+        public static void SetLocalPlayerPresent(bool present)
+        {
+            localPlayerPresent = present;
+            RefreshActiveState();
         }
 
         private void Awake()
@@ -64,10 +72,11 @@ namespace SeekingForJade.Environment
         public void ApplyCameraState()
         {
             bool hasLocalPlayer =
-                NetworkManager.Singleton != null &&
-                NetworkManager.Singleton.IsListening &&
-                NetworkManager.Singleton.LocalClient != null &&
-                NetworkManager.Singleton.LocalClient.PlayerObject != null;
+                localPlayerPresent ||
+                (NetworkManager.Singleton != null &&
+                 NetworkManager.Singleton.IsListening &&
+                 NetworkManager.Singleton.LocalClient != null &&
+                 NetworkManager.Singleton.LocalClient.PlayerObject != null);
 
             bool shouldEnable = !hasLocalPlayer;
 

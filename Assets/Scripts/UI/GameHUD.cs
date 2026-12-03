@@ -76,6 +76,9 @@ namespace SeekingForJade.UI
         private float torchHideTimer = 0f;
 
         // Wallet & Transaction Toast
+        private bool isHudVisible = true;
+        private GameObject sessionBadgeRoot;
+        private TextMeshProUGUI sessionBadgeText;
         private GameObject walletRoot;
         private TextMeshProUGUI walletAmountText;
         private GameObject toastRoot;
@@ -147,6 +150,43 @@ namespace SeekingForJade.UI
             }
 
             BuildCanvasHierarchy();
+            if (hudCanvas != null) hudCanvas.enabled = isHudVisible;
+            if (staticHudCanvas != null) staticHudCanvas.enabled = isHudVisible;
+        }
+
+        public void SetHudVisible(bool visible)
+        {
+            isHudVisible = visible;
+            InitializeIfNeeded();
+
+            if (hudCanvas != null) hudCanvas.enabled = visible;
+            if (staticHudCanvas != null) staticHudCanvas.enabled = visible;
+
+            if (!visible)
+            {
+                SetPrompt("");
+                HideMiniGame();
+                SetTorchInspection(null, 0, false);
+                dialogueTimer = 0f;
+                toastTimer = 0f;
+                if (dialogueRoot != null) dialogueRoot.SetActive(false);
+                if (torchRoot != null) torchRoot.SetActive(false);
+                if (toastRoot != null) toastRoot.SetActive(false);
+                if (miniGameRoot != null) miniGameRoot.SetActive(false);
+            }
+        }
+
+        public void SetSessionBadge(string text)
+        {
+            InitializeIfNeeded();
+            if (sessionBadgeRoot == null || sessionBadgeText == null) return;
+
+            bool show = !string.IsNullOrEmpty(text);
+            sessionBadgeRoot.SetActive(show);
+            if (show)
+            {
+                sessionBadgeText.text = FormatKeyBadges(text);
+            }
         }
 
         private void Update()
@@ -296,12 +336,12 @@ namespace SeekingForJade.UI
         public void LogDiagnosticSnapshot(string reason = "F9")
         {
             bool selfHealed = false;
-            if (staticHudCanvas != null && !staticHudCanvas.enabled)
+            if (isHudVisible && staticHudCanvas != null && !staticHudCanvas.enabled)
             {
                 staticHudCanvas.enabled = true;
                 selfHealed = true;
             }
-            if (walletRoot != null && !walletRoot.activeSelf)
+            if (isHudVisible && walletRoot != null && !walletRoot.activeSelf)
             {
                 walletRoot.SetActive(true);
                 selfHealed = true;
@@ -498,6 +538,7 @@ namespace SeekingForJade.UI
             staticHudCanvas = CreateOverlayCanvas("GameHUDStaticCanvas", 51, false);
 
             BuildCrosshair(staticHudCanvas.transform);
+            BuildSessionBadge(staticHudCanvas.transform);
             BuildInteractionPrompt(hudCanvas.transform);
             BuildDialoguePanel(hudCanvas.transform);
             BuildMiniGamePanel(hudCanvas.transform);
@@ -829,6 +870,40 @@ namespace SeekingForJade.UI
             footer.richText = true;
 
             torchRoot.SetActive(false);
+        }
+
+        private void BuildSessionBadge(Transform staticParent)
+        {
+            GameObject borderObj = CreateFramedPanel(staticParent, "SessionBadge", out RectTransform borderRt, out RectTransform innerRt, PanelBgColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.72f), 1.5f);
+            sessionBadgeRoot = borderObj;
+
+            borderRt.anchorMin = new Vector2(0f, 1f);
+            borderRt.anchorMax = new Vector2(0f, 1f);
+            borderRt.pivot = new Vector2(0f, 1f);
+            borderRt.anchoredPosition = new Vector2(24f, -22f);
+            borderRt.sizeDelta = new Vector2(320f, 38f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.ContentSizeFitter fitter = borderObj.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            fitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            UnityEngine.UI.HorizontalLayoutGroup innerHlg = innerRt.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            innerHlg.padding = new RectOffset(14, 14, 7, 7);
+            innerHlg.childAlignment = TextAnchor.MiddleLeft;
+            innerHlg.childControlWidth = true;
+            innerHlg.childControlHeight = true;
+            innerHlg.childForceExpandWidth = false;
+
+            sessionBadgeText = CreateTMPText(innerRt, "SessionBadgeText", "Host  |  [Esc] Menu", 15f, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Left);
+            sessionBadgeText.textWrappingMode = TextWrappingModes.NoWrap;
+            sessionBadgeRoot.SetActive(false);
         }
 
         private void BuildWalletPanel(Transform staticParent, Transform dynamicParent)
