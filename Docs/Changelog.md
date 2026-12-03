@@ -31,6 +31,10 @@ All changes made to the codebase are tracked here in chronological order:
   - Added `[Esc]` Pause Menu (`Resume Game`, `Save Game`, `Settings`, `Controls & Guide`, `Return to Main Menu`, `Quit Game`) with 60s Host autosave and live gameplay input/flashlight/interaction gating without `Time.timeScale = 0` so multiplayer stays synchronized.
   - Added `GameSettingsManager` (`PlayerPrefs` persistence + `OnSettingsChanged`) and `SaveSlotManager` (JSON save slots under `Application.persistentDataPath/Saves` restoring Host cash and procedural/crafted rocks server-authoritatively).
   - Added `GameHUD.SetHudVisible(bool)` and top-left `SessionBadge` pill (`Host · SaveName · Players | [Esc] Menu`) while deferring legacy `NetworkUI.OnGUI()` whenever `GameMenuController` is active.
+- **Unity Vivox 3D Proximity Voice Chat (`ProximityVoiceManager.cs`, `GameSettingsManager.cs`, `GameMenuController.cs`, `GameHUD.cs`, `SceneSetupHelper.cs`, `SampleScene.unity`)**:
+  - Installed `com.unity.services.authentication` `3.9.1` alongside `com.unity.services.vivox` `16.13.0` for UGS-backed Vivox authentication.
+  - Added `ProximityVoiceManager` (`NetworkBehaviour` on `VoiceChatManager` in `SampleScene.unity`) running `UnityServices -> Authentication -> VivoxService` init, server-synced 3D positional audio channels (`ConversationalDistance = 4m`, `AudibleDistance = 24m`, `InverseByDistance`), 10 Hz `Set3DPosition` updates, Open Mic `[M]` Mute/Unmute by default, and Inspector/Settings Push-to-Talk `[V]`.
+  - Extended `GameSettingsManager` and `GameMenuController` `SettingsPanel` with **Voice Chat (Vivox 3D Proximity)** controls (`Microphone Device` stepper, `OPEN MIC [M]` / `PTT [V]` toggle, `Mic Input Gain`, and `Voice Chat Volume`), added `VoiceStatusBadge` in `GameHUD`, and updated `ControlsPanel`.
 
 ### [2026-12-03] - Documentation Restructuring & Milestone 3 Multiplayer + Workshop Audio
 **Branch**: `fannulain-branch`

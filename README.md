@@ -34,7 +34,7 @@
 | :--- | :--- | :--- |
 | **Milestone 1** | ✅ Complete | Core Physics, Dynamic 3D Mesh Slicing & Cutting Prototype |
 | **Milestone 2** | ✅ Complete | Cozy Low-Poly Visual Overhaul, Bazaar Dressing & Boulder Diversity |
-| **Milestone 3** | 🔄 In Progress | Multiplayer Synchronization (Saw, Trader, Wallets, Handoff) & Workshop Soundscapes *(Vivox deferred)* |
+| **Milestone 3** | ✅ Complete | Multiplayer Synchronization (Saw, Trader, Wallets, Handoff), Vivox 3D Proximity Voice & Workshop Soundscapes |
 | **Milestone 4** | ✅ Complete | Lapidary Crafting & Processing Mini-Games (*Kāi Chuāng*, Core Drilling, Carving, Polishing) |
 | **Milestone 5** | ⏳ Planned | Economy Progression, VIP Auctions, Specialized Origins & Tool Upgrades |
 
@@ -52,7 +52,9 @@
 | **`[W] [A] [S] [D]`** | Move |
 | **`[Space]` / `[Shift]`** | Jump / Sprint |
 | **`[E]` / `[Hold E]`** | Interact / Mount & Collect at Stations / **Hold `[E]`** to Grind, Drill, or Buff / Strike Lathe Pass / **Hand Off or Swap rock with another player** |
-| **`[Space]` / `[R]`** | Strike Carving Lathe chisel pass (`[Space]`) / Switch Bangle vs Pendant recipe (`[R]`) |
+| **`[R]`** (or **`[Space]`** on Lathe) | Strike Carving Lathe chisel pass (`[Space]`) / Switch Bangle vs Pendant recipe (`[R]`) |
+| **`[M]`** | Mute / Unmute Vivox microphone (Open Mic default) |
+| **`[V]`** | Hold to transmit in Push-to-Talk voice mode (when enabled in Settings or Inspector) |
 | **`[B]`** | Quick Buy displayed boulder or nearest available candidate at Master Chen's stall |
 | **`[F]`** | Toggle Gemological Inspection Flashlight (shine on table boulders before buying) |
 | **`[T]`** | Cycle optical spectrum (`Warm 3000K` -> `Cool 6500K` -> `UV 365nm`) |

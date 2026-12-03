@@ -59,6 +59,9 @@ namespace SeekingForJade.Editor
             // 10. Ensure GameMenu and InputSystem EventSystem exist
             SetupGameMenuAndEventSystem();
 
+            // 11. Ensure networked Vivox ProximityVoiceManager exists
+            SetupVoiceChatManager();
+
             EditorSceneManager.MarkSceneDirty(activeScene);
             EditorSceneManager.SaveScene(activeScene);
 
@@ -122,6 +125,29 @@ namespace SeekingForJade.Editor
                     so.ApplyModifiedPropertiesWithoutUndo();
                 }
             }
+        }
+
+        public static void SetupVoiceChatManager()
+        {
+            SeekingForJade.Audio.ProximityVoiceManager voiceMgr = Object.FindAnyObjectByType<SeekingForJade.Audio.ProximityVoiceManager>();
+            if (voiceMgr == null)
+            {
+                GameObject voiceObj = new GameObject("VoiceChatManager");
+                voiceObj.AddComponent<NetworkObject>();
+                voiceMgr = voiceObj.AddComponent<SeekingForJade.Audio.ProximityVoiceManager>();
+            }
+            else if (voiceMgr.GetComponent<NetworkObject>() == null)
+            {
+                voiceMgr.gameObject.AddComponent<NetworkObject>();
+            }
+
+            SerializedObject so = new SerializedObject(voiceMgr);
+            so.FindProperty("defaultUsePushToTalk").boolValue = false;
+            so.FindProperty("conversationalDistance").intValue = 4;
+            so.FindProperty("audibleDistance").intValue = 24;
+            so.FindProperty("audioFadeIntensityByDistance").floatValue = 1.0f;
+            so.FindProperty("audioFadeModel").enumValueIndex = (int)Unity.Services.Vivox.AudioFadeModel.InverseByDistance;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         public class MaterialMaterials

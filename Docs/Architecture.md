@@ -21,7 +21,7 @@ Assets/
 ├── Prefabs / Root Assets/      # Player.prefab, ProceduralRockNetwork.prefab, DefaultNetworkPrefabs.asset
 ├── Scenes/                     # SampleScene.unity
 ├── Scripts/
-│   ├── Audio/                  # BazaarSoundscape.cs
+│   ├── Audio/                  # BazaarSoundscape.cs, ProximityVoiceManager.cs
 │   ├── Core/                   # GameSettingsManager.cs, SaveSlotManager.cs
 │   ├── Economy/                # JadeTraderNPC.cs, PlayerWallet.cs
 │   ├── Editor/                 # SceneSetupHelper.cs, VisualImprovementsSetup.cs, LapidaryStationsSetup.cs, AudioAssetGenerator.cs, MaterialURPConverter.cs
@@ -87,9 +87,10 @@ Instead of serializing vertex/triangle arrays over the network, `ProceduralRock`
 - `LapidaryMeshGenerator.cs`: Watertight flat-shaded low-poly meshes for *Kāi Chuāng* peeking window discs, chamfered jade cores, octagonal heirloom pendants, and faceted torus jade bangles, replicated deterministically via `RockNetworkState.CraftedForm`.
 - `PlayerVisuals.cs`: Manages local first-person viewmodel (`FPHands`, `ShadowCastingMode.Off`) vs local shadow caster (`ThirdPersonAvatar`, `ShadowCastingMode.ShadowsOnly`) and remote player full visibility (`ShadowCastingMode.On`), driving `PlayerAnimatorController.controller` (`Speed`, `Mining`).
 
-### 4.5 UI (`GameHUD.cs`, `GameMenuController.cs`), Persistence & Audio (`BazaarSoundscape.cs`)
-- `GameHUD.cs` builds `GameHUDCanvas` (dynamic/animated panels: prompt bar, typewriter dialogue box, **Lapidary Mini-Game precision gauge**, torch card, transaction toast) and `GameHUDStaticCanvas` (persistent `CrosshairRing`, `WalletPanel`, and top-left `SessionBadge` pill) in `Awake()` with zero per-frame allocations.
-- `GameMenuController.cs` provides full-screen cozy uGUI screens (`MainMenu`, `NewGame`, scrollable `LoadGame`, `JoinMultiplayer`, two-column `Settings`, `ControlsGuide`, and multiplayer-safe `[Esc]` `PauseMenu`) backed by `GameSettingsManager` (`PlayerPrefs`) and `SaveSlotManager` (JSON save slots under `Application.persistentDataPath/Saves`).
+### 4.5 UI (`GameHUD.cs`, `GameMenuController.cs`), Voice Chat (`ProximityVoiceManager.cs`) & Audio (`BazaarSoundscape.cs`)
+- `GameHUD.cs` builds `GameHUDCanvas` (dynamic/animated panels: prompt bar, typewriter dialogue box, **Lapidary Mini-Game precision gauge**, torch card, transaction toast) and `GameHUDStaticCanvas` (persistent `CrosshairRing`, `WalletPanel`, top-left `SessionBadge`, and `VoiceStatusBadge` pill) in `Awake()` with zero per-frame allocations.
+- `GameMenuController.cs` provides full-screen cozy uGUI screens (`MainMenu`, `NewGame`, scrollable `LoadGame`, `JoinMultiplayer`, two-column `Settings` with Vivox microphone device/mode/gain/output controls, `ControlsGuide`, and multiplayer-safe `[Esc]` `PauseMenu`) backed by `GameSettingsManager` (`PlayerPrefs`) and `SaveSlotManager` (JSON save slots under `Application.persistentDataPath/Saves`).
+- `ProximityVoiceManager.cs` (`NetworkBehaviour` on `VoiceChatManager`) manages UGS -> `AuthenticationService` -> `VivoxService` (`16.13.0`) initialization, server-synced 3D positional channels (`ConversationalDistance = 4m`, `AudibleDistance = 24m`, `InverseByDistance`), 10 Hz spatial tracking via `Set3DPosition`, Open Mic `[M]` mute toggle, and optional Push-to-Talk `[V]`.
 - `BazaarSoundscape.cs` plays 2D valley ambience scaled by `GameSettingsManager.AmbientVolume` while 3D spatial `AudioSource`s (`spatialBlend = 1.0`) sit on `CuttingWorkbench`, `WindowGrindingStation`, `CoreDrillingStation`, `CarvingLatheStation`, `BuffingWheelStation`, `TraderStall`, `MiningQuarry`, `Campfire_Hearth`, and `Player.prefab`.
 
 ### 4.6 Editor Automation
