@@ -365,7 +365,8 @@ namespace SeekingForJade.Player
 
                 if (string.IsNullOrEmpty(currentPrompt))
                 {
-                    currentPrompt = $"Holding: {carriedRock.WeightKg:F1}kg {carriedRock.Quality.rarity} | [L-Click] Throw & Smash | [Q] Drop";
+                    string valueText = carriedRock.HasExposedJade ? $" (${carriedRock.GetEstimatedValue():N0})" : "";
+                    currentPrompt = $"Holding: {carriedRock.WeightKg:F1}kg {carriedRock.GetDisplayLabel()}{valueText} | [L-Click] Throw & Smash | [Q] Drop";
                 }
 
                 if (isCursorLocked && mouse != null && mouse.leftButton.wasPressedThisFrame)

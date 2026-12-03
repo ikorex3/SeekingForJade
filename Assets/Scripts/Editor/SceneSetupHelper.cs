@@ -53,10 +53,32 @@ namespace SeekingForJade.Editor
             LapidaryStationsSetup.SetupLapidaryStations();
             AudioAssetGenerator.GenerateAndWireAllAudio();
 
+            // 9. Ensure fallback LobbyCamera exists for pre-Host / Disconnect view
+            SetupLobbyCamera();
+
             EditorSceneManager.MarkSceneDirty(activeScene);
             EditorSceneManager.SaveScene(activeScene);
 
             Debug.Log("<color=green><b>[SeekingForJade]</b></color> Low-poly scene setup complete! Faceted terrain, pine trees, workshop shelter, first-person hands, and tape-wrapped mystery rock ready.");
+        }
+
+        private static void SetupLobbyCamera()
+        {
+            GameObject existing = GameObject.Find("LobbyCamera");
+            if (existing != null) Object.DestroyImmediate(existing);
+
+            GameObject camObj = new GameObject("LobbyCamera");
+            camObj.transform.position = new Vector3(0f, 3.8f, -4.8f);
+            camObj.transform.rotation = Quaternion.Euler(24f, 0f, 0f);
+
+            Camera cam = camObj.AddComponent<Camera>();
+            cam.fieldOfView = 60f;
+
+            var urpCam = camObj.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            urpCam.renderPostProcessing = true;
+
+            camObj.AddComponent<AudioListener>();
+            camObj.AddComponent<LobbyCameraController>();
         }
 
         public class MaterialMaterials

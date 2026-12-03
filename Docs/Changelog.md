@@ -17,6 +17,10 @@ All changes made to the codebase are tracked here in chronological order:
   - **Diamond Buffing Wheel**: Hold `[E]` mirror-polishing station raising `_Smoothness` and value (`+35%`) across all NGO peers.
 - **Courtyard Assembly & Workshop Audio (`LapidaryStationsSetup.cs`, `AudioAssetGenerator.cs`, `SceneSetupHelper.cs`, `SampleScene.unity`)**:
   - Built all 4 low-poly stations in `SampleScene.unity` with `NetworkObject`, `ParticleSystem` FX, and 4 newly synthesized spatial WAV clips (`SFX_GrinderBurr_Loop`, `SFX_CoreDrill_Loop`, `SFX_LatheChisel_Hit`, `SFX_BuffingWheel_Loop`); cleaned 12 stale stacked `Rock_*` objects at Master Chen's counter.
+- **Accidental Disconnect & Lobby Camera Fixes (`NetworkUI.cs`, `LobbyCameraController.cs`, `ProceduralRock.cs`, `PlayerInteraction.cs`)**:
+  - Fixed IMGUI `GUIUtility.keyboardControl` focus bug in `NetworkUI.cs` where pressing `[Space]` after clicking `Host` triggered `Disconnect` and despawned the player/camera/wallet; hid the `Disconnect` button while cursor is locked (`[Esc]` unlocks it) and ignored IMGUI `Space`/`Return` events during locked gameplay.
+  - Added `LobbyCameraController` on `LobbyCamera` in `SampleScene.unity` (and `SceneSetupHelper.cs`) to provide an active `Camera` and `AudioListener` before connecting or after disconnecting, preventing `"No cameras rendering"` HUD blackouts and missing listener warnings.
+  - Migrated legacy pre-sliced scene rocks (`isSliced && CraftedForm.RawBoulder` -> `CraftedForm.CutSlab`) in `ProceduralRock` and updated the `"Holding: ..."` prompt in `PlayerInteraction.cs` to display `GetDisplayLabel()` and estimated jade value.
 
 ### [2026-12-03] - Documentation Restructuring & Milestone 3 Multiplayer + Workshop Audio
 **Branch**: `fannulain-branch`

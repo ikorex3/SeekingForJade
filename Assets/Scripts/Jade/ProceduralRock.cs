@@ -198,6 +198,11 @@ namespace SeekingForJade.Jade
 
             if (IsServer)
             {
+                if (isSliced && craftedForm == CraftedForm.RawBoulder)
+                {
+                    craftedForm = CraftedForm.CutSlab;
+                }
+
                 if (isInitialized)
                 {
                     PushLocalStateToNetwork();
@@ -510,6 +515,12 @@ namespace SeekingForJade.Jade
         {
             meshRenderer = GetComponent<MeshRenderer>();
             propertyBlock = new MaterialPropertyBlock();
+
+            // Migrate legacy pre-sliced scene rocks to CutSlab so Milestone 4 stations accept them
+            if (isSliced && craftedForm == CraftedForm.RawBoulder)
+            {
+                craftedForm = CraftedForm.CutSlab;
+            }
 
             if (TryGetComponent<MeshFilter>(out var filter))
             {
