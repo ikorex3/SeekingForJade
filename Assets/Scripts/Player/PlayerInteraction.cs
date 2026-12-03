@@ -25,6 +25,8 @@ namespace SeekingForJade.Player
         [SerializeField] private ProceduralRock carriedRock;
         [SerializeField] private string currentPrompt = "";
 
+        private WindowGrindingStation activeGrinderHold;
+
         [Header("Network State")]
         private readonly NetworkVariable<NetworkObjectReference> netCarriedRock = new(
             default,
@@ -80,6 +82,7 @@ namespace SeekingForJade.Player
         public override void OnNetworkDespawn()
         {
             netCarriedRock.OnValueChanged -= OnCarriedRockChanged;
+            ReleaseActiveHoldStations();
         }
 
         private void OnCarriedRockChanged(NetworkObjectReference oldRef, NetworkObjectReference newRef)
@@ -214,7 +217,36 @@ namespace SeekingForJade.Player
                         }
                     }
 
-                    // 2. Check Player-to-Player Rock Handoff / Swap
+                    // 2. Check Kai Chuang Window Grinder
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        WindowGrindingStation grinder = hit.collider.GetComponentInParent<WindowGrindingStation>();
+                        if (grinder != null)
+                        {
+                            if (grinder.State == GrinderState.Idle)
+                            {
+                                if (carriedRock.IsSliced || carriedRock.HasWindow || carriedRock.Form != CraftedForm.RawBoulder)
+                                {
+                                    currentPrompt = "Window Grinder requires an uncut, unwindowed boulder";
+                                }
+                                else
+                                {
+                                    currentPrompt = "[E] Mount Boulder on Window Grinder (Kai Chuang)";
+                                    if (interactPressed)
+                                    {
+                                        MountOnWindowGrinder(grinder);
+                                        return;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                currentPrompt = "Window Grinder is occupied";
+                            }
+                        }
+                    }
+
+                    // 3. Check Player-to-Player Rock Handoff / Swap
                     if (string.IsNullOrEmpty(currentPrompt))
                     {
                         PlayerInteraction otherPlayer = hit.collider.GetComponentInParent<PlayerInteraction>();
@@ -288,6 +320,66 @@ namespace SeekingForJade.Player
                         {
                             currentPrompt = "Cutting in progress...";
                         }
+                    }
+
+                    // Check Kai Chuang Window Grinder
+                    WindowGrindingStation grinder = hit.collider.GetComponentInParent<WindowGrindingStation>();
+                    if (grinder != null)
+                    {
+                        if (grinder.State == GrinderState.Loaded || grinder.State == GrinderState.Grinding)
+                        {
+                            bool holdingE = keyboard.eKey.isPressed;
+                            if (holdingE)
+                            {
+                                if (activeGrinderHold != grinder)
+                                {
+                                    activeGrinderHold = grinder;
+                                    grinder.SetGrindingActiveLocal(true);
+                                }
+                            }
+                            else if (activeGrinderHold == grinder)
+                            {
+                                activeGrinderHold = null;
+                                grinder.SetGrindingActiveLocal(false);
+                            }
+
+                            string heatZone = grinder.Heat > 0.85f ? "<color=#F56B47>OVERHEAT!</color>" :
+                                              (grinder.Heat >= WindowGrindingStation.SweetMin && grinder.Heat <= WindowGrindingStation.SweetMax ? "<color=#6EEB82>SWEET SPOT</color>" : "Warming");
+                            GameHUD.EnsureExists().ShowMiniGame(
+                                "KAI CHUANG · WINDOW GRINDING",
+                                $"{Mathf.RoundToInt(grinder.Progress * 100f)}%  ({heatZone})",
+                                grinder.Progress,
+                                grinder.Heat,
+                                WindowGrindingStation.SweetMin,
+                                WindowGrindingStation.SweetMax,
+                                "[Hold E] Grind Window   ·   [Q] Eject Boulder"
+                            );
+                            currentPrompt = "[Hold E] Grind Window (keep heat in green zone) | [Q] Eject";
+
+                            if (dropPressed)
+                            {
+                                ReleaseActiveHoldStations();
+                                if (IsSpawned && grinder.IsSpawned) grinder.RequestEjectRockServerRpc();
+                                else grinder.EjectRockLocal();
+                                return;
+                            }
+                        }
+                        else if (grinder.State == GrinderState.Complete)
+                        {
+                            ReleaseActiveHoldStations();
+                            GameHUD.Instance?.HideMiniGame();
+                            currentPrompt = $"[E] Collect Windowed Boulder ({Mathf.RoundToInt(grinder.Quality * 100f)}% Window Quality)";
+                            if (interactPressed)
+                            {
+                                if (IsSpawned && grinder.IsSpawned) grinder.RequestEjectRockServerRpc();
+                                else grinder.EjectRockLocal();
+                                return;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        ReleaseActiveHoldStations();
                     }
 
                     // Check Mining Pile
@@ -405,9 +497,9 @@ namespace SeekingForJade.Player
                         }
                         else
                         {
-                            string valueText = rock.IsSliced ? $" (${rock.GetEstimatedValue():N0})" : "";
+                            string valueText = rock.HasExposedJade ? $" (${rock.GetEstimatedValue():N0})" : "";
                             string methodText = rock.Method == CutMethod.RoughSmash ? " [Smashed -60%]" : (rock.Method == CutMethod.PrecisionSaw ? " [Clean Cut]" : "");
-                            currentPrompt = $"[E] Pick Up {rock.WeightKg:F1}kg {rock.Quality.rarity}{methodText}{valueText}";
+                            currentPrompt = $"[E] Pick Up {rock.WeightKg:F1}kg {rock.GetDisplayLabel()}{methodText}{valueText}";
 
                             if (interactPressed)
                             {
@@ -416,6 +508,10 @@ namespace SeekingForJade.Player
                             }
                         }
                     }
+                }
+                else
+                {
+                    ReleaseActiveHoldStations();
                 }
             }
         }
@@ -617,6 +713,31 @@ namespace SeekingForJade.Player
             }
         }
 
+        private void MountOnWindowGrinder(WindowGrindingStation grinder)
+        {
+            if (grinder == null || carriedRock == null) return;
+
+            if (IsSpawned && grinder.IsSpawned)
+            {
+                RequestMountOnWindowGrinderServerRpc(grinder.NetworkObject);
+            }
+            else
+            {
+                ProceduralRock rockToMount = carriedRock;
+                carriedRock = null;
+                grinder.ServerLoadRock(rockToMount);
+            }
+        }
+
+        private void ReleaseActiveHoldStations()
+        {
+            if (activeGrinderHold != null)
+            {
+                activeGrinderHold.SetGrindingActiveLocal(false);
+                activeGrinderHold = null;
+            }
+        }
+
         [ServerRpc]
         private void RequestPickUpServerRpc(NetworkObjectReference rockRef)
         {
@@ -707,6 +828,22 @@ namespace SeekingForJade.Player
             netCarriedRock.Value = default;
             SetRockColliderClientRpc(rockNetObj, true);
             saw.ServerLoadRock(rock);
+        }
+
+        [ServerRpc]
+        private void RequestMountOnWindowGrinderServerRpc(NetworkObjectReference grinderRef)
+        {
+            if (!netCarriedRock.Value.TryGet(out NetworkObject rockNetObj)) return;
+            if (!grinderRef.TryGet(out NetworkObject grinderNetObj)) return;
+            if (!grinderNetObj.TryGetComponent<WindowGrindingStation>(out var grinder)) return;
+            if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
+
+            if (Vector3.Distance(transform.position, grinder.transform.position) > reachDistance + 2.5f) return;
+            if (grinder.State != GrinderState.Idle || rock.IsSliced || rock.HasWindow || rock.Form != CraftedForm.RawBoulder) return;
+
+            netCarriedRock.Value = default;
+            SetRockColliderClientRpc(rockNetObj, true);
+            grinder.ServerLoadRock(rock);
         }
 
         [ServerRpc]
