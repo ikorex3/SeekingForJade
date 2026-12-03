@@ -49,6 +49,10 @@ namespace SeekingForJade.Editor
             // 7. Apply Stylized Bazaar Canopy, Dressing & GameHUD
             VisualImprovementsSetup.ApplyVisualUpgradesToScene();
 
+            // 8. Build Milestone 4 Lapidary Stations & Wire Workshop Audio
+            LapidaryStationsSetup.SetupLapidaryStations();
+            AudioAssetGenerator.GenerateAndWireAllAudio();
+
             EditorSceneManager.MarkSceneDirty(activeScene);
             EditorSceneManager.SaveScene(activeScene);
 

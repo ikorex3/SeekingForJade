@@ -39,6 +39,10 @@ namespace SeekingForJade.Editor
             GenerateFlashlightClick($"{AudioFolder}/SFX_FlashlightClick.wav", 0.12f);
             GenerateValleyAmbienceLoop($"{AudioFolder}/AMB_BazaarValley_Loop.wav", 8.0f);
             GenerateCampfireCrackleLoop($"{AudioFolder}/AMB_CampfireCrackle_Loop.wav", 5.0f);
+            GenerateGrinderBurrLoop($"{AudioFolder}/SFX_GrinderBurr_Loop.wav", 2.5f);
+            GenerateCoreDrillLoop($"{AudioFolder}/SFX_CoreDrill_Loop.wav", 2.5f);
+            GenerateLatheChiselHit($"{AudioFolder}/SFX_LatheChisel_Hit.wav", 0.35f);
+            GenerateBuffingWheelLoop($"{AudioFolder}/SFX_BuffingWheel_Loop.wav", 2.0f);
 
             AssetDatabase.Refresh();
 
@@ -53,6 +57,10 @@ namespace SeekingForJade.Editor
             ConfigureAudioImporter($"{AudioFolder}/SFX_FlashlightClick.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.8f);
             ConfigureAudioImporter($"{AudioFolder}/AMB_BazaarValley_Loop.wav", forceToMono: false, AudioClipLoadType.Streaming, 0.65f);
             ConfigureAudioImporter($"{AudioFolder}/AMB_CampfireCrackle_Loop.wav", forceToMono: true, AudioClipLoadType.CompressedInMemory, 0.7f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_GrinderBurr_Loop.wav", forceToMono: true, AudioClipLoadType.CompressedInMemory, 0.7f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_CoreDrill_Loop.wav", forceToMono: true, AudioClipLoadType.CompressedInMemory, 0.7f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_LatheChisel_Hit.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.75f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_BuffingWheel_Loop.wav", forceToMono: true, AudioClipLoadType.CompressedInMemory, 0.7f);
 
             // 3. Wire clips into scene stations, ambient emitters, and prefabs
             WireSceneAudio();
@@ -97,6 +105,10 @@ namespace SeekingForJade.Editor
             AudioClip coinTrade = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_CoinTrade.wav");
             AudioClip valleyAmb = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/AMB_BazaarValley_Loop.wav");
             AudioClip campfireAmb = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/AMB_CampfireCrackle_Loop.wav");
+            AudioClip grinderLoop = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_GrinderBurr_Loop.wav");
+            AudioClip drillLoop = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_CoreDrill_Loop.wav");
+            AudioClip chiselHit = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_LatheChisel_Hit.wav");
+            AudioClip buffLoop = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_BuffingWheel_Loop.wav");
 
             // CuttingWorkbench
             CuttingSawStation sawStation = UnityEngine.Object.FindAnyObjectByType<CuttingSawStation>();
@@ -160,6 +172,55 @@ namespace SeekingForJade.Editor
             soAmb.FindProperty("ambientSource").objectReferenceValue = ambSource;
             soAmb.FindProperty("valleyAmbienceLoop").objectReferenceValue = valleyAmb;
             soAmb.ApplyModifiedProperties();
+
+            // Milestone 4 Lapidary Stations
+            WindowGrindingStation grinder = UnityEngine.Object.FindAnyObjectByType<WindowGrindingStation>();
+            if (grinder != null)
+            {
+                AudioSource gSrc = EnsureAudioSource(grinder.gameObject, spatialBlend: 1f, minDistance: 1.8f, maxDistance: 14f, loop: false, playOnAwake: false, volume: 0.70f);
+                SerializedObject so = new SerializedObject(grinder);
+                so.FindProperty("audioSource").objectReferenceValue = gSrc;
+                so.FindProperty("grindLoopSound").objectReferenceValue = grinderLoop;
+                so.FindProperty("completeSound").objectReferenceValue = sliceSuccess;
+                so.FindProperty("clampSound").objectReferenceValue = pickupDrop;
+                so.ApplyModifiedProperties();
+            }
+
+            CoreDrillingStation drill = UnityEngine.Object.FindAnyObjectByType<CoreDrillingStation>();
+            if (drill != null)
+            {
+                AudioSource dSrc = EnsureAudioSource(drill.gameObject, spatialBlend: 1f, minDistance: 1.8f, maxDistance: 14f, loop: false, playOnAwake: false, volume: 0.72f);
+                SerializedObject so = new SerializedObject(drill);
+                so.FindProperty("audioSource").objectReferenceValue = dSrc;
+                so.FindProperty("drillLoopSound").objectReferenceValue = drillLoop;
+                so.FindProperty("completeSound").objectReferenceValue = sliceSuccess;
+                so.FindProperty("clampSound").objectReferenceValue = pickupDrop;
+                so.ApplyModifiedProperties();
+            }
+
+            CarvingLatheStation lathe = UnityEngine.Object.FindAnyObjectByType<CarvingLatheStation>();
+            if (lathe != null)
+            {
+                AudioSource lSrc = EnsureAudioSource(lathe.gameObject, spatialBlend: 1f, minDistance: 1.8f, maxDistance: 14f, loop: false, playOnAwake: false, volume: 0.80f);
+                SerializedObject so = new SerializedObject(lathe);
+                so.FindProperty("audioSource").objectReferenceValue = lSrc;
+                so.FindProperty("chiselHitSound").objectReferenceValue = chiselHit;
+                so.FindProperty("completeSound").objectReferenceValue = sliceSuccess;
+                so.FindProperty("clampSound").objectReferenceValue = pickupDrop;
+                so.ApplyModifiedProperties();
+            }
+
+            BuffingWheelStation buff = UnityEngine.Object.FindAnyObjectByType<BuffingWheelStation>();
+            if (buff != null)
+            {
+                AudioSource bSrc = EnsureAudioSource(buff.gameObject, spatialBlend: 1f, minDistance: 1.8f, maxDistance: 14f, loop: false, playOnAwake: false, volume: 0.65f);
+                SerializedObject so = new SerializedObject(buff);
+                so.FindProperty("audioSource").objectReferenceValue = bSrc;
+                so.FindProperty("buffLoopSound").objectReferenceValue = buffLoop;
+                so.FindProperty("completeSound").objectReferenceValue = sliceSuccess;
+                so.FindProperty("clampSound").objectReferenceValue = pickupDrop;
+                so.ApplyModifiedProperties();
+            }
         }
 
         private static void WirePlayerPrefabAudio()
@@ -446,6 +507,76 @@ namespace SeekingForJade.Editor
             }
 
             CrossfadeLoopEdges(samples, 1, 2048);
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateGrinderBurrLoop(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            var rng = new System.Random(808);
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float burr = Mathf.Sin(2f * Mathf.PI * 260f * t) * 0.20f + Mathf.Sin(2f * Mathf.PI * 520f * t) * 0.14f;
+                float n = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += 0.35f * (n - lp);
+                float hiss = (n - lp) * 0.32f;
+                samples[i] = Mathf.Clamp((burr + hiss) * 0.52f, -0.9f, 0.9f);
+            }
+            CrossfadeLoopEdges(samples, 1, 1024);
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateCoreDrillLoop(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            var rng = new System.Random(909);
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float motor = Mathf.Sin(2f * Mathf.PI * 135f * t) * 0.28f + Mathf.Sin(2f * Mathf.PI * 270f * t) * 0.14f;
+                float n = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += 0.20f * (n - lp);
+                samples[i] = Mathf.Clamp((motor + lp * 0.35f) * 0.55f, -0.9f, 0.9f);
+            }
+            CrossfadeLoopEdges(samples, 1, 1024);
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateLatheChiselHit(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            var rng = new System.Random(1010);
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float ping = (Mathf.Sin(2f * Mathf.PI * 1680f * t) * 0.35f + Mathf.Sin(2f * Mathf.PI * 2520f * t) * 0.18f) * Mathf.Exp(-t * 18f);
+                float tap = ((float)(rng.NextDouble() * 2.0 - 1.0) * 0.25f) * Mathf.Exp(-t * 40f);
+                samples[i] = Mathf.Clamp(ping + tap, -0.9f, 0.9f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateBuffingWheelLoop(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            var rng = new System.Random(1111);
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float whir = Mathf.Sin(2f * Mathf.PI * 195f * t) * 0.18f + Mathf.Sin(2f * Mathf.PI * 390f * t) * 0.08f;
+                float n = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += 0.12f * (n - lp);
+                samples[i] = Mathf.Clamp((whir + lp * 0.26f) * 0.48f, -0.9f, 0.9f);
+            }
+            CrossfadeLoopEdges(samples, 1, 1024);
             WriteWav(path, samples, 1);
         }
 
