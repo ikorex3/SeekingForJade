@@ -1,0 +1,504 @@
+#if UNITY_EDITOR
+using System;
+using System.IO;
+using SeekingForJade.Audio;
+using SeekingForJade.Economy;
+using SeekingForJade.Environment;
+using SeekingForJade.Jade;
+using SeekingForJade.Player;
+using SeekingForJade.Tools;
+using SeekingForJade.Workstations;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace SeekingForJade.Editor
+{
+    public static class AudioAssetGenerator
+    {
+        private const int SampleRate = 44100;
+        private const string AudioFolder = "Assets/Audio";
+
+        [MenuItem("SeekingForJade/Audio/Generate & Wire Workshop Audio")]
+        public static void GenerateAndWireAllAudio()
+        {
+            if (!Directory.Exists(AudioFolder))
+            {
+                Directory.CreateDirectory(AudioFolder);
+            }
+
+            // 1. Generate deterministic stylized WAV audio clips
+            GenerateSawBladeGrindLoop($"{AudioFolder}/SFX_SawBladeGrind_Loop.wav", 3.0f);
+            GenerateSawMotorSpinLoop($"{AudioFolder}/SFX_SawMotorSpin.wav", 1.5f);
+            GenerateSliceSuccessChime($"{AudioFolder}/SFX_SliceSuccess.wav", 0.9f);
+            GenerateRockImpactSmash($"{AudioFolder}/SFX_RockImpactSmash.wav", 0.85f);
+            GenerateRockPickupDrop($"{AudioFolder}/SFX_RockPickupDrop.wav", 0.30f);
+            GenerateQuarryMine($"{AudioFolder}/SFX_QuarryMine.wav", 0.60f);
+            GenerateCoinTrade($"{AudioFolder}/SFX_CoinTrade.wav", 0.65f);
+            GenerateFlashlightClick($"{AudioFolder}/SFX_FlashlightClick.wav", 0.12f);
+            GenerateValleyAmbienceLoop($"{AudioFolder}/AMB_BazaarValley_Loop.wav", 8.0f);
+            GenerateCampfireCrackleLoop($"{AudioFolder}/AMB_CampfireCrackle_Loop.wav", 5.0f);
+
+            AssetDatabase.Refresh();
+
+            // 2. Configure Unity 6 AudioImporter best practices
+            ConfigureAudioImporter($"{AudioFolder}/SFX_SawBladeGrind_Loop.wav", forceToMono: true, AudioClipLoadType.CompressedInMemory, 0.7f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_SawMotorSpin.wav", forceToMono: true, AudioClipLoadType.CompressedInMemory, 0.7f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_SliceSuccess.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.75f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_RockImpactSmash.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.75f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_RockPickupDrop.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.75f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_QuarryMine.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.75f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_CoinTrade.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.8f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_FlashlightClick.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.8f);
+            ConfigureAudioImporter($"{AudioFolder}/AMB_BazaarValley_Loop.wav", forceToMono: false, AudioClipLoadType.Streaming, 0.65f);
+            ConfigureAudioImporter($"{AudioFolder}/AMB_CampfireCrackle_Loop.wav", forceToMono: true, AudioClipLoadType.CompressedInMemory, 0.7f);
+
+            // 3. Wire clips into scene stations, ambient emitters, and prefabs
+            WireSceneAudio();
+            WirePlayerPrefabAudio();
+            WireRockNetworkPrefabAudio();
+
+            Scene activeScene = SceneManager.GetActiveScene();
+            if (activeScene.IsValid())
+            {
+                EditorSceneManager.MarkSceneDirty(activeScene);
+                EditorSceneManager.SaveScene(activeScene);
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("<color=green><b>[SeekingForJade]</b></color> Generated 10 workshop/bazaar audio assets and wired scene + prefabs cleanly.");
+        }
+
+        private static void ConfigureAudioImporter(string assetPath, bool forceToMono, AudioClipLoadType loadType, float quality)
+        {
+            AudioImporter importer = AssetImporter.GetAtPath(assetPath) as AudioImporter;
+            if (importer == null) return;
+
+            importer.forceToMono = forceToMono;
+            importer.loadInBackground = loadType != AudioClipLoadType.DecompressOnLoad;
+
+            AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+            settings.loadType = loadType;
+            settings.compressionFormat = AudioCompressionFormat.Vorbis;
+            settings.quality = quality;
+            importer.defaultSampleSettings = settings;
+
+            importer.SaveAndReimport();
+        }
+
+        private static void WireSceneAudio()
+        {
+            AudioClip sawGrind = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_SawBladeGrind_Loop.wav");
+            AudioClip sawMotor = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_SawMotorSpin.wav");
+            AudioClip sliceSuccess = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_SliceSuccess.wav");
+            AudioClip pickupDrop = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_RockPickupDrop.wav");
+            AudioClip quarryMine = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_QuarryMine.wav");
+            AudioClip coinTrade = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_CoinTrade.wav");
+            AudioClip valleyAmb = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/AMB_BazaarValley_Loop.wav");
+            AudioClip campfireAmb = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/AMB_CampfireCrackle_Loop.wav");
+
+            // CuttingWorkbench
+            CuttingSawStation sawStation = UnityEngine.Object.FindAnyObjectByType<CuttingSawStation>();
+            if (sawStation != null)
+            {
+                AudioSource sawSource = EnsureAudioSource(sawStation.gameObject, spatialBlend: 1f, minDistance: 2f, maxDistance: 18f, loop: false, playOnAwake: false, volume: 0.72f);
+                SerializedObject so = new SerializedObject(sawStation);
+                so.FindProperty("audioSource").objectReferenceValue = sawSource;
+                so.FindProperty("sawMotorSound").objectReferenceValue = sawMotor;
+                so.FindProperty("sawCutSound").objectReferenceValue = sawGrind;
+                so.FindProperty("sliceSuccessSound").objectReferenceValue = sliceSuccess;
+                so.FindProperty("clampSound").objectReferenceValue = pickupDrop;
+                so.ApplyModifiedProperties();
+            }
+
+            // TraderStall
+            JadeTraderNPC trader = UnityEngine.Object.FindAnyObjectByType<JadeTraderNPC>();
+            if (trader != null)
+            {
+                AudioSource traderSource = EnsureAudioSource(trader.gameObject, spatialBlend: 1f, minDistance: 2f, maxDistance: 14f, loop: false, playOnAwake: false, volume: 0.85f);
+                SerializedObject so = new SerializedObject(trader);
+                so.FindProperty("audioSource").objectReferenceValue = traderSource;
+                so.FindProperty("coinSound").objectReferenceValue = coinTrade;
+                so.ApplyModifiedProperties();
+            }
+
+            // MiningQuarry
+            MiningPile mining = UnityEngine.Object.FindAnyObjectByType<MiningPile>();
+            if (mining != null)
+            {
+                AudioSource mineSource = EnsureAudioSource(mining.gameObject, spatialBlend: 1f, minDistance: 2f, maxDistance: 16f, loop: false, playOnAwake: false, volume: 0.85f);
+                SerializedObject so = new SerializedObject(mining);
+                so.FindProperty("audioSource").objectReferenceValue = mineSource;
+                so.FindProperty("mineSound").objectReferenceValue = quarryMine;
+                so.ApplyModifiedProperties();
+            }
+
+            // Campfire Hearth
+            GameObject campfire = GameObject.Find("Campfire_Hearth");
+            if (campfire != null)
+            {
+                AudioSource fireSource = EnsureAudioSource(campfire, spatialBlend: 1f, minDistance: 1.5f, maxDistance: 11f, loop: true, playOnAwake: true, volume: 0.35f);
+                fireSource.clip = campfireAmb;
+                EditorUtility.SetDirty(fireSource);
+            }
+
+            // Valley Ambient Soundscape
+            GameObject soundscapeObj = GameObject.Find("BazaarSoundscape");
+            if (soundscapeObj == null)
+            {
+                soundscapeObj = new GameObject("BazaarSoundscape");
+            }
+            AudioSource ambSource = EnsureAudioSource(soundscapeObj, spatialBlend: 0f, minDistance: 1f, maxDistance: 500f, loop: true, playOnAwake: true, volume: 0.18f);
+            ambSource.clip = valleyAmb;
+            BazaarSoundscape soundscape = soundscapeObj.GetComponent<BazaarSoundscape>();
+            if (soundscape == null)
+            {
+                soundscape = soundscapeObj.AddComponent<BazaarSoundscape>();
+            }
+            SerializedObject soAmb = new SerializedObject(soundscape);
+            soAmb.FindProperty("ambientSource").objectReferenceValue = ambSource;
+            soAmb.FindProperty("valleyAmbienceLoop").objectReferenceValue = valleyAmb;
+            soAmb.ApplyModifiedProperties();
+        }
+
+        private static void WirePlayerPrefabAudio()
+        {
+            const string playerPath = "Assets/Player.prefab";
+            GameObject playerRoot = PrefabUtility.LoadPrefabContents(playerPath);
+            if (playerRoot == null) return;
+
+            AudioClip clickClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_FlashlightClick.wav");
+            AudioClip pickupClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_RockPickupDrop.wav");
+
+            PlayerInteraction interaction = playerRoot.GetComponent<PlayerInteraction>();
+            if (interaction != null)
+            {
+                AudioSource rootAudio = EnsureAudioSource(playerRoot, spatialBlend: 1f, minDistance: 1.5f, maxDistance: 12f, loop: false, playOnAwake: false, volume: 0.8f);
+                SerializedObject soInt = new SerializedObject(interaction);
+                soInt.FindProperty("audioSource").objectReferenceValue = rootAudio;
+                soInt.FindProperty("pickupDropSound").objectReferenceValue = pickupClip;
+                soInt.ApplyModifiedProperties();
+            }
+
+            if (playerRoot.GetComponent<PlayerWallet>() == null)
+            {
+                playerRoot.AddComponent<PlayerWallet>();
+            }
+
+            InspectionFlashlight torch = playerRoot.GetComponentInChildren<InspectionFlashlight>(true);
+            if (torch != null)
+            {
+                AudioSource torchAudio = EnsureAudioSource(torch.gameObject, spatialBlend: 1f, minDistance: 1f, maxDistance: 10f, loop: false, playOnAwake: false, volume: 0.7f);
+                SerializedObject soTorch = new SerializedObject(torch);
+                soTorch.FindProperty("audioSource").objectReferenceValue = torchAudio;
+                soTorch.FindProperty("clickSound").objectReferenceValue = clickClip;
+                soTorch.ApplyModifiedProperties();
+            }
+
+            PrefabUtility.SaveAsPrefabAsset(playerRoot, playerPath);
+            PrefabUtility.UnloadPrefabContents(playerRoot);
+        }
+
+        private static void WireRockNetworkPrefabAudio()
+        {
+            const string rockPath = "Assets/ProceduralRockNetwork.prefab";
+            GameObject rockRoot = PrefabUtility.LoadPrefabContents(rockPath);
+            if (rockRoot == null) return;
+
+            AudioClip smashClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_RockImpactSmash.wav");
+            RockImpactBreaker breaker = rockRoot.GetComponent<RockImpactBreaker>();
+            if (breaker != null)
+            {
+                SerializedObject so = new SerializedObject(breaker);
+                so.FindProperty("smashImpactSound").objectReferenceValue = smashClip;
+                so.ApplyModifiedProperties();
+            }
+
+            PrefabUtility.SaveAsPrefabAsset(rockRoot, rockPath);
+            PrefabUtility.UnloadPrefabContents(rockRoot);
+        }
+
+        private static AudioSource EnsureAudioSource(GameObject target, float spatialBlend, float minDistance, float maxDistance, bool loop, bool playOnAwake, float volume)
+        {
+            AudioSource src = target.GetComponent<AudioSource>();
+            if (src == null)
+            {
+                src = target.AddComponent<AudioSource>();
+            }
+            src.spatialBlend = spatialBlend;
+            src.rolloffMode = AudioRolloffMode.Logarithmic;
+            src.minDistance = minDistance;
+            src.maxDistance = maxDistance;
+            src.loop = loop;
+            src.playOnAwake = playOnAwake;
+            src.volume = volume;
+            EditorUtility.SetDirty(src);
+            return src;
+        }
+
+        // --- Deterministic Procedural PCM Synthesis ---
+
+        private static void GenerateSawBladeGrindLoop(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            var rng = new System.Random(101);
+
+            float lp = 0f;
+            float bp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                // Seamless loop modulation at integer cycles
+                float mod = 0.85f + 0.15f * Mathf.Sin(2f * Mathf.PI * 2f * t);
+                float motor = Mathf.Sin(2f * Mathf.PI * 110f * t) * 0.25f + Mathf.Sin(2f * Mathf.PI * 220f * t) * 0.14f;
+                float teeth = Mathf.Sin(2f * Mathf.PI * 660f * t) * 0.12f + Mathf.Sin(2f * Mathf.PI * 1320f * t) * 0.06f;
+
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += 0.22f * (white - lp);
+                bp = (white - lp) * 0.45f; // Water coolant mist hiss
+
+                float raw = (motor + teeth * mod + bp * 0.55f) * 0.52f;
+                samples[i] = Mathf.Clamp(raw, -0.95f, 0.95f);
+            }
+
+            CrossfadeLoopEdges(samples, 1, 1024);
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateSawMotorSpinLoop(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float val = Mathf.Sin(2f * Mathf.PI * 90f * t) * 0.30f
+                          + Mathf.Sin(2f * Mathf.PI * 180f * t) * 0.15f
+                          + Mathf.Sin(2f * Mathf.PI * 270f * t) * 0.07f;
+                samples[i] = Mathf.Clamp(val, -0.9f, 0.9f);
+            }
+            CrossfadeLoopEdges(samples, 1, 512);
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateSliceSuccessChime(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float env1 = Mathf.Exp(-t * 4.5f);
+                float env2 = t > 0.09f ? Mathf.Exp(-(t - 0.09f) * 4.2f) : 0f;
+
+                float chime1 = Mathf.Sin(2f * Mathf.PI * 784f * t) * 0.38f + Mathf.Sin(2f * Mathf.PI * 1568f * t) * 0.14f;
+                float chime2 = Mathf.Sin(2f * Mathf.PI * 1174.66f * (t - 0.09f)) * 0.38f + Mathf.Sin(2f * Mathf.PI * 2349.32f * (t - 0.09f)) * 0.12f;
+
+                samples[i] = Mathf.Clamp(chime1 * env1 + chime2 * env2, -0.95f, 0.95f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateRockImpactSmash(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            var rng = new System.Random(202);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                // Sub-bass impact thump with rapid pitch drop
+                float freq = Mathf.Lerp(155f, 46f, Mathf.Clamp01(t * 10f));
+                float thud = Mathf.Sin(2f * Mathf.PI * freq * t) * Mathf.Exp(-t * 14f) * 0.85f;
+
+                // Crack & pebble scatter
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += 0.30f * (noise - lp);
+                float crackEnv = Mathf.Exp(-t * 18f) * 0.65f;
+                float pebbles = (t > 0.06f ? Mathf.Exp(-(t - 0.06f) * 6.5f) * 0.25f : 0f) *
+                                (Mathf.Sin(t * 95f) > 0.6f ? 1f : 0.15f);
+
+                samples[i] = Mathf.Clamp(thud + lp * crackEnv + noise * pebbles, -0.95f, 0.95f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateRockPickupDrop(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            var rng = new System.Random(303);
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float thump = Mathf.Sin(2f * Mathf.PI * 115f * t) * Mathf.Exp(-t * 22f) * 0.55f;
+                float grit = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += 0.18f * (grit - lp);
+                samples[i] = Mathf.Clamp(thump + lp * Mathf.Exp(-t * 26f) * 0.35f, -0.9f, 0.9f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateQuarryMine(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            var rng = new System.Random(404);
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                // Metallic pickaxe clink + falling gravel
+                float clink = (Mathf.Sin(2f * Mathf.PI * 1480f * t) * 0.30f + Mathf.Sin(2f * Mathf.PI * 2310f * t) * 0.18f) * Mathf.Exp(-t * 15f);
+                float thud = Mathf.Sin(2f * Mathf.PI * 95f * t) * Mathf.Exp(-t * 16f) * 0.45f;
+                float grit = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += 0.25f * (grit - lp);
+                float gravel = lp * (t > 0.05f ? Mathf.Exp(-(t - 0.05f) * 8f) * 0.4f : 0f);
+                samples[i] = Mathf.Clamp(clink + thud + gravel, -0.95f, 0.95f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateCoinTrade(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float e1 = Mathf.Exp(-t * 11f);
+                float e2 = t > 0.08f ? Mathf.Exp(-(t - 0.08f) * 9f) : 0f;
+
+                float c1 = Mathf.Sin(2f * Mathf.PI * 1975.5f * t) * 0.35f + Mathf.Sin(2f * Mathf.PI * 3951f * t) * 0.12f;
+                float c2 = Mathf.Sin(2f * Mathf.PI * 2637f * (t - 0.08f)) * 0.38f + Mathf.Sin(2f * Mathf.PI * 5274f * (t - 0.08f)) * 0.12f;
+                samples[i] = Mathf.Clamp(c1 * e1 + c2 * e2, -0.95f, 0.95f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateFlashlightClick(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            var rng = new System.Random(505);
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float snap = ((float)(rng.NextDouble() * 2.0 - 1.0) * 0.4f + Mathf.Sin(2f * Mathf.PI * 1800f * t) * 0.4f) * Mathf.Exp(-t * 65f);
+                samples[i] = Mathf.Clamp(snap, -0.9f, 0.9f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateValleyAmbienceLoop(string path, float durationSec)
+        {
+            int frames = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[frames * 2];
+            var rng = new System.Random(606);
+
+            float lpL = 0f;
+            float lpR = 0f;
+            for (int i = 0; i < frames; i++)
+            {
+                float t = (float)i / SampleRate;
+                float breeze = 0.65f + 0.35f * Mathf.Sin(2f * Mathf.PI * 0.25f * t);
+
+                float nL = (float)(rng.NextDouble() * 2.0 - 1.0);
+                float nR = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lpL += 0.015f * (nL - lpL);
+                lpR += 0.015f * (nR - lpR);
+
+                samples[i * 2] = Mathf.Clamp(lpL * breeze * 1.4f, -0.8f, 0.8f);
+                samples[i * 2 + 1] = Mathf.Clamp(lpR * breeze * 1.4f, -0.8f, 0.8f);
+            }
+
+            CrossfadeLoopEdges(samples, 2, 4096);
+            WriteWav(path, samples, 2);
+        }
+
+        private static void GenerateCampfireCrackleLoop(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            var rng = new System.Random(707);
+
+            float lp = 0f;
+            float popEnv = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float n = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += 0.04f * (n - lp);
+
+                if (rng.NextDouble() < 0.0007)
+                {
+                    popEnv = 0.6f + (float)rng.NextDouble() * 0.4f;
+                }
+                popEnv *= 0.992f;
+
+                float rumble = lp * 1.3f;
+                float crackle = n * popEnv * 0.45f;
+                samples[i] = Mathf.Clamp((rumble + crackle) * 0.55f, -0.9f, 0.9f);
+            }
+
+            CrossfadeLoopEdges(samples, 1, 2048);
+            WriteWav(path, samples, 1);
+        }
+
+        private static void CrossfadeLoopEdges(float[] samples, int channels, int fadeFrames)
+        {
+            int totalFrames = samples.Length / channels;
+            int count = Mathf.Min(fadeFrames, totalFrames / 4);
+            for (int f = 0; f < count; f++)
+            {
+                float alpha = (float)f / count;
+                int tailFrame = totalFrames - count + f;
+                for (int c = 0; c < channels; c++)
+                {
+                    float headVal = samples[f * channels + c];
+                    float tailVal = samples[tailFrame * channels + c];
+                    samples[f * channels + c] = Mathf.Lerp(tailVal, headVal, alpha);
+                }
+            }
+        }
+
+        private static void WriteWav(string path, float[] samples, int channels)
+        {
+            using FileStream fs = new FileStream(path, FileMode.Create, FileAccess.Write);
+            using BinaryWriter bw = new BinaryWriter(fs);
+
+            int byteRate = SampleRate * channels * 2;
+            int dataSize = samples.Length * 2;
+
+            // RIFF header
+            bw.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+            bw.Write(36 + dataSize);
+            bw.Write(System.Text.Encoding.ASCII.GetBytes("WAVE"));
+
+            // fmt chunk
+            bw.Write(System.Text.Encoding.ASCII.GetBytes("fmt "));
+            bw.Write(16);
+            bw.Write((short)1); // PCM
+            bw.Write((short)channels);
+            bw.Write(SampleRate);
+            bw.Write(byteRate);
+            bw.Write((short)(channels * 2));
+            bw.Write((short)16);
+
+            // data chunk
+            bw.Write(System.Text.Encoding.ASCII.GetBytes("data"));
+            bw.Write(dataSize);
+
+            for (int i = 0; i < samples.Length; i++)
+            {
+                short pcm = (short)Mathf.RoundToInt(Mathf.Clamp(samples[i], -1f, 1f) * short.MaxValue);
+                bw.Write(pcm);
+            }
+        }
+    }
+}
+#endif
