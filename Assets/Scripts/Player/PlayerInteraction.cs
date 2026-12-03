@@ -280,7 +280,36 @@ namespace SeekingForJade.Player
                         }
                     }
 
-                    // 4. Check Player-to-Player Rock Handoff / Swap
+                    // 4. Check Carving Lathe
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        CarvingLatheStation lathe = hit.collider.GetComponentInParent<CarvingLatheStation>();
+                        if (lathe != null)
+                        {
+                            if (lathe.State == LatheState.Idle)
+                            {
+                                if (carriedRock.Form != CraftedForm.CutSlab && carriedRock.Form != CraftedForm.CylindricalCore)
+                                {
+                                    currentPrompt = "Carving Lathe requires a cut jade slab or drilled core";
+                                }
+                                else
+                                {
+                                    currentPrompt = "[E] Mount Jade on Carving Lathe";
+                                    if (interactPressed)
+                                    {
+                                        MountOnCarvingLathe(lathe);
+                                        return;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                currentPrompt = "Carving Lathe is occupied";
+                            }
+                        }
+                    }
+
+                    // 5. Check Player-to-Player Rock Handoff / Swap
                     if (string.IsNullOrEmpty(currentPrompt))
                     {
                         PlayerInteraction otherPlayer = hit.collider.GetComponentInParent<PlayerInteraction>();
@@ -479,6 +508,66 @@ namespace SeekingForJade.Player
                     {
                         activeDrillHold.SetDrillingActiveLocal(false);
                         activeDrillHold = null;
+                    }
+
+                    // Check Carving Lathe
+                    CarvingLatheStation lathe = hit.collider.GetComponentInParent<CarvingLatheStation>();
+                    if (lathe != null)
+                    {
+                        if (lathe.State == LatheState.Loaded || lathe.State == LatheState.Carving)
+                        {
+                            lathe.GetSweetZone(out float sweetMin, out float sweetMax);
+                            float cursor = lathe.GetCurrentCursor01();
+                            string recipeLabel = lathe.Recipe == LatheRecipe.Bangle ? "BANGLE (6x-10x)" : "PENDANT (3x-5.5x)";
+                            float prog = lathe.TotalPasses > 0 ? (float)lathe.PassesCompleted / lathe.TotalPasses : 0f;
+                            string hint = lathe.PassesCompleted == 0
+                                ? "[E] or [Space] Strike Pass   ·   [R] Switch Recipe   ·   [Q] Eject"
+                                : "[E] or [Space] Strike Pass   ·   [Q] Eject";
+
+                            GameHUD.EnsureExists().ShowMiniGame(
+                                $"CARVING LATHE · {recipeLabel}",
+                                $"Pass {lathe.PassesCompleted}/{lathe.TotalPasses}",
+                                prog,
+                                cursor,
+                                sweetMin,
+                                sweetMax,
+                                hint
+                            );
+                            currentPrompt = lathe.PassesCompleted == 0
+                                ? "[E]/[Space] Carve Pass | [R] Switch Bangle/Pendant | [Q] Eject"
+                                : "[E]/[Space] Carve Pass | [Q] Eject";
+
+                            if (keyboard.rKey.wasPressedThisFrame && lathe.PassesCompleted == 0)
+                            {
+                                lathe.ToggleRecipeLocal();
+                                return;
+                            }
+
+                            if (interactPressed || keyboard.spaceKey.wasPressedThisFrame)
+                            {
+                                lathe.SubmitChiselPassLocal(cursor);
+                                return;
+                            }
+
+                            if (dropPressed)
+                            {
+                                if (IsSpawned && lathe.IsSpawned) lathe.RequestCollectCarvedPieceServerRpc();
+                                else lathe.CollectCarvedPieceLocal();
+                                return;
+                            }
+                        }
+                        else if (lathe.State == LatheState.Complete)
+                        {
+                            GameHUD.Instance?.HideMiniGame();
+                            string carvedName = lathe.Recipe == LatheRecipe.Bangle ? "Carved Jade Bangle" : "Carved Jade Pendant";
+                            currentPrompt = $"[E] Collect {carvedName} ({Mathf.RoundToInt(lathe.AverageQuality * 100f)}% Craft Quality)";
+                            if (interactPressed)
+                            {
+                                if (IsSpawned && lathe.IsSpawned) lathe.RequestCollectCarvedPieceServerRpc();
+                                else lathe.CollectCarvedPieceLocal();
+                                return;
+                            }
+                        }
                     }
 
                     // Check Mining Pile
@@ -844,6 +933,22 @@ namespace SeekingForJade.Player
             }
         }
 
+        private void MountOnCarvingLathe(CarvingLatheStation lathe)
+        {
+            if (lathe == null || carriedRock == null) return;
+
+            if (IsSpawned && lathe.IsSpawned)
+            {
+                RequestMountOnCarvingLatheServerRpc(lathe.NetworkObject);
+            }
+            else
+            {
+                ProceduralRock rockToMount = carriedRock;
+                carriedRock = null;
+                lathe.ServerLoadRock(rockToMount);
+            }
+        }
+
         private void ReleaseActiveHoldStations()
         {
             if (activeGrinderHold != null)
@@ -980,6 +1085,22 @@ namespace SeekingForJade.Player
             netCarriedRock.Value = default;
             SetRockColliderClientRpc(rockNetObj, true);
             drill.ServerLoadRock(rock);
+        }
+
+        [ServerRpc]
+        private void RequestMountOnCarvingLatheServerRpc(NetworkObjectReference latheRef)
+        {
+            if (!netCarriedRock.Value.TryGet(out NetworkObject rockNetObj)) return;
+            if (!latheRef.TryGet(out NetworkObject latheNetObj)) return;
+            if (!latheNetObj.TryGetComponent<CarvingLatheStation>(out var lathe)) return;
+            if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
+
+            if (Vector3.Distance(transform.position, lathe.transform.position) > reachDistance + 2.5f) return;
+            if (lathe.State != LatheState.Idle || (rock.Form != CraftedForm.CutSlab && rock.Form != CraftedForm.CylindricalCore)) return;
+
+            netCarriedRock.Value = default;
+            SetRockColliderClientRpc(rockNetObj, true);
+            lathe.ServerLoadRock(rock);
         }
 
         [ServerRpc]
