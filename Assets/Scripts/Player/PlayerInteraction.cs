@@ -26,6 +26,7 @@ namespace SeekingForJade.Player
         [SerializeField] private string currentPrompt = "";
 
         private WindowGrindingStation activeGrinderHold;
+        private CoreDrillingStation activeDrillHold;
 
         [Header("Network State")]
         private readonly NetworkVariable<NetworkObjectReference> netCarriedRock = new(
@@ -246,7 +247,40 @@ namespace SeekingForJade.Player
                         }
                     }
 
-                    // 3. Check Player-to-Player Rock Handoff / Swap
+                    // 3. Check Core Drilling Press
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        CoreDrillingStation drill = hit.collider.GetComponentInParent<CoreDrillingStation>();
+                        if (drill != null)
+                        {
+                            if (drill.State == DrillState.Idle)
+                            {
+                                if (!carriedRock.IsSliced || carriedRock.Form != CraftedForm.CutSlab)
+                                {
+                                    currentPrompt = "Core Drill Press requires a saw-cut jade slab";
+                                }
+                                else if (carriedRock.HasCoreDrilled)
+                                {
+                                    currentPrompt = "This slab has already been core-drilled";
+                                }
+                                else
+                                {
+                                    currentPrompt = "[E] Clamp Slab on Core Drill Press";
+                                    if (interactPressed)
+                                    {
+                                        MountOnCoreDrill(drill);
+                                        return;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                currentPrompt = "Core Drill Press is occupied";
+                            }
+                        }
+                    }
+
+                    // 4. Check Player-to-Player Rock Handoff / Swap
                     if (string.IsNullOrEmpty(currentPrompt))
                     {
                         PlayerInteraction otherPlayer = hit.collider.GetComponentInParent<PlayerInteraction>();
@@ -379,7 +413,72 @@ namespace SeekingForJade.Player
                     }
                     else
                     {
-                        ReleaseActiveHoldStations();
+                        if (activeGrinderHold != null)
+                        {
+                            activeGrinderHold.SetGrindingActiveLocal(false);
+                            activeGrinderHold = null;
+                        }
+                    }
+
+                    // Check Core Drilling Press
+                    CoreDrillingStation drill = hit.collider.GetComponentInParent<CoreDrillingStation>();
+                    if (drill != null)
+                    {
+                        if (drill.State == DrillState.Loaded || drill.State == DrillState.Drilling)
+                        {
+                            bool holdingE = keyboard.eKey.isPressed;
+                            if (holdingE)
+                            {
+                                if (activeDrillHold != drill)
+                                {
+                                    activeDrillHold = drill;
+                                    drill.SetDrillingActiveLocal(true);
+                                }
+                            }
+                            else if (activeDrillHold == drill)
+                            {
+                                activeDrillHold = null;
+                                drill.SetDrillingActiveLocal(false);
+                            }
+
+                            string pressZone = drill.Pressure > 0.85f ? "<color=#F56B47>EXCESS PRESSURE!</color>" :
+                                               (drill.Pressure >= CoreDrillingStation.SweetMin && drill.Pressure <= CoreDrillingStation.SweetMax ? "<color=#6EEB82>STEADY BORE</color>" : "Low Pressure");
+                            GameHUD.EnsureExists().ShowMiniGame(
+                                "CORE DRILLING PRESS",
+                                $"{Mathf.RoundToInt(drill.Progress * 100f)}%  ({pressZone})",
+                                drill.Progress,
+                                drill.Pressure,
+                                CoreDrillingStation.SweetMin,
+                                CoreDrillingStation.SweetMax,
+                                "[Hold E] Drill Jade Core   ·   [Q] Eject Slab"
+                            );
+                            currentPrompt = "[Hold E] Drill Cylindrical Core | [Q] Eject";
+
+                            if (dropPressed)
+                            {
+                                ReleaseActiveHoldStations();
+                                if (IsSpawned && drill.IsSpawned) drill.RequestEjectOrResetServerRpc();
+                                else drill.EjectOrResetLocal();
+                                return;
+                            }
+                        }
+                        else if (drill.State == DrillState.Complete)
+                        {
+                            ReleaseActiveHoldStations();
+                            GameHUD.Instance?.HideMiniGame();
+                            currentPrompt = "[E] Reset Core Drill Press (pick up core on right tray!)";
+                            if (interactPressed)
+                            {
+                                if (IsSpawned && drill.IsSpawned) drill.RequestEjectOrResetServerRpc();
+                                else drill.EjectOrResetLocal();
+                                return;
+                            }
+                        }
+                    }
+                    else if (activeDrillHold != null)
+                    {
+                        activeDrillHold.SetDrillingActiveLocal(false);
+                        activeDrillHold = null;
                     }
 
                     // Check Mining Pile
@@ -729,12 +828,33 @@ namespace SeekingForJade.Player
             }
         }
 
+        private void MountOnCoreDrill(CoreDrillingStation drill)
+        {
+            if (drill == null || carriedRock == null) return;
+
+            if (IsSpawned && drill.IsSpawned)
+            {
+                RequestMountOnCoreDrillServerRpc(drill.NetworkObject);
+            }
+            else
+            {
+                ProceduralRock rockToMount = carriedRock;
+                carriedRock = null;
+                drill.ServerLoadRock(rockToMount);
+            }
+        }
+
         private void ReleaseActiveHoldStations()
         {
             if (activeGrinderHold != null)
             {
                 activeGrinderHold.SetGrindingActiveLocal(false);
                 activeGrinderHold = null;
+            }
+            if (activeDrillHold != null)
+            {
+                activeDrillHold.SetDrillingActiveLocal(false);
+                activeDrillHold = null;
             }
         }
 
@@ -844,6 +964,22 @@ namespace SeekingForJade.Player
             netCarriedRock.Value = default;
             SetRockColliderClientRpc(rockNetObj, true);
             grinder.ServerLoadRock(rock);
+        }
+
+        [ServerRpc]
+        private void RequestMountOnCoreDrillServerRpc(NetworkObjectReference drillRef)
+        {
+            if (!netCarriedRock.Value.TryGet(out NetworkObject rockNetObj)) return;
+            if (!drillRef.TryGet(out NetworkObject drillNetObj)) return;
+            if (!drillNetObj.TryGetComponent<CoreDrillingStation>(out var drill)) return;
+            if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
+
+            if (Vector3.Distance(transform.position, drill.transform.position) > reachDistance + 2.5f) return;
+            if (drill.State != DrillState.Idle || !rock.IsSliced || rock.HasCoreDrilled || rock.Form != CraftedForm.CutSlab) return;
+
+            netCarriedRock.Value = default;
+            SetRockColliderClientRpc(rockNetObj, true);
+            drill.ServerLoadRock(rock);
         }
 
         [ServerRpc]
