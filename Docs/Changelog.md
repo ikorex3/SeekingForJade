@@ -2,6 +2,19 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-04] - Milestone 5: Economy, Progression & Metagame
+**Branch**: `fannulain-branch`
+- **Specialized Geological Boulder Origins (`RockData.cs`, `ProceduralRock.cs`, `Milestone5Setup.cs`)**:
+  - Added `BoulderOrigin` enum (`RiverGravel`, `MountainQuarry`, `MoSha`, `OldMineLaoKeng`) and `BoulderOriginUtility`, replicated across NGO via `RockNetworkState` and persisted in `SaveSlotManager.SavedRockRecord`.
+  - Created two new origin `RockData` assets and URP Lit crust materials (`MountainQuarryBoulder.asset` + `M_Crust_MountainQuarry.mat`, `OldMineLaoKengBoulder.asset` + `M_Crust_OldMineLaoKeng.mat`) alongside origin tuning for all existing boulder presets.
+- **Player Progression & Ranks (`PlayerProgression.cs`, `JadeTraderNPC.cs`, `CarvingLatheStation.cs`, `GameHUD.cs`, `Player.prefab`)**:
+  - Added server-authoritative `PlayerProgression` tracking lifetime earnings, sales count, and crafted items from `Apprentice` -> `Cutter` (`+5%`) -> `Master Appraiser` (`+12%`) -> `Jade Tycoon` (`+20%`), displaying progress in a symmetrical `RankBadgePanel` beneath `WalletPanel` and firing rank-up celebration toasts.
+- **Networked Workshop Tool Upgrades (`WorkshopUpgradeStation.cs`, `InspectionFlashlight.cs`, `CuttingSawStation.cs`, Lapidary Stations, `SaveSlotManager.cs`)**:
+  - Added `WorkshopUpgradeStation` on `UpgradeBenchStation` (`(-5.6, 0, 0.2)`) with `[R]` catalog cycling and `[E]` server-authoritative upgrades: **High-Power 365nm UV Torch** (`$450`, `4.5m` range, `UV 365NM PRO` deep clarity/crack scan, partial tape penetration), **Laser-Guided Wire Saw** (`$950`, `1.35s` cut, `115%` yield retention, glowing `LaserGuideBeam`), and **Automated Hydraulic Clamps** (`$1,400`, auto-start/retract saw + `+25%` station speed and widened precision sweet spots).
+  - Extended `SaveSlotManager` JSON save data to persist Host rank totals and unlocked workshop upgrades cleanly across sessions.
+- **High-Stakes VIP Auction Pavilion (`VipAuctionHouse.cs`, `GameHUD.cs`, `PlayerInteraction.cs`, `AudioAssetGenerator.cs`, `SampleScene.unity`)**:
+  - Built cozy emerald-and-gold `VipAuctionPavilion` at `(5.8, 0, -2.95)` featuring rotating certified pedestal lots (`OldMineLaoKeng`, `MoSha`, `MountainQuarry`), `[E]` Start/Bid & `[B]` Jump Bid interactions, `7s` anti-snipe extensions, dynamic NPC rival bidders (*Baron Wu*, *Lady Lin*, *Collector Zhao*, *Merchant Song*), NGO multiplayer bidding, winner delivery, top-center `VipAuctionBanner` HUD ticker, and synthesized audio (`SFX_AuctionGavel.wav`, `SFX_UpgradeChime.wav`).
+
 ### [2026-12-03] - Milestone 4: Lapidary Crafting & Processing Mini-Games
 **Branch**: `fannulain-branch`
 - **Procedural Lapidary Geometry & Extended Rock Sync (`LapidaryMeshGenerator.cs`, `ProceduralRock.cs`, `JadeTraderNPC.cs`)**:

@@ -39,8 +39,8 @@
 - [x] Diamond buffing wheel: polish cut faces and jewelry to mirror glassy finishes (`BuffingWheelStation.cs`).
 - [x] Complete Menu & UI Flow: Main Menu (Continue, New Game, Load Game JSON save slots, Join Multiplayer), Settings (Audio, Mouse/FOV, Display Resolution/Mode/Quality/VSync), Controls & Guide, and `[Esc]` Multiplayer-Safe Pause Menu (`GameMenuController.cs`, `GameSettingsManager.cs`, `SaveSlotManager.cs`).
 
-## Milestone 5: Economy, Progression & Metagame ⏳
-- [ ] Player progression: Apprentice -> Cutter -> Master Appraiser -> Jade Tycoon.
-- [ ] High-stakes VIP auction room with live bidding wars.
-- [ ] Specialized boulder origins (e.g., Old Mine *Lao Keng*, Mo Sha, River Gravel vs. Mountain Quarry).
-- [ ] Tool upgrades: High-power UV torches, laser-guided wire saws, automated hydraulic clamps.
+## Milestone 5: Economy, Progression & Metagame ✅
+- [x] Player progression: Apprentice -> Cutter -> Master Appraiser -> Jade Tycoon (`PlayerProgression.cs`, rank appraisal bonuses, rank-up celebrations, and HUD progress badge).
+- [x] High-stakes VIP auction room with live bidding wars (`VipAuctionHouse.cs` + `VipAuctionPavilion`, pedestal preview, anti-snipe timer, NPC rival bidders + NGO peer bidding wars, and gavel delivery).
+- [x] Specialized boulder origins (`BoulderOrigin`: `RiverGravel`, `MountainQuarry`, `MoSha`, `OldMineLaoKeng`, plus `MountainQuarryBoulder.asset` and `OldMineLaoKengBoulder.asset`).
+- [x] Tool upgrades: High-power 365nm UV torches, laser-guided wire saws (`115%` value retention), and automated hydraulic clamps (`WorkshopUpgradeStation.cs` + `UpgradeBenchStation`, persisted in `SaveSlotManager.cs`).

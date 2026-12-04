@@ -75,7 +75,9 @@ Core design pillars:
 | **Hpakant River Boulder** *(帕敢水石)* | Weathered golden-tan river cobble | Balanced odds, smoothed alluvial rind | Full penetration | `$150` |
 | **White Salt Boulder** *(白盐沙)* | Chalky pale white sand crust | Pristine icy/glass jade potential | High penetration | `$300` |
 | **Mo-Sha Black Boulder** *(莫西沙黑乌砂)* | Charcoal-black waxy rind | Coveted for glassy imperial green; fissure risk | Moderate penetration | `$450` |
-| **Tape-Wrapped Mystery Boulder** *(胶带赌石)* | Opaque yellow industrial packing tape | High-stakes blind gamble | **BLOCKED** | `$250` |
+| **Tape-Wrapped Mystery Boulder** *(胶带赌石)* | Opaque yellow industrial packing tape | High-stakes blind gamble (`UV 365nm Pro` partial peek) | **BLOCKED** | `$250` |
+| **Mountain Quarry Boulder** *(山石)* | High-altitude grey slate crust | Heavy high-weight boulders; elevated purity & fissure variance (`+15%` origin multiplier) | Moderate penetration | `$220` |
+| **Old Mine Lao Keng Boulder** *(老坑料)* | Ancient mossy weathered bronze rind | Finest translucent glass-water seams; low cracks (`+35%` origin multiplier, VIP Auction lot) | Deep clear glow | `$520` (VIP) |
 
 ### FR-6: Multiplayer Bazaar, Scale Appraisal & Player Handoff
 - **FR-6.1 Per-Player Economy**: Each spawned player owns a networked `PlayerWallet` (starting cash `$150`) synchronized via `NetworkVariable<int>`.
@@ -91,6 +93,17 @@ Core design pillars:
 - **FR-8.2 Core Drilling Press (`CoreDrillingStation`)**: Accepts saw-cut slabs; holding `[E]` within the pressure sweet spot (`0.30–0.75`) extracts a new networked cylindrical jade core (`1.8x–2.6x` multiplier) while marking the source slab as drilled (`60%` remaining weight).
 - **FR-8.3 Bangle & Pendant Carving Lathe (`CarvingLatheStation`)**: Accepts cut slabs or drilled cores; `[R]` switches between **Pendant** (`3` passes, `3.0x–5.5x` multiplier) and **Bangle** (`4` passes, `6.0x–10.0x` multiplier), and `[E]`/`[Space]` strikes oscillating chisel passes to morph the stone into faceted jewelry.
 - **FR-8.4 Diamond Buffing Wheel (`BuffingWheelStation`)**: Accepts any exposed jade piece (`PolishLevel < 0.99`); holding `[E]` polishes surface smoothness from `0.45` up to `0.98` (`+35%` Mirror Polish valuation bonus).
+
+### FR-9: Economy Progression, Boulder Origins, VIP Auctions & Workshop Upgrades
+- **FR-9.1 Player Progression Ranks (`PlayerProgression`)**: Tracks per-player lifetime earnings, pieces sold, and crafted items via NGO `NetworkVariable`s across four ranks:
+  - **Apprentice** (`$0`, `0%` bonus) -> **Cutter** (`$1,200`, `+5%` appraisal bonus) -> **Master Appraiser** (`$4,500`, `+12%` appraisal bonus) -> **Jade Tycoon** (`$12,000`, `+20%` appraisal bonus).
+  - Rank progress bar displays below `WalletPanel` in `GameHUD`, and promotions trigger a server-verified `ClientRpc` toast.
+- **FR-9.2 Specialized Boulder Origins (`BoulderOrigin`)**: `RockData` and `RockNetworkState` embed geological origin metadata (`RiverGravel`, `MountainQuarry`, `MoSha`, `OldMineLaoKeng`) with translucency, purity, crack-risk, and value multipliers (`MountainQuarryBoulder.asset` `1.15x`, `OldMineLaoKengBoulder.asset` `1.35x` with elevated Apple/Lavender/Imperial odds).
+- **FR-9.3 VIP Auction Pavilion (`VipAuctionHouse`)**: Live server-authoritative auction house featuring rotating certified boulders (`OldMineLaoKeng`, `MoSha`, `MountainQuarry`), `[E]` Start / Bid and `[B]` Jump Bid inputs, anti-snipe timer extensions (`7s`), dynamic NPC rival bidders (*Baron Wu*, *Lady Lin*, *Collector Zhao*, *Merchant Song*), NGO peer bidding, gavel payout/delivery, and a top-center `VipAuctionBanner` HUD ticker.
+- **FR-9.4 Workshop Tool Upgrades (`WorkshopUpgradeStation`)**: Server-authoritative shared workshop upgrades cycleable with `[R]` and purchasable with `[E]` at `UpgradeBenchStation`:
+  - **High-Power 365nm UV Torch** (`$450`, Apprentice+): extends inspection range (`3.0m -> 4.5m`), adds `UV 365NM PRO` deep clarity/crack telemetry, and partially penetrates tape wrapping.
+  - **Laser-Guided Wire Saw** (`$950`, Cutter+): faster cutting (`2.5s -> 1.35s`), `115%` precision cut value retention (`cutEfficiency = 1.15f`), and live crimson saw laser guide (`LaserGuideBeam`).
+  - **Automated Hydraulic Clamps** (`$1,400`, Cutter+): auto-starts & auto-retracts `CuttingSawStation` on clamp and grants `+25%` processing speed + wider sweet spots (`±0.06`) across all Milestone 4 lapidary stations.
 
 ---
 

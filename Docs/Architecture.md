@@ -23,8 +23,8 @@ Assets/
 ├── Scripts/
 │   ├── Audio/                  # BazaarSoundscape.cs, ProximityVoiceManager.cs
 │   ├── Core/                   # GameSettingsManager.cs, SaveSlotManager.cs
-│   ├── Economy/                # JadeTraderNPC.cs, PlayerWallet.cs
-│   ├── Editor/                 # SceneSetupHelper.cs, VisualImprovementsSetup.cs, LapidaryStationsSetup.cs, AudioAssetGenerator.cs, MaterialURPConverter.cs
+│   ├── Economy/                # JadeTraderNPC.cs, PlayerWallet.cs, PlayerProgression.cs, WorkshopUpgradeStation.cs, VipAuctionHouse.cs
+│   ├── Editor/                 # SceneSetupHelper.cs, VisualImprovementsSetup.cs, LapidaryStationsSetup.cs, Milestone5Setup.cs, AudioAssetGenerator.cs, MaterialURPConverter.cs
 │   ├── Environment/            # LowPolyMeshGenerator.cs, MiningPile.cs, LobbyCameraController.cs
 │   ├── Jade/                   # ProceduralRock.cs, ProceduralRockGenerator.cs, RockData.cs, JadeQuality.cs, RockImpactBreaker.cs, LapidaryMeshGenerator.cs
 │   ├── Player/                 # PlayerInteraction.cs, PlayerVisuals.cs, LowPolyCharacterBuilder.cs
@@ -66,6 +66,9 @@ Instead of serializing vertex/triangle arrays over the network, `ProceduralRock`
 | **Core Drilling Press** | `CoreDrillingStation` | Server bore pressure simulation | `NetworkVariable` state/pressure/progress + spawns `CraftedForm.CylindricalCore` `ProceduralRock` |
 | **Carving Lathe** | `CarvingLatheStation` | Server chisel pass evaluation | `NetworkVariable` recipe/passes/quality + `SubmitChiselPassServerRpc` -> morphs into `CarvedPendant`/`CarvedBangle` |
 | **Diamond Buffing Wheel** | `BuffingWheelStation` | Server polish progression | `NetworkVariable` polish progress + incremental `ProceduralRock.ServerSetPolishLevel` (`_Smoothness`) |
+| **Player Progression** | `PlayerProgression` (on `Player.prefab`) | Server tracks sales & crafts | `NetworkVariable<int>` earnings/sales/crafts + `NetworkVariable<LapidaryRank>` + `NotifyRankUpClientRpc` |
+| **Tool Upgrades** | `WorkshopUpgradeStation` (`UpgradeBenchStation`) | Server validates rank/funds & unlocks | `NetworkVariable<bool>` flags (`UVTorch`, `LaserWireSaw`, `HydraulicClamps`) + `RequestPurchaseUpgradeServerRpc` |
+| **VIP Auctions** | `VipAuctionHouse` (`VipAuctionPavilion`) | Server auction timer, NPC & peer bids | `NetworkVariable` state/bid/leader/countdown + `RequestStartAuctionServerRpc` / `RequestPlaceBidServerRpc` + `BroadcastAuctionEventClientRpc` |
 
 ---
 
@@ -88,14 +91,15 @@ Instead of serializing vertex/triangle arrays over the network, `ProceduralRock`
 - `PlayerVisuals.cs`: Manages local first-person viewmodel (`FPHands`, `ShadowCastingMode.Off`) vs local shadow caster (`ThirdPersonAvatar`, `ShadowCastingMode.ShadowsOnly`) and remote player full visibility (`ShadowCastingMode.On`), driving `PlayerAnimatorController.controller` (`Speed`, `Mining`).
 
 ### 4.5 UI (`GameHUD.cs`, `GameMenuController.cs`), Voice Chat (`ProximityVoiceManager.cs`) & Audio (`BazaarSoundscape.cs`)
-- `GameHUD.cs` builds `GameHUDCanvas` (dynamic/animated panels: prompt bar, typewriter dialogue box, **Lapidary Mini-Game precision gauge**, torch card, transaction toast) and `GameHUDStaticCanvas` (persistent `CrosshairRing`, `WalletPanel`, top-left `SessionBadge`, and `VoiceStatusBadge` pill) in `Awake()` with zero per-frame allocations.
-- `GameMenuController.cs` provides full-screen cozy uGUI screens (`MainMenu`, `NewGame`, scrollable `LoadGame`, `JoinMultiplayer`, two-column `Settings` with Vivox microphone device/mode/gain/output controls, `ControlsGuide`, and multiplayer-safe `[Esc]` `PauseMenu`) backed by `GameSettingsManager` (`PlayerPrefs`) and `SaveSlotManager` (JSON save slots under `Application.persistentDataPath/Saves`).
+- `GameHUD.cs` builds `GameHUDCanvas` (dynamic/animated panels: prompt bar, typewriter dialogue box, **Lapidary Mini-Game precision gauge**, **VIP Auction Live Ticker Banner**, torch card with origin & UV Pro telemetry, transaction toast) and `GameHUDStaticCanvas` (persistent `CrosshairRing`, `WalletPanel`, `RankBadgePanel`, top-left `SessionBadge`, and `VoiceStatusBadge` pill) in `Awake()` with zero per-frame allocations.
+- `GameMenuController.cs` provides full-screen cozy uGUI screens (`MainMenu`, `NewGame`, scrollable `LoadGame`, `JoinMultiplayer`, two-column `Settings` with Vivox microphone device/mode/gain/output controls, `ControlsGuide`, and multiplayer-safe `[Esc]` `PauseMenu`) backed by `GameSettingsManager` (`PlayerPrefs`) and `SaveSlotManager` (JSON save slots under `Application.persistentDataPath/Saves`, persisting Host cash, progression stats, unlocked upgrades, and procedural/crafted rocks).
 - `ProximityVoiceManager.cs` (`NetworkBehaviour` on `VoiceChatManager`) manages UGS -> `AuthenticationService` -> `VivoxService` (`16.13.0`) initialization, server-synced 3D positional channels (`ConversationalDistance = 4m`, `AudibleDistance = 24m`, `InverseByDistance`), 10 Hz spatial tracking via `Set3DPosition`, Open Mic `[M]` mute toggle, and optional Push-to-Talk `[V]`.
-- `BazaarSoundscape.cs` plays 2D valley ambience scaled by `GameSettingsManager.AmbientVolume` while 3D spatial `AudioSource`s (`spatialBlend = 1.0`) sit on `CuttingWorkbench`, `WindowGrindingStation`, `CoreDrillingStation`, `CarvingLatheStation`, `BuffingWheelStation`, `TraderStall`, `MiningQuarry`, `Campfire_Hearth`, and `Player.prefab`.
+- `BazaarSoundscape.cs` plays 2D valley ambience scaled by `GameSettingsManager.AmbientVolume` while 3D spatial `AudioSource`s (`spatialBlend = 1.0`) sit on `CuttingWorkbench`, `WindowGrindingStation`, `CoreDrillingStation`, `CarvingLatheStation`, `BuffingWheelStation`, `UpgradeBenchStation`, `VipAuctionPavilion`, `TraderStall`, `MiningQuarry`, `Campfire_Hearth`, and `Player.prefab`.
 
 ### 4.6 Editor Automation
 - `SceneSetupHelper.cs` (`SeekingForJade/Setup Prototype Scene`): One-click scene, prefab, workstation, quarry, trader, and test rock assembly.
 - `VisualImprovementsSetup.cs` (`SeekingForJade/Apply Visual Improvements`): Bazaar canopy, dressing props, lighting, and HUD setup.
 - `LapidaryStationsSetup.cs` (`SeekingForJade/Setup Milestone 4 Lapidary Stations`): Builds all 4 Milestone 4 lapidary courtyard stations and triggers audio wiring.
+- `Milestone5Setup.cs` (`SeekingForJade/Setup Milestone 5 (Progression, Upgrades & VIP Auction)`): Configures specialized rock origin presets, updates `Player.prefab`, adds saw `LaserGuideBeam`, and constructs `UpgradeBenchStation` & `VipAuctionPavilion`.
 - `AudioAssetGenerator.cs` (`SeekingForJade/Audio/Generate & Wire Workshop Audio`): Synthesizes WAV clips, configures `AudioImporter` settings, and wires all scene/prefab audio references.
 - `MaterialURPConverter.cs`: Batch-upgrades legacy Built-in materials to URP Lit / Particles Unlit.
