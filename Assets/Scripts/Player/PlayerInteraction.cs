@@ -671,6 +671,57 @@ namespace SeekingForJade.Player
                         activeBuffHold = null;
                     }
 
+                    // Check Workshop Upgrade Bench
+                    WorkshopUpgradeStation upgradeBench = hit.collider.GetComponentInParent<WorkshopUpgradeStation>();
+                    if (upgradeBench != null)
+                    {
+                        PlayerProgression localProg = PlayerProgression.LocalInstance;
+                        PlayerWallet localWallet = PlayerWallet.LocalInstance;
+                        LapidaryRank playerRank = localProg != null ? localProg.Rank : LapidaryRank.Apprentice;
+                        int playerCash = localWallet != null ? localWallet.Cash : 0;
+
+                        currentPrompt = upgradeBench.GetInteractionPrompt(playerRank, playerCash);
+                        if (keyboard.rKey.wasPressedThisFrame)
+                        {
+                            upgradeBench.CycleSelectionLocal();
+                            return;
+                        }
+                        if (interactPressed)
+                        {
+                            upgradeBench.RequestPurchaseSelectedLocal();
+                            return;
+                        }
+                    }
+
+                    // Check VIP Auction Pavilion
+                    VipAuctionHouse auctionHouse = hit.collider.GetComponentInParent<VipAuctionHouse>();
+                    if (auctionHouse != null)
+                    {
+                        ulong localClientId = (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+                            ? NetworkManager.Singleton.LocalClientId
+                            : 0;
+                        currentPrompt = auctionHouse.GetInteractionPrompt(localClientId);
+
+                        if (auctionHouse.State == AuctionState.Idle && interactPressed)
+                        {
+                            auctionHouse.RequestStartAuctionLocal();
+                            return;
+                        }
+                        if (auctionHouse.State == AuctionState.ActiveBidding)
+                        {
+                            if (interactPressed)
+                            {
+                                auctionHouse.RequestPlaceBidLocal(isJumpBid: false);
+                                return;
+                            }
+                            if (buyPressed)
+                            {
+                                auctionHouse.RequestPlaceBidLocal(isJumpBid: true);
+                                return;
+                            }
+                        }
+                    }
+
                     // Check Mining Pile
                     MiningPile mine = hit.collider.GetComponentInParent<MiningPile>();
                     if (mine != null)
@@ -766,6 +817,25 @@ namespace SeekingForJade.Player
                     {
                         if (rock.IsMarketDisplay)
                         {
+                            if (VipAuctionHouse.Instance != null && VipAuctionHouse.Instance.IsAuctionLotRock(rock))
+                            {
+                                ulong localClientId = (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+                                    ? NetworkManager.Singleton.LocalClientId
+                                    : 0;
+                                currentPrompt = VipAuctionHouse.Instance.GetInteractionPrompt(localClientId);
+                                if (interactPressed)
+                                {
+                                    VipAuctionHouse.Instance.RequestPlaceBidLocal(isJumpBid: false);
+                                    return;
+                                }
+                                if (buyPressed)
+                                {
+                                    VipAuctionHouse.Instance.RequestPlaceBidLocal(isJumpBid: true);
+                                    return;
+                                }
+                                return;
+                            }
+
                             currentPrompt = $"[E] or [B] Buy {rock.Data?.rockName ?? "Boulder"} (${rock.MarketPrice}) | [F] Inspect with Torch";
                             if (interactPressed || buyPressed)
                             {

@@ -105,6 +105,13 @@ namespace SeekingForJade.UI
         private TextMeshProUGUI miniGameHintText;
         private float miniGameHideTimer = 0f;
 
+        // VIP Auction Live Ticker Banner
+        private GameObject auctionBannerRoot;
+        private UnityEngine.UI.Image auctionBannerBorder;
+        private TextMeshProUGUI auctionHeaderText;
+        private TextMeshProUGUI auctionTimerText;
+        private TextMeshProUGUI auctionDetailsText;
+
         public bool IsDialogueTyping => dialogueRoot != null && dialogueRoot.activeSelf && dialogueRevealChars < dialogueFullText.Length;
 
         public static GameHUD EnsureExists()
@@ -181,6 +188,7 @@ namespace SeekingForJade.UI
                 if (torchRoot != null) torchRoot.SetActive(false);
                 if (toastRoot != null) toastRoot.SetActive(false);
                 if (miniGameRoot != null) miniGameRoot.SetActive(false);
+                if (auctionBannerRoot != null) auctionBannerRoot.SetActive(false);
             }
         }
 
@@ -402,7 +410,7 @@ namespace SeekingForJade.UI
             Debug.Log(sb.ToString());
         }
 
-        public void SetTorchInspection(ProceduralRock rock, int mode, bool isTapeBlocked)
+        public void SetTorchInspection(ProceduralRock rock, int mode, bool isTapeBlocked, bool hasHighPowerUv = false)
         {
             if (torchRoot == null) return;
 
@@ -422,27 +430,29 @@ namespace SeekingForJade.UI
             switch (mode)
             {
                 case 0:
-                    torchModeBadgeText.text = "WARM 3000K";
+                    torchModeBadgeText.text = hasHighPowerUv ? "WARM PRO" : "WARM 3000K";
                     torchModeBadgeBg.color = new Color(0.84f, 0.64f, 0.22f, 1f);
                     break;
                 case 1:
-                    torchModeBadgeText.text = "COOL 6500K";
+                    torchModeBadgeText.text = hasHighPowerUv ? "COOL PRO" : "COOL 6500K";
                     torchModeBadgeBg.color = new Color(0.45f, 0.74f, 0.90f, 1f);
                     break;
                 default:
-                    torchModeBadgeText.text = "UV 365NM";
+                    torchModeBadgeText.text = hasHighPowerUv ? "UV 365NM PRO" : "UV 365NM";
                     torchModeBadgeBg.color = new Color(0.60f, 0.34f, 0.92f, 1f);
                     break;
             }
 
             string stoneName = rock.Data != null ? rock.Data.rockName : "Raw Boulder";
+            string originTag = BoulderOriginUtility.GetShortTag(rock.Origin);
             string priceSuffix = rock.IsMarketDisplay ? $"  <color=#F2CB63>${rock.MarketPrice:N0}</color>" : "";
-            torchTitleText.text = $"{stoneName} <color=#B8C4B8>({rock.WeightKg:F1} kg)</color>{priceSuffix}";
+            torchTitleText.text = $"{stoneName} <color=#B8C4B8>({rock.WeightKg:F1} kg)</color>{priceSuffix}\n<size=13><color=#88D9AA>ORIGIN: {originTag}</color></size>";
 
-            torchTapeWarningRoot.SetActive(isTapeBlocked);
-            torchDataRoot.SetActive(!isTapeBlocked);
+            bool allowUvPenetration = isTapeBlocked && hasHighPowerUv && mode == 2;
+            torchTapeWarningRoot.SetActive(isTapeBlocked && !allowUvPenetration);
+            torchDataRoot.SetActive(!isTapeBlocked || allowUvPenetration);
 
-            if (isTapeBlocked) return;
+            if (isTapeBlocked && !allowUvPenetration) return;
 
             JadeQuality q = rock.Quality;
             torchWaterFill.fillAmount = Mathf.Clamp01(q.translucency);
@@ -451,7 +461,9 @@ namespace SeekingForJade.UI
             string waterTier = q.translucency > 0.8f ? "Glass Species (Crystal Clear)" :
                                q.translucency > 0.45f ? "Ice Species (Bright Glow)" :
                                q.translucency > 0.2f ? "Fine Sand (Shallow)" : "Dry Stone (Opaque)";
-            torchWaterText.text = $"Water Level: <color=#FBF0D9>{waterTier}</color>";
+            torchWaterText.text = hasHighPowerUv
+                ? $"Water Level: <color=#FBF0D9>{waterTier}</color> ({Mathf.RoundToInt(q.translucency * 100f)}%)"
+                : $"Water Level: <color=#FBF0D9>{waterTier}</color>";
 
             Color swatchCol = q.primaryColor;
             swatchCol.a = 1f;
@@ -463,10 +475,18 @@ namespace SeekingForJade.UI
                               q.rarity == JadeRarity.BeanGreen ? "Muted Bean Green" : "Chalky Grey Stone";
             torchHueText.text = $"Core Hue: <color=#{ColorUtility.ToHtmlStringRGB(swatchCol)}>{hueLabel}</color>";
 
-            if (mode == 0)
+            if (allowUvPenetration)
             {
-                torchDetailLine1.text = $"Depth: ~{Mathf.Lerp(0.2f, 2.8f, q.translucency):F1} cm optical penetration";
-                torchDetailLine2.text = "Tip: Check hue consistency around all faces.";
+                torchDetailLine1.text = $"UV Pro Deep Scan: Clarity {Mathf.RoundToInt(q.purity * 100f)}%  ·  Cut Est ~${rock.GetEstimatedValue() * 3:N0}";
+                torchDetailLine2.text = $"Fissures {Mathf.RoundToInt(q.crackSeverity * 100f)}% (penetrating opaque tape)";
+                torchDetailLine2.color = q.crackSeverity > 0.4f ? WarningRedColor : PositiveGreenColor;
+            }
+            else if (mode == 0)
+            {
+                torchDetailLine1.text = hasHighPowerUv
+                    ? $"Depth: ~{Mathf.Lerp(0.3f, 3.6f, q.translucency):F1} cm optical penetration (+UV Pro)"
+                    : $"Depth: ~{Mathf.Lerp(0.2f, 2.8f, q.translucency):F1} cm optical penetration";
+                torchDetailLine2.text = BoulderOriginUtility.GetSummaryHint(rock.Origin);
                 torchDetailLine2.color = MutedTextColor;
             }
             else if (mode == 1)
@@ -475,14 +495,20 @@ namespace SeekingForJade.UI
                                q.purity > 0.4f ? "Medium Grain (Light Cotton Flecks)" : "Coarse Grain (Rough Inclusions)";
                 torchDetailLine1.text = $"Crust Grain: {grain}";
                 bool highCrack = q.crackSeverity > 0.4f;
-                torchDetailLine2.text = highCrack ? "Risk: Noticeable surface fissures detected!" : "Fissures: Clean outer crust (low risk)";
+                torchDetailLine2.text = hasHighPowerUv
+                    ? $"Fissure Risk: {Mathf.RoundToInt(q.crackSeverity * 100f)}%  ·  Purity {Mathf.RoundToInt(q.purity * 100f)}%"
+                    : (highCrack ? "Risk: Noticeable surface fissures detected!" : "Fissures: Clean outer crust (low risk)");
                 torchDetailLine2.color = highCrack ? WarningRedColor : PositiveGreenColor;
             }
             else
             {
-                torchDetailLine1.text = "UV Reaction: Inert / Natural (Type-A Jadeite)";
-                torchDetailLine2.text = "Scan: No polymer resin or dye injection detected.";
-                torchDetailLine2.color = PositiveGreenColor;
+                torchDetailLine1.text = hasHighPowerUv
+                    ? $"UV 365nm Pro: Type-A Natural  ·  Purity {Mathf.RoundToInt(q.purity * 100f)}%  ·  Value ~${rock.GetEstimatedValue():N0}"
+                    : "UV Reaction: Inert / Natural (Type-A Jadeite)";
+                torchDetailLine2.text = hasHighPowerUv
+                    ? $"Deep Fissure Index: {Mathf.RoundToInt(q.crackSeverity * 100f)}%  ·  Range 4.5m Active"
+                    : "Scan: No polymer resin or dye injection detected.";
+                torchDetailLine2.color = hasHighPowerUv && q.crackSeverity > 0.45f ? WarningRedColor : PositiveGreenColor;
             }
         }
 
@@ -569,6 +595,35 @@ namespace SeekingForJade.UI
             miniGameHideTimer = 0f;
         }
 
+        public void SetAuctionBanner(bool visible, string header, string details, string timerText, bool urgent)
+        {
+            InitializeIfNeeded();
+            if (auctionBannerRoot == null) return;
+
+            if (!visible)
+            {
+                auctionBannerRoot.SetActive(false);
+                return;
+            }
+
+            if (!auctionBannerRoot.activeSelf)
+            {
+                auctionBannerRoot.SetActive(true);
+            }
+
+            if (auctionHeaderText != null) auctionHeaderText.text = header ?? "VIP JADE AUCTION";
+            if (auctionDetailsText != null) auctionDetailsText.text = details ?? "";
+            if (auctionTimerText != null)
+            {
+                auctionTimerText.text = timerText ?? "";
+                auctionTimerText.color = urgent ? WarningRedColor : GoldBorderColor;
+            }
+            if (auctionBannerBorder != null)
+            {
+                auctionBannerBorder.color = urgent ? WarningRedColor : GoldBorderColor;
+            }
+        }
+
         private static string FormatKeyBadges(string input)
         {
             return input
@@ -600,6 +655,7 @@ namespace SeekingForJade.UI
             BuildDialoguePanel(hudCanvas.transform);
             BuildMiniGamePanel(hudCanvas.transform);
             BuildTorchInspectionPanel(hudCanvas.transform);
+            BuildAuctionBannerPanel(hudCanvas.transform);
             BuildWalletPanel(staticHudCanvas.transform, hudCanvas.transform);
         }
 
@@ -1241,6 +1297,51 @@ namespace SeekingForJade.UI
             miniGameHintText.richText = true;
 
             miniGameRoot.SetActive(false);
+        }
+
+        private void BuildAuctionBannerPanel(Transform parent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, "VipAuctionBanner", out RectTransform borderRt, out RectTransform innerRt, PanelBgDeepColor, GoldBorderColor, 2f);
+            auctionBannerRoot = borderObj;
+            auctionBannerBorder = borderObj.GetComponent<UnityEngine.UI.Image>();
+
+            borderRt.anchorMin = new Vector2(0.5f, 1f);
+            borderRt.anchorMax = new Vector2(0.5f, 1f);
+            borderRt.pivot = new Vector2(0.5f, 1f);
+            borderRt.anchoredPosition = new Vector2(0f, -24f);
+            borderRt.sizeDelta = new Vector2(560f, 76f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.VerticalLayoutGroup innerVlg = innerRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            innerVlg.padding = new RectOffset(18, 18, 10, 10);
+            innerVlg.spacing = 4f;
+            innerVlg.childControlWidth = true;
+            innerVlg.childControlHeight = true;
+            innerVlg.childForceExpandWidth = true;
+            innerVlg.childForceExpandHeight = false;
+
+            GameObject topRow = new GameObject("TopRow");
+            topRow.transform.SetParent(innerRt, false);
+            UnityEngine.UI.HorizontalLayoutGroup hlg = topRow.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            hlg.spacing = 10f;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = true;
+
+            auctionHeaderText = CreateTMPText(topRow.transform, "AuctionHeader", "VIP JADE AUCTION", 14.5f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Left);
+            auctionTimerText = CreateTMPText(topRow.transform, "AuctionTimer", "25s", 16f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Right);
+
+            auctionDetailsText = CreateTMPText(innerRt, "AuctionDetails", "", 15.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            auctionDetailsText.richText = true;
+            auctionDetailsText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            auctionBannerRoot.SetActive(false);
         }
 
         private GameObject CreateFramedPanel(Transform parent, string name, out RectTransform outerRt, out RectTransform innerRt, Color bgColor, Color borderColor, float borderPx)

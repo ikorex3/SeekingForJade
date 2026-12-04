@@ -194,7 +194,7 @@ namespace SeekingForJade.Tools
                         {
                             rock.InspectWithLight(hit.point, hit.normal, spotLight.color, spotLight.intensity, currentMode, true);
                         }
-                        GameHUD.EnsureExists().SetTorchInspection(rock, currentMode, true);
+                        GameHUD.EnsureExists().SetTorchInspection(rock, currentMode, true, hasUvUpgrade);
                         return;
                     }
 
@@ -206,7 +206,7 @@ namespace SeekingForJade.Tools
                     rock.InspectWithLight(hit.point, hit.normal, spotLight.color, spotLight.intensity, currentMode, hasUvUpgrade);
 
                     spotLight.innerSpotAngle = Mathf.Lerp(activeBaseInnerAngle, spotLight.spotAngle * 0.78f, proximity * alignment);
-                    GameHUD.EnsureExists().SetTorchInspection(rock, currentMode, false);
+                    GameHUD.EnsureExists().SetTorchInspection(rock, currentMode, false, hasUvUpgrade);
                     return;
                 }
             }
