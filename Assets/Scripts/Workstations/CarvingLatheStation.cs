@@ -1,3 +1,4 @@
+using SeekingForJade.Economy;
 using SeekingForJade.Jade;
 using SeekingForJade.Player;
 using Unity.Netcode;
@@ -172,6 +173,12 @@ namespace SeekingForJade.Workstations
                 sweetMin = 0.32f;
                 sweetMax = 0.68f;
             }
+
+            if (WorkshopUpgradeStation.HasHydraulicClamps)
+            {
+                sweetMin = Mathf.Max(0.05f, sweetMin - 0.06f);
+                sweetMax = Mathf.Min(0.95f, sweetMax + 0.06f);
+            }
         }
 
         public bool ServerLoadRock(ProceduralRock rock)
@@ -252,18 +259,18 @@ namespace SeekingForJade.Workstations
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        public void SubmitChiselPassServerRpc(float cursorPos01)
+        public void SubmitChiselPassServerRpc(float cursorPos01, RpcParams rpcParams = default)
         {
-            ServerSubmitChiselPass(cursorPos01);
+            ServerSubmitChiselPass(cursorPos01, rpcParams.Receive.SenderClientId);
         }
 
         public void SubmitChiselPassLocal(float cursorPos01)
         {
             if (IsSpawned) SubmitChiselPassServerRpc(cursorPos01);
-            else ServerSubmitChiselPass(cursorPos01);
+            else ServerSubmitChiselPass(cursorPos01, 0);
         }
 
-        private void ServerSubmitChiselPass(float cursorPos01)
+        private void ServerSubmitChiselPass(float cursorPos01, ulong clientId)
         {
             if (State != LatheState.Loaded && State != LatheState.Carving) return;
 
@@ -313,6 +320,7 @@ namespace SeekingForJade.Workstations
             {
                 CraftedForm targetForm = Recipe == LatheRecipe.Bangle ? CraftedForm.CarvedBangle : CraftedForm.CarvedPendant;
                 mountedRock.ServerApplyCarvedForm(targetForm, localAverageQuality);
+                PlayerProgression.GetForClient(clientId)?.ServerRecordCraftedPiece();
 
                 if (IsSpawned)
                 {

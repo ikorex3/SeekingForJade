@@ -84,6 +84,11 @@ namespace SeekingForJade.UI
         private TextMeshProUGUI voiceStatusText;
         private GameObject walletRoot;
         private TextMeshProUGUI walletAmountText;
+        private GameObject rankBadgeRoot;
+        private UnityEngine.UI.Image rankBadgeBorder;
+        private TextMeshProUGUI rankTitleText;
+        private TextMeshProUGUI rankProgressText;
+        private UnityEngine.UI.Image rankProgressFill;
         private GameObject toastRoot;
         private CanvasGroup toastGroup;
         private TextMeshProUGUI toastText;
@@ -491,6 +496,32 @@ namespace SeekingForJade.UI
             if (!string.IsNullOrEmpty(transactionMsg))
             {
                 ShowToast(transactionMsg, transactionMsg.StartsWith("+"));
+            }
+        }
+
+        public void SetRankStatus(string rankLabel, string progressText, float progress01, Color badgeColor)
+        {
+            InitializeIfNeeded();
+            if (rankBadgeRoot == null) return;
+
+            rankBadgeRoot.SetActive(true);
+            if (rankTitleText != null)
+            {
+                rankTitleText.text = rankLabel;
+                rankTitleText.color = badgeColor;
+            }
+            if (rankBadgeBorder != null)
+            {
+                rankBadgeBorder.color = new Color(badgeColor.r, badgeColor.g, badgeColor.b, 0.78f);
+            }
+            if (rankProgressText != null)
+            {
+                rankProgressText.text = progressText;
+            }
+            if (rankProgressFill != null)
+            {
+                rankProgressFill.fillAmount = Mathf.Clamp01(progress01);
+                rankProgressFill.color = badgeColor;
             }
         }
 
@@ -1005,7 +1036,70 @@ namespace SeekingForJade.UI
             UnityEngine.UI.LayoutElement amtLe = walletAmountText.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
             amtLe.flexibleWidth = 1f;
 
-            // Floating Transaction Toast below wallet
+            // Rank & Progression Badge right below WalletPanel
+            GameObject rankBorder = CreateFramedPanel(staticParent, "RankBadgePanel", out RectTransform rankRt, out RectTransform rankInner, PanelBgColor, new Color(MutedTextColor.r, MutedTextColor.g, MutedTextColor.b, 0.78f), 1.5f);
+            rankBadgeRoot = rankBorder;
+            rankBadgeBorder = rankBorder.GetComponent<UnityEngine.UI.Image>();
+            rankRt.anchorMin = new Vector2(1f, 1f);
+            rankRt.anchorMax = new Vector2(1f, 1f);
+            rankRt.pivot = new Vector2(1f, 1f);
+            rankRt.anchoredPosition = new Vector2(-28f, -86f);
+            rankRt.sizeDelta = new Vector2(252f, 52f);
+
+            UnityEngine.UI.VerticalLayoutGroup rbVlg = rankBorder.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            rbVlg.padding = new RectOffset(2, 2, 2, 2);
+            rbVlg.childControlWidth = true;
+            rbVlg.childControlHeight = true;
+            rbVlg.childForceExpandWidth = true;
+            rbVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.VerticalLayoutGroup riVlg = rankInner.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            riVlg.padding = new RectOffset(12, 12, 6, 7);
+            riVlg.spacing = 4f;
+            riVlg.childControlWidth = true;
+            riVlg.childControlHeight = true;
+            riVlg.childForceExpandWidth = true;
+            riVlg.childForceExpandHeight = false;
+
+            GameObject rankTopRow = new GameObject("RankTopRow");
+            rankTopRow.transform.SetParent(rankInner, false);
+            UnityEngine.UI.HorizontalLayoutGroup rtHlg = rankTopRow.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            rtHlg.spacing = 6f;
+            rtHlg.childControlWidth = true;
+            rtHlg.childControlHeight = true;
+            rtHlg.childForceExpandWidth = true;
+
+            rankTitleText = CreateTMPText(rankTopRow.transform, "RankTitle", "APPRENTICE", 13f, FontStyles.Bold, MutedTextColor, TextAlignmentOptions.Left);
+            rankProgressText = CreateTMPText(rankTopRow.transform, "RankProgress", "$0 / $1,200", 12.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Right);
+
+            GameObject rpBgObj = new GameObject("RankProgressBg");
+            rpBgObj.transform.SetParent(rankInner, false);
+            UnityEngine.UI.Image rpBg = rpBgObj.AddComponent<UnityEngine.UI.Image>();
+            rpBg.sprite = roundedPanelSprite;
+            rpBg.type = UnityEngine.UI.Image.Type.Sliced;
+            rpBg.color = new Color(0.03f, 0.05f, 0.04f, 0.92f);
+            rpBg.raycastTarget = false;
+            UnityEngine.UI.LayoutElement rpLe = rpBgObj.AddComponent<UnityEngine.UI.LayoutElement>();
+            rpLe.minHeight = 6f;
+            rpLe.preferredHeight = 6f;
+
+            GameObject rpFillObj = new GameObject("RankProgressFill");
+            rpFillObj.transform.SetParent(rpBgObj.transform, false);
+            rankProgressFill = rpFillObj.AddComponent<UnityEngine.UI.Image>();
+            rankProgressFill.sprite = roundedPanelSprite;
+            rankProgressFill.type = UnityEngine.UI.Image.Type.Filled;
+            rankProgressFill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+            rankProgressFill.fillOrigin = 0;
+            rankProgressFill.fillAmount = 0f;
+            rankProgressFill.color = JadeAccentColor;
+            rankProgressFill.raycastTarget = false;
+            RectTransform rpfRt = rpFillObj.GetComponent<RectTransform>();
+            rpfRt.anchorMin = Vector2.zero;
+            rpfRt.anchorMax = Vector2.one;
+            rpfRt.offsetMin = new Vector2(1f, 1f);
+            rpfRt.offsetMax = new Vector2(-1f, -1f);
+
+            // Floating Transaction Toast below RankBadgePanel
             GameObject toastBorder = CreateFramedPanel(dynamicParent, "TransactionToast", out RectTransform toastRt, out RectTransform toastInner, PanelBgDeepColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.55f), 1.5f);
             toastRoot = toastBorder;
             toastGroup = toastBorder.AddComponent<CanvasGroup>();
@@ -1016,7 +1110,7 @@ namespace SeekingForJade.UI
             toastRt.anchorMin = new Vector2(1f, 1f);
             toastRt.anchorMax = new Vector2(1f, 1f);
             toastRt.pivot = new Vector2(1f, 1f);
-            toastRt.anchoredPosition = new Vector2(-28f, -88f);
+            toastRt.anchoredPosition = new Vector2(-28f, -146f);
             toastRt.sizeDelta = new Vector2(360f, 38f);
 
             UnityEngine.UI.VerticalLayoutGroup tbVlg = toastBorder.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();

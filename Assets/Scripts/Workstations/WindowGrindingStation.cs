@@ -21,6 +21,9 @@ namespace SeekingForJade.Workstations
         public const float SweetMin = 0.32f;
         public const float SweetMax = 0.76f;
 
+        public static float EffectiveSweetMin => WorkshopUpgradeStation.HasHydraulicClamps ? Mathf.Max(0.05f, SweetMin - 0.06f) : SweetMin;
+        public static float EffectiveSweetMax => WorkshopUpgradeStation.HasHydraulicClamps ? Mathf.Min(0.95f, SweetMax + 0.06f) : SweetMax;
+
         [Header("Mount & Tool References")]
         [SerializeField] private Transform rockMountPoint;
         [SerializeField] private Transform grinderArm;
@@ -169,11 +172,16 @@ namespace SeekingForJade.Workstations
 
             if (serverGrindHeld)
             {
-                localProgress = Mathf.Min(1f, localProgress + dt * 0.32f);
+                bool hydraulic = WorkshopUpgradeStation.HasHydraulicClamps;
+                float speedMult = hydraulic ? 1.25f : 1.0f;
+                float sMin = EffectiveSweetMin;
+                float sMax = EffectiveSweetMax;
+
+                localProgress = Mathf.Min(1f, localProgress + dt * 0.32f * speedMult);
                 localHeat = Mathf.Clamp01(localHeat + dt * 0.38f);
 
                 float sampleScore;
-                if (localHeat >= SweetMin && localHeat <= SweetMax)
+                if (localHeat >= sMin && localHeat <= sMax)
                 {
                     sampleScore = 1f;
                 }
@@ -183,7 +191,7 @@ namespace SeekingForJade.Workstations
                 }
                 else
                 {
-                    sampleScore = Mathf.Lerp(0.55f, 0.9f, Mathf.InverseLerp(0f, SweetMin, localHeat));
+                    sampleScore = Mathf.Lerp(0.55f, 0.9f, Mathf.InverseLerp(0f, sMin, localHeat));
                 }
 
                 qualitySamplesSum += sampleScore;

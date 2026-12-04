@@ -449,14 +449,14 @@ namespace SeekingForJade.Player
                             }
 
                             string heatZone = grinder.Heat > 0.85f ? "<color=#F56B47>OVERHEAT!</color>" :
-                                              (grinder.Heat >= WindowGrindingStation.SweetMin && grinder.Heat <= WindowGrindingStation.SweetMax ? "<color=#6EEB82>SWEET SPOT</color>" : "Warming");
+                                              (grinder.Heat >= WindowGrindingStation.EffectiveSweetMin && grinder.Heat <= WindowGrindingStation.EffectiveSweetMax ? "<color=#6EEB82>SWEET SPOT</color>" : "Warming");
                             GameHUD.EnsureExists().ShowMiniGame(
                                 "KAI CHUANG · WINDOW GRINDING",
                                 $"{Mathf.RoundToInt(grinder.Progress * 100f)}%  ({heatZone})",
                                 grinder.Progress,
                                 grinder.Heat,
-                                WindowGrindingStation.SweetMin,
-                                WindowGrindingStation.SweetMax,
+                                WindowGrindingStation.EffectiveSweetMin,
+                                WindowGrindingStation.EffectiveSweetMax,
                                 "[Hold E] Grind Window   ·   [Q] Eject Boulder"
                             );
                             currentPrompt = "[Hold E] Grind Window (keep heat in green zone) | [Q] Eject";
@@ -513,14 +513,14 @@ namespace SeekingForJade.Player
                             }
 
                             string pressZone = drill.Pressure > 0.85f ? "<color=#F56B47>EXCESS PRESSURE!</color>" :
-                                               (drill.Pressure >= CoreDrillingStation.SweetMin && drill.Pressure <= CoreDrillingStation.SweetMax ? "<color=#6EEB82>STEADY BORE</color>" : "Low Pressure");
+                                               (drill.Pressure >= CoreDrillingStation.EffectiveSweetMin && drill.Pressure <= CoreDrillingStation.EffectiveSweetMax ? "<color=#6EEB82>STEADY BORE</color>" : "Low Pressure");
                             GameHUD.EnsureExists().ShowMiniGame(
                                 "CORE DRILLING PRESS",
                                 $"{Mathf.RoundToInt(drill.Progress * 100f)}%  ({pressZone})",
                                 drill.Progress,
                                 drill.Pressure,
-                                CoreDrillingStation.SweetMin,
-                                CoreDrillingStation.SweetMax,
+                                CoreDrillingStation.EffectiveSweetMin,
+                                CoreDrillingStation.EffectiveSweetMax,
                                 "[Hold E] Drill Jade Core   ·   [Q] Eject Slab"
                             );
                             currentPrompt = "[Hold E] Drill Cylindrical Core | [Q] Eject";
