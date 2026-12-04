@@ -43,6 +43,8 @@ namespace SeekingForJade.Core
             public CraftedForm craftedForm;
             public float craftQuality;
             public bool hasCoreDrilled;
+            public BoulderOrigin boulderOrigin;
+            public float originValueMultiplier = 1.0f;
 
             public static SavedRockRecord FromRock(ProceduralRock rock)
             {
@@ -73,7 +75,9 @@ namespace SeekingForJade.Core
                     polishLevel = s.PolishLevel,
                     craftedForm = s.CraftedForm,
                     craftQuality = s.CraftQuality,
-                    hasCoreDrilled = s.HasCoreDrilled
+                    hasCoreDrilled = s.HasCoreDrilled,
+                    boulderOrigin = s.Origin,
+                    originValueMultiplier = s.OriginValueMultiplier > 0.01f ? s.OriginValueMultiplier : 1.0f
                 };
             }
 
@@ -106,7 +110,9 @@ namespace SeekingForJade.Core
                     PolishLevel = polishLevel,
                     CraftedForm = craftedForm,
                     CraftQuality = craftQuality,
-                    HasCoreDrilled = hasCoreDrilled
+                    HasCoreDrilled = hasCoreDrilled,
+                    Origin = boulderOrigin,
+                    OriginValueMultiplier = originValueMultiplier > 0.01f ? originValueMultiplier : 1.0f
                 };
             }
         }

@@ -45,6 +45,10 @@ namespace SeekingForJade.Jade
         public float CraftQuality;
         public bool HasCoreDrilled;
 
+        // Milestone 5: Specialized geological origins
+        public BoulderOrigin Origin;
+        public float OriginValueMultiplier;
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref RockSeed);
@@ -81,6 +85,9 @@ namespace SeekingForJade.Jade
             serializer.SerializeValue(ref CraftedForm);
             serializer.SerializeValue(ref CraftQuality);
             serializer.SerializeValue(ref HasCoreDrilled);
+
+            serializer.SerializeValue(ref Origin);
+            serializer.SerializeValue(ref OriginValueMultiplier);
         }
 
         public bool Equals(RockNetworkState other)
@@ -110,7 +117,9 @@ namespace SeekingForJade.Jade
                    Mathf.Approximately(PolishLevel, other.PolishLevel) &&
                    CraftedForm == other.CraftedForm &&
                    Mathf.Approximately(CraftQuality, other.CraftQuality) &&
-                   HasCoreDrilled == other.HasCoreDrilled;
+                   HasCoreDrilled == other.HasCoreDrilled &&
+                   Origin == other.Origin &&
+                   Mathf.Approximately(OriginValueMultiplier, other.OriginValueMultiplier);
         }
     }
 
@@ -125,6 +134,8 @@ namespace SeekingForJade.Jade
         [Header("Generated Attributes")]
         [SerializeField] private float weightKg;
         [SerializeField] private JadeQuality quality;
+        [SerializeField] private BoulderOrigin boulderOrigin = BoulderOrigin.RiverGravel;
+        [SerializeField] private float originValueMultiplier = 1.0f;
         [SerializeField] private bool isInitialized = false;
         [SerializeField] private bool isSliced = false;
         [SerializeField] private bool isTapeWrapped = false;
@@ -177,6 +188,8 @@ namespace SeekingForJade.Jade
         public int Seed => rockSeed;
         public float WeightKg => weightKg;
         public JadeQuality Quality => quality;
+        public BoulderOrigin Origin => boulderOrigin;
+        public float OriginValueMultiplier => originValueMultiplier;
         public bool IsSliced => isSliced;
         public bool IsTapeWrapped => isTapeWrapped;
         public CutMethod Method => cutMethod;
@@ -262,6 +275,8 @@ namespace SeekingForJade.Jade
             craftedForm = state.CraftedForm;
             craftQuality = state.CraftQuality;
             hasCoreDrilled = state.HasCoreDrilled;
+            boulderOrigin = state.Origin;
+            originValueMultiplier = state.OriginValueMultiplier > 0.01f ? state.OriginValueMultiplier : 1.0f;
 
             if (rockData == null && !state.RockDataName.IsEmpty)
             {
@@ -380,7 +395,9 @@ namespace SeekingForJade.Jade
                 PolishLevel = polishLevel,
                 CraftedForm = craftedForm,
                 CraftQuality = craftQuality,
-                HasCoreDrilled = hasCoreDrilled
+                HasCoreDrilled = hasCoreDrilled,
+                Origin = boulderOrigin,
+                OriginValueMultiplier = originValueMultiplier
             };
         }
 
@@ -474,6 +491,8 @@ namespace SeekingForJade.Jade
                 rockData = source.rockData;
                 rockSeed = source.rockSeed;
                 quality = source.quality;
+                boulderOrigin = source.boulderOrigin;
+                originValueMultiplier = source.originValueMultiplier > 0.01f ? source.originValueMultiplier : 1.0f;
             }
 
             weightKg = Mathf.Max(0.25f, newWeightKg);
@@ -617,11 +636,19 @@ namespace SeekingForJade.Jade
                 JadeRarity rolledRarity = rockData.RollRarity(seed + 17);
                 quality = JadeQuality.Generate(rolledRarity, seed + 99);
                 isTapeWrapped = rockData.isTapeWrappedDefault;
+
+                boulderOrigin = rockData.origin;
+                originValueMultiplier = Mathf.Max(0.5f, rockData.originValueMultiplier);
+                quality.translucency = Mathf.Clamp01(quality.translucency + rockData.translucencyBonus);
+                quality.purity = Mathf.Clamp01(quality.purity + rockData.purityBonus);
+                quality.crackSeverity = Mathf.Clamp01(quality.crackSeverity + rockData.crackRiskModifier);
             }
             else
             {
                 weightKg = 5.0f;
                 quality = JadeQuality.Generate(JadeRarity.BeanGreen, seed);
+                boulderOrigin = BoulderOrigin.RiverGravel;
+                originValueMultiplier = 1.0f;
             }
 
             if (TryGetComponent<RockImpactBreaker>(out var breaker))
@@ -640,6 +667,8 @@ namespace SeekingForJade.Jade
             rockData = parent.rockData;
             rockSeed = parent.rockSeed;
             quality = parent.quality;
+            boulderOrigin = parent.boulderOrigin;
+            originValueMultiplier = parent.originValueMultiplier > 0.01f ? parent.originValueMultiplier : 1.0f;
             weightKg = sliceWeight;
             isTapeWrapped = parent.isTapeWrapped;
             isSliced = true;
@@ -660,7 +689,7 @@ namespace SeekingForJade.Jade
             PushLocalStateToNetwork();
         }
 
-        public void MarkAsSawCut()
+        public void MarkAsSawCut(float efficiency = 1.0f)
         {
             isSliced = true;
             if (craftedForm == CraftedForm.RawBoulder)
@@ -668,7 +697,7 @@ namespace SeekingForJade.Jade
                 craftedForm = CraftedForm.CutSlab;
             }
             cutMethod = CutMethod.PrecisionSaw;
-            cutEfficiency = 1.0f;
+            cutEfficiency = Mathf.Clamp(efficiency, 0.25f, 1.25f);
             UpdateWindowPatchVisual();
             ApplyVisualProperties();
             PushLocalStateToNetwork();
@@ -709,9 +738,9 @@ namespace SeekingForJade.Jade
         /// Real-time optical inspection. Projects a subsurface halo through the crust
         /// reflecting internal jade color saturation and translucency depth.
         /// </summary>
-        public void InspectWithLight(Vector3 hitPoint, Vector3 hitNormal, Color torchColor, float torchIntensity, int mode)
+        public void InspectWithLight(Vector3 hitPoint, Vector3 hitNormal, Color torchColor, float torchIntensity, int mode, bool highPowerUv = false)
         {
-            if (isTapeWrapped)
+            if (isTapeWrapped && !(highPowerUv && mode == 2))
             {
                 if (haloLight != null) haloLight.enabled = false;
                 return;
@@ -728,10 +757,12 @@ namespace SeekingForJade.Jade
 
             haloObj.transform.position = hitPoint + hitNormal * 0.14f;
 
-            Color haloColor = Color.Lerp(quality.primaryColor, torchColor, 0.15f);
+            Color haloColor = Color.Lerp(quality.primaryColor, torchColor, isTapeWrapped ? 0.45f : 0.15f);
             haloLight.color = haloColor;
-            haloLight.range = Mathf.Lerp(0.35f, 0.95f, quality.translucency);
-            haloLight.intensity = Mathf.Lerp(0.22f, 1.15f, quality.translucency);
+            float baseRange = Mathf.Lerp(0.35f, 0.95f, quality.translucency);
+            float baseIntensity = Mathf.Lerp(0.22f, 1.15f, quality.translucency);
+            haloLight.range = highPowerUv ? baseRange * 1.22f : baseRange;
+            haloLight.intensity = isTapeWrapped ? baseIntensity * 0.48f : (highPowerUv ? Mathf.Min(1.35f, baseIntensity * 1.18f) : baseIntensity);
             haloLight.enabled = true;
 
             haloTimer = 0.15f;
@@ -926,7 +957,8 @@ namespace SeekingForJade.Jade
             };
 
             float polishMult = Mathf.Lerp(1.0f, 1.35f, polishLevel);
-            return quality.CalculateValue(weightKg, exposedRatio, cutEfficiency * craftMult * polishMult);
+            float originMult = originValueMultiplier > 0.01f ? originValueMultiplier : 1.0f;
+            return quality.CalculateValue(weightKg, exposedRatio, cutEfficiency * craftMult * polishMult * originMult);
         }
 
         public string GetDisplayLabel()
