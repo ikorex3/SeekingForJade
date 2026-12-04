@@ -44,3 +44,65 @@
 - [x] High-stakes VIP auction room with live bidding wars (`VipAuctionHouse.cs` + `VipAuctionPavilion`, pedestal preview, anti-snipe timer, NPC rival bidders + NGO peer bidding wars, and gavel delivery).
 - [x] Specialized boulder origins (`BoulderOrigin`: `RiverGravel`, `MountainQuarry`, `MoSha`, `OldMineLaoKeng`, plus `MountainQuarryBoulder.asset` and `OldMineLaoKengBoulder.asset`).
 - [x] Tool upgrades: High-power 365nm UV torches, laser-guided wire saws (`115%` value retention), and automated hydraulic clamps (`WorkshopUpgradeStation.cs` + `UpgradeBenchStation`, persisted in `SaveSlotManager.cs`).
+
+---
+
+## Future Roadmap (Milestones 6–9)
+
+## Milestone 6: Character Animations, Multiplayer Sync & Expressive Bazaar ⏳
+> **Goal**: Replace static/local-only player visuals with full server/owner-replicated animations across NGO peers, visible third-person flashlight aim, player emotes, and a living animated Master Chen NPC.
+
+- [ ] **Networked Locomotion & Posture Sync (`PlayerVisuals.cs`)**:
+  - Replace local-only `CharacterController.velocity` speed estimation with synchronized NGO locomotion state (`NetworkVariable` movement speed, grounded/airborne jump state, sprint blend, and camera pitch head/upper-body tilt) so all remote peers animate smoothly instead of sliding.
+- [ ] **Full Action & Crafting Animations Across Peers**:
+  - Replicate action triggers and sustained poses via NGO `NetworkVariable` / `ClientRpc`: two-handed boulder carry pose, throw & smash wind-up, mining quarry pickaxe swing, precision station working poses (sawing, window grinding, core drilling, lathe chiseling, buffing), and player-to-player rock handoff/swap.
+  - Sync third-person inspection flashlight beam/cone toggle & spectrum color (`Warm` / `Cool` / `UV`) so co-op friends can watch each other inspect boulders in real time.
+- [ ] **Expressive Co-op Emotes (`[G]` Radial / Hotkey Wheel)**:
+  - Add synchronized social emotes (Wave, Point toward boulder/station, Applaud at VIP Auction gavel win, Celebrate rare *Imperial Glass* / *Lavender* discovery) replicated via NGO `ClientRpc` alongside 3D Vivox proximity chat.
+- [ ] **Animated Master Chen NPC (`JadeTraderNPC.cs` + `Trader_Character`)**:
+  - Animate Master Chen behind the bazaar stall with idle breathing/weight-shift, welcoming greeting gesture, attentive lean during dialogue, brass-scale weighing inspection gesture, and delighted reaction to high-tier jade appraisals.
+
+## Milestone 7: Interactive Shop Camera, Bargaining & Quest System ⏳
+> **Goal**: Make shop browsing tactile and cinematic while guiding progression through structured promotion exams and shared co-op collector orders.
+
+- [ ] **Cinematic Shop Focus Camera (`ShopCameraController`)**:
+  - Pressing `[E]` at Master Chen's display table or `UpgradeBenchStation` smoothly transitions the camera into close-up focus on the active item without freezing multiplayer gameplay.
+  - Support `[A]`/`[D]` or mouse wheel to glide smoothly between stall boulders / bench upgrades, Left-Mouse drag to rotate the candidate boulder `360°`, and `[F]`/`[T]` to shine the inspection torch directly in close-up inspection mode.
+  - Handle live multiplayer state gracefully: remote peers see the browsing player inspecting the stall; if another player buys the focused boulder mid-inspection, the camera smoothly shifts to an adjacent slot with a clear toast.
+- [ ] **Merchant Bargaining / Haggle Mechanic (`JadeTraderNPC.cs`)**:
+  - Allow one negotiation attempt per display boulder (`[H]` or UI action in close-up shop mode) to ask Master Chen for a `-10%` to `-15%` discount, with success odds and counter-offers influenced by the player's `LapidaryRank` and server-authoritative negotiated pricing.
+- [ ] **Two-Tier Quest & Commission System (`QuestManager` `NetworkBehaviour`)**:
+  - **Fixed Promotion Exams (Skill & Process Progression, Anti-RNG)**: Structured milestone tasks assigned by Master Chen (e.g., clean saw cut, *Kāi Chuāng* window exposure, crafted core/pendant/bangle, VIP auction participation) that verify core mastery rather than pure luck and act as prerequisites for rank promotions and valley zone unlocks.
+  - **Shared Co-op Collector Orders Board**: Repeatable room-wide contracts from NPC buyers (*Baron Wu*, *Lady Lin*, *Collector Zhao*) requesting specific rarity tiers, carved forms, or mirror polish for `+30%–50%` payout bonuses where teammates can collaborate on different crafting steps.
+- [ ] **Quest Tracker HUD & JSON Persistence**:
+  - Add a compact, toggleable Quest Tracker widget to `GameHUD` (`GameHUDCanvas`) with live objective counters, completion toasts, and full server-authoritative save/restore integration in `SaveSlotManager.cs`.
+
+## Milestone 8: Expanding Valley Locations, Trophy Showcase & Day/Night Bazaar ⏳
+> **Goal**: Seamlessly expand the single-scene valley as players earn higher ranks, let players curate their greatest jade masterpieces, and introduce an atmospheric Day/Night cycle tailored for subsurface torch play.
+
+- [ ] **Seamless Single-Scene Valley Expansion (Rank-Gated Zones)**:
+  - Expand `SampleScene.unity` seamlessly without loading screens so NGO peers retain full movement freedom and uninterrupted 3D Vivox proximity voice across zones; physical barriers (locked wooden bridge, cliff quarry gate, ancient mine seal) unlock server-authoritatively for the workshop upon completing Promotion Quests and persist in `SaveSlotManager.cs`:
+    - **Hpakant Riverbed** (*Cutter* exam unlock): Shallow river bend for foraging/panning smooth alluvial `RiverGravel` cobbles.
+    - **Highland Mountain Quarry** (*Master Appraiser* exam unlock): Elevated terraced cliffside yielding heavy high-weight `MountainQuarry` boulders with winch/cart drop-offs.
+    - **Old Mine *Lao Keng* Vault** (*Jade Tycoon* exam unlock): Secluded ancient seam outcrop and exclusive high-roller collector chamber.
+- [ ] **Masterpiece Trophy Showcase & Collector's Jade Compendium**:
+  - Add velvet Trophy Pedestals in the workshop where players can permanently mount favorite carved bangles, pendants, or legendary cut slabs (synchronized over NGO, saved in JSON saves, visible to visiting players, and granting a small passive prestige bonus to Master Chen's appraisals).
+  - Add a Collector's Jade Compendium panel accessible from the workshop / Pause Menu recording discovered `BoulderOrigin` types, `JadeRarity` tiers, `CraftedForm`s, and all-time highest single sale.
+- [ ] **Dynamic Day/Night Cycle & Night Lantern Shadow Market**:
+  - Smooth directional sun/moon lighting, sky tint, and automatic courtyard paper-lantern activation in dusk/night so flashlight subsurface jade translucency reads dramatically during evening inspections.
+  - Periodically host a time-limited **Night Lantern Shadow Auction** at `VipAuctionPavilion` with heightened rare/mystery lot frequency.
+
+## Milestone 9: Bazaar Toys, Cosmetics & Co-op Fun (Gold Sinks) ⏳
+> **Goal**: Give high-rank players joyful, social ways to spend surplus currency in multiplayer co-op sessions.
+
+- [ ] **Curiosities & Novelty Stall (`CuriositiesShop`)**:
+  - New bazaar vendor / stall offering purchasable co-op gadgets, consumables, and cosmetics synchronized across NGO peers.
+- [ ] **Size Elixirs (Shrink & Giant Pills)**:
+  - Consumable/toggle pills mutating a synced `NetworkVariable<float>` player scale (`0.45x` tiny artisan / `1.65x` towering tycoon), adjusting camera eye-height, footstep pitch/stride speed, and collider clearance cleanly.
+- [ ] **Vivox Proximity Megaphone (`ProximityVoiceManager.cs` Integration)**:
+  - Equipable brass bullhorn that broadcasts audio click/resonance and temporarily expands Vivox 3D audible range (`24m -> 80m+`) so players can call out rare finds or hype live VIP auctions across the entire valley.
+- [ ] **Synchronized Artisan Costumes & Headwear (`PlayerVisuals.cs`)**:
+  - Persistent unlockable hats & outfits rendered on `ThirdPersonAvatar` for all peers (Jade Merchant silk cap, Miner's headlamp helmet, Master Appraiser loupe visor, Jade Tycoon embroidered robe).
+- [ ] **Celebration Jade Fireworks & Multi-Boulder Handcart**:
+  - Launchable courtyard fireworks (`ParticleSystem` burst + spatial boom) to celebrate *Imperial Glass* discoveries or auction victories.
+  - Pushable low-poly wooden handcart capable of hauling `4–5` boulders back from the Riverbed or Highland Quarry in one trip (and giving shrunken teammates a ride).

@@ -37,6 +37,10 @@
 | **Milestone 3** | ✅ Complete | Multiplayer Synchronization (Saw, Trader, Wallets, Handoff), Vivox 3D Proximity Voice & Workshop Soundscapes |
 | **Milestone 4** | ✅ Complete | Lapidary Crafting & Processing Mini-Games (*Kāi Chuāng*, Core Drilling, Carving, Polishing) |
 | **Milestone 5** | ✅ Complete | Economy Progression Ranks, VIP Auction Pavilion, Specialized Origins & Tool Upgrades |
+| **Milestone 6** | ⏳ Planned | Multiplayer-Synced Character & NPC Animations, Visible Torch Beams & Co-op Emotes |
+| **Milestone 7** | ⏳ Planned | Cinematic Shop Focus Camera, Haggle System & Two-Tier Quests / Co-op Orders |
+| **Milestone 8** | ⏳ Planned | Seamless Valley Expansion (Riverbed, Quarry, Lao Keng Vault), Trophy Showcase & Day/Night Market |
+| **Milestone 9** | ⏳ Planned | Co-op Gold Sinks: Size Pills, Vivox Megaphone, Artisan Costumes, Fireworks & Handcart |
 
 ---
 

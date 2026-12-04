@@ -2,6 +2,14 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-04] - Roadmap Expansion (Milestones 6–9)
+**Branch**: `fannulain-branch`
+- **Detailed Future Milestones (`Docs/Implementation Plan.md`, `README.md`)**:
+  - Planned **Milestone 6**: Networked character locomotion/carry/crafting/flashlight-beam animations, `[G]` co-op emotes, and animated Master Chen NPC.
+  - Planned **Milestone 7**: Interactive `360°` close-up Shop Focus Camera (`[E]`/`[A]`/`[D]` + close-up torch inspection), Rank-scaled bargaining, anti-RNG Promotion Exams, and shared co-op Collector Orders Board.
+  - Planned **Milestone 8**: Seamless single-scene valley expansion (Hpakant Riverbed, Highland Mountain Quarry, Old Mine *Lao Keng* Vault), Masterpiece Trophy Showcase + Collector's Jade Compendium, and Day/Night cycle with Night Lantern Shadow Auctions.
+  - Planned **Milestone 9**: Co-op Bazaar gold sinks including Shrink/Giant size pills, Vivox 80m+ Megaphone integration, synced Artisan Costumes & Hats, celebration Jade Fireworks, and a multi-boulder wooden handcart.
+
 ### [2026-12-04] - Milestone 5: Economy, Progression & Metagame
 **Branch**: `fannulain-branch`
 - **Specialized Geological Boulder Origins (`RockData.cs`, `ProceduralRock.cs`, `Milestone5Setup.cs`)**:
