@@ -43,6 +43,8 @@ namespace SeekingForJade.Core
             public CraftedForm craftedForm;
             public float craftQuality;
             public bool hasCoreDrilled;
+            public BoulderOrigin boulderOrigin;
+            public float originValueMultiplier = 1.0f;
 
             public static SavedRockRecord FromRock(ProceduralRock rock)
             {
@@ -73,7 +75,9 @@ namespace SeekingForJade.Core
                     polishLevel = s.PolishLevel,
                     craftedForm = s.CraftedForm,
                     craftQuality = s.CraftQuality,
-                    hasCoreDrilled = s.HasCoreDrilled
+                    hasCoreDrilled = s.HasCoreDrilled,
+                    boulderOrigin = s.Origin,
+                    originValueMultiplier = s.OriginValueMultiplier > 0.01f ? s.OriginValueMultiplier : 1.0f
                 };
             }
 
@@ -106,7 +110,9 @@ namespace SeekingForJade.Core
                     PolishLevel = polishLevel,
                     CraftedForm = craftedForm,
                     CraftQuality = craftQuality,
-                    HasCoreDrilled = hasCoreDrilled
+                    HasCoreDrilled = hasCoreDrilled,
+                    Origin = boulderOrigin,
+                    OriginValueMultiplier = originValueMultiplier > 0.01f ? originValueMultiplier : 1.0f
                 };
             }
         }
@@ -122,6 +128,12 @@ namespace SeekingForJade.Core
             public string startingMode;
             public int hostCash;
             public int savedRockCount;
+            public int hostLifetimeEarnings;
+            public int hostTotalSales;
+            public int hostTotalCrafted;
+            public bool hasUvTorchUpgrade;
+            public bool hasLaserWireSaw;
+            public bool hasHydraulicClamps;
             public List<SavedRockRecord> rocks = new List<SavedRockRecord>();
         }
 
@@ -262,6 +274,21 @@ namespace SeekingForJade.Core
                 ActiveSave.hostCash = hostWallet.Cash;
             }
 
+            PlayerProgression hostProg = GetHostProgression();
+            if (hostProg != null)
+            {
+                ActiveSave.hostLifetimeEarnings = hostProg.LifetimeEarnings;
+                ActiveSave.hostTotalSales = hostProg.TotalSalesCount;
+                ActiveSave.hostTotalCrafted = hostProg.TotalCraftedCount;
+            }
+
+            if (WorkshopUpgradeStation.Instance != null)
+            {
+                ActiveSave.hasUvTorchUpgrade = WorkshopUpgradeStation.Instance.IsUvTorchUnlocked;
+                ActiveSave.hasLaserWireSaw = WorkshopUpgradeStation.Instance.IsLaserWireSawUnlocked;
+                ActiveSave.hasHydraulicClamps = WorkshopUpgradeStation.Instance.IsHydraulicClampsUnlocked;
+            }
+
             if (ActiveSave.rocks == null)
             {
                 ActiveSave.rocks = new List<SavedRockRecord>();
@@ -299,6 +326,25 @@ namespace SeekingForJade.Core
             if (hostWallet != null)
             {
                 hostWallet.ServerSetCash(ActiveSave.hostCash);
+            }
+
+            PlayerProgression hostProg = GetHostProgression();
+            if (hostProg != null)
+            {
+                hostProg.ServerRestoreProgression(
+                    ActiveSave.hostLifetimeEarnings,
+                    ActiveSave.hostTotalSales,
+                    ActiveSave.hostTotalCrafted
+                );
+            }
+
+            if (WorkshopUpgradeStation.Instance != null)
+            {
+                WorkshopUpgradeStation.Instance.ServerRestoreUpgrades(
+                    ActiveSave.hasUvTorchUpgrade,
+                    ActiveSave.hasLaserWireSaw,
+                    ActiveSave.hasHydraulicClamps
+                );
             }
 
             if (IsLoadingExistingSave && ActiveSave.rocks != null)
@@ -369,6 +415,15 @@ namespace SeekingForJade.Core
                 return PlayerWallet.GetForClient(NetworkManager.ServerClientId);
             }
             return PlayerWallet.LocalInstance;
+        }
+
+        private static PlayerProgression GetHostProgression()
+        {
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+            {
+                return PlayerProgression.GetForClient(NetworkManager.ServerClientId);
+            }
+            return PlayerProgression.LocalInstance;
         }
 
         private static string GetSavePath(string slotId)

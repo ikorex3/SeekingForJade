@@ -13,7 +13,7 @@
 1. **Authentic Stone Gambling Loop**: Forage free river stones or inspect candidate market boulders with optical torches before risking cash.
 2. **Physical 3D Mesh Slicing**: Real-time planar mesh slicing (`MeshSlicer`) cleaves boulders into halves or multi-chunk shards with procedural internal jade veins and flaws.
 3. **Multiplayer Bazaar & Social Tension**: Server-authoritative NGO workshop and bazaar where players cut stones live, hand off/swap boulders, and appraise slabs together.
-4. **Graduated Cutting Progression**: Crude Throw & Smash (`40%` value) -> Hand Saw (`75%`, planned) -> Workshop Drop Saw (`100%`) -> Industrial Wire Saw (`115%`, planned).
+4. **Graduated Cutting Progression**: Crude Throw & Smash (`40%` value) -> Workshop Drop Saw (`100%`) -> Laser-Guided Wire Saw (`115%` value retention).
 
 ---
 
@@ -36,7 +36,11 @@
 | **Milestone 2** | ✅ Complete | Cozy Low-Poly Visual Overhaul, Bazaar Dressing & Boulder Diversity |
 | **Milestone 3** | ✅ Complete | Multiplayer Synchronization (Saw, Trader, Wallets, Handoff), Vivox 3D Proximity Voice & Workshop Soundscapes |
 | **Milestone 4** | ✅ Complete | Lapidary Crafting & Processing Mini-Games (*Kāi Chuāng*, Core Drilling, Carving, Polishing) |
-| **Milestone 5** | ⏳ Planned | Economy Progression, VIP Auctions, Specialized Origins & Tool Upgrades |
+| **Milestone 5** | ✅ Complete | Economy Progression Ranks, VIP Auction Pavilion, Specialized Origins & Tool Upgrades |
+| **Milestone 6** | ⏳ Planned | Multiplayer-Synced Character & NPC Animations, Visible Torch Beams & Co-op Emotes |
+| **Milestone 7** | ⏳ Planned | Cinematic Shop Focus Camera, Haggle System & Two-Tier Quests / Co-op Orders |
+| **Milestone 8** | ⏳ Planned | Seamless Valley Expansion (Riverbed, Quarry, Lao Keng Vault), Trophy Showcase & Day/Night Market |
+| **Milestone 9** | ⏳ Planned | Co-op Gold Sinks: Size Pills, Vivox Megaphone, Artisan Costumes, Fireworks & Handcart |
 
 ---
 
@@ -51,11 +55,11 @@
 | :--- | :--- |
 | **`[W] [A] [S] [D]`** | Move |
 | **`[Space]` / `[Shift]`** | Jump / Sprint |
-| **`[E]` / `[Hold E]`** | Interact / Mount & Collect at Stations / **Hold `[E]`** to Grind, Drill, or Buff / Strike Lathe Pass / **Hand Off or Swap rock with another player** |
-| **`[R]`** (or **`[Space]`** on Lathe) | Strike Carving Lathe chisel pass (`[Space]`) / Switch Bangle vs Pendant recipe (`[R]`) |
+| **`[E]` / `[Hold E]`** | Interact / Mount & Collect at Stations / **Hold `[E]`** to Grind, Drill, or Buff / **Purchase Upgrade or Bid in VIP Auction** / **Hand Off or Swap rock with another player** |
+| **`[R]`** (or **`[Space]`** on Lathe) | Strike Carving Lathe chisel pass (`[Space]`) / Switch Bangle vs Pendant recipe (`[R]`) / **Cycle Workshop Upgrade Catalogue (`[R]`)** |
 | **`[M]`** | Mute / Unmute Vivox microphone (Open Mic default) |
 | **`[V]`** | Hold to transmit in Push-to-Talk voice mode (when enabled in Settings or Inspector) |
-| **`[B]`** | Quick Buy displayed boulder or nearest available candidate at Master Chen's stall |
+| **`[B]`** | Quick Buy at Master Chen's stall / **Place Jump Bid at VIP Auction Pavilion** |
 | **`[F]`** | Toggle Gemological Inspection Flashlight (shine on table boulders before buying) |
 | **`[T]`** | Cycle optical spectrum (`Warm 3000K` -> `Cool 6500K` -> `UV 365nm`) |
 | **`[Left Click]`** | Throw held rock (Throw & Smash: 3 jagged fragments, `-60%` value penalty) |

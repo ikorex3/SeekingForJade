@@ -1,3 +1,4 @@
+using SeekingForJade.Economy;
 using SeekingForJade.Jade;
 using SeekingForJade.UI;
 using Unity.Netcode;
@@ -166,8 +167,16 @@ namespace SeekingForJade.Tools
             inspectedRock = null;
             isInspectingTapeRock = false;
 
+            bool hasUvUpgrade = WorkshopUpgradeStation.HasUvTorchUpgrade;
+            float effectiveRange = hasUvUpgrade ? 4.5f : maxInspectionDistance;
+            float targetLightRange = hasUvUpgrade ? lightRange * 1.35f : lightRange;
+            if (!Mathf.Approximately(spotLight.range, targetLightRange))
+            {
+                spotLight.range = targetLightRange;
+            }
+
             Ray ray = new Ray(transform.position, transform.forward);
-            if (Physics.Raycast(ray, out RaycastHit hit, maxInspectionDistance))
+            if (Physics.Raycast(ray, out RaycastHit hit, effectiveRange))
             {
                 // Smoothly attenuate spotlight intensity up close to prevent URP 1/d^2 blowout
                 float closeT = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 1.85f, hit.distance));
@@ -180,20 +189,24 @@ namespace SeekingForJade.Tools
                     if (rock.IsTapeWrapped)
                     {
                         isInspectingTapeRock = true;
-                        spotLight.innerSpotAngle = 8f;
-                        GameHUD.EnsureExists().SetTorchInspection(rock, currentMode, true);
+                        spotLight.innerSpotAngle = hasUvUpgrade && currentMode == 2 ? 12f : 8f;
+                        if (hasUvUpgrade && currentMode == 2)
+                        {
+                            rock.InspectWithLight(hit.point, hit.normal, spotLight.color, spotLight.intensity, currentMode, true);
+                        }
+                        GameHUD.EnsureExists().SetTorchInspection(rock, currentMode, true, hasUvUpgrade);
                         return;
                     }
 
                     // Contact proximity & alignment
-                    float proximity = 1.0f - Mathf.Clamp01(hit.distance / maxInspectionDistance);
+                    float proximity = 1.0f - Mathf.Clamp01(hit.distance / effectiveRange);
                     float alignment = Mathf.Clamp01(Vector3.Dot(-hit.normal, transform.forward));
 
                     // Trigger calibrated subsurface optical halo without overexposing crust
-                    rock.InspectWithLight(hit.point, hit.normal, spotLight.color, spotLight.intensity, currentMode);
+                    rock.InspectWithLight(hit.point, hit.normal, spotLight.color, spotLight.intensity, currentMode, hasUvUpgrade);
 
                     spotLight.innerSpotAngle = Mathf.Lerp(activeBaseInnerAngle, spotLight.spotAngle * 0.78f, proximity * alignment);
-                    GameHUD.EnsureExists().SetTorchInspection(rock, currentMode, false);
+                    GameHUD.EnsureExists().SetTorchInspection(rock, currentMode, false, hasUvUpgrade);
                     return;
                 }
             }

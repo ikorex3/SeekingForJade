@@ -1,3 +1,4 @@
+using SeekingForJade.Economy;
 using SeekingForJade.Jade;
 using SeekingForJade.Player;
 using Unity.Netcode;
@@ -135,7 +136,8 @@ namespace SeekingForJade.Workstations
 
             if (serverBuffHeld)
             {
-                localProgress = Mathf.Min(1f, localProgress + dt * 0.36f);
+                float speedMult = WorkshopUpgradeStation.HasHydraulicClamps ? 1.25f : 1.0f;
+                localProgress = Mathf.Min(1f, localProgress + dt * 0.36f * speedMult);
 
                 if (localProgress - lastSyncedRockPolish >= 0.08f)
                 {

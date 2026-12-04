@@ -43,6 +43,8 @@ namespace SeekingForJade.Editor
             GenerateCoreDrillLoop($"{AudioFolder}/SFX_CoreDrill_Loop.wav", 2.5f);
             GenerateLatheChiselHit($"{AudioFolder}/SFX_LatheChisel_Hit.wav", 0.35f);
             GenerateBuffingWheelLoop($"{AudioFolder}/SFX_BuffingWheel_Loop.wav", 2.0f);
+            GenerateAuctionGavel($"{AudioFolder}/SFX_AuctionGavel.wav", 0.75f);
+            GenerateUpgradeChime($"{AudioFolder}/SFX_UpgradeChime.wav", 0.95f);
 
             AssetDatabase.Refresh();
 
@@ -61,6 +63,8 @@ namespace SeekingForJade.Editor
             ConfigureAudioImporter($"{AudioFolder}/SFX_CoreDrill_Loop.wav", forceToMono: true, AudioClipLoadType.CompressedInMemory, 0.7f);
             ConfigureAudioImporter($"{AudioFolder}/SFX_LatheChisel_Hit.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.75f);
             ConfigureAudioImporter($"{AudioFolder}/SFX_BuffingWheel_Loop.wav", forceToMono: true, AudioClipLoadType.CompressedInMemory, 0.7f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_AuctionGavel.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.8f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_UpgradeChime.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.8f);
 
             // 3. Wire clips into scene stations, ambient emitters, and prefabs
             WireSceneAudio();
@@ -219,6 +223,30 @@ namespace SeekingForJade.Editor
                 so.FindProperty("buffLoopSound").objectReferenceValue = buffLoop;
                 so.FindProperty("completeSound").objectReferenceValue = sliceSuccess;
                 so.FindProperty("clampSound").objectReferenceValue = pickupDrop;
+                so.ApplyModifiedProperties();
+            }
+
+            AudioClip gavelClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_AuctionGavel.wav");
+            AudioClip upgradeChime = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_UpgradeChime.wav");
+
+            WorkshopUpgradeStation upgradeBench = UnityEngine.Object.FindAnyObjectByType<WorkshopUpgradeStation>();
+            if (upgradeBench != null)
+            {
+                AudioSource benchSrc = EnsureAudioSource(upgradeBench.gameObject, spatialBlend: 1f, minDistance: 2f, maxDistance: 18f, loop: false, playOnAwake: false, volume: 0.85f);
+                SerializedObject so = new SerializedObject(upgradeBench);
+                so.FindProperty("audioSource").objectReferenceValue = benchSrc;
+                so.FindProperty("purchaseChimeSound").objectReferenceValue = upgradeChime;
+                so.ApplyModifiedProperties();
+            }
+
+            VipAuctionHouse auctionHouse = UnityEngine.Object.FindAnyObjectByType<VipAuctionHouse>();
+            if (auctionHouse != null)
+            {
+                AudioSource auctionSrc = EnsureAudioSource(auctionHouse.gameObject, spatialBlend: 1f, minDistance: 3f, maxDistance: 24f, loop: false, playOnAwake: false, volume: 0.90f);
+                SerializedObject so = new SerializedObject(auctionHouse);
+                so.FindProperty("audioSource").objectReferenceValue = auctionSrc;
+                so.FindProperty("gavelSound").objectReferenceValue = gavelClip;
+                so.FindProperty("bidChimeSound").objectReferenceValue = upgradeChime;
                 so.ApplyModifiedProperties();
             }
         }
@@ -577,6 +605,48 @@ namespace SeekingForJade.Editor
                 samples[i] = Mathf.Clamp((whir + lp * 0.26f) * 0.48f, -0.9f, 0.9f);
             }
             CrossfadeLoopEdges(samples, 1, 1024);
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateAuctionGavel(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            var rng = new System.Random(1212);
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float hit1 = (Mathf.Sin(2f * Mathf.PI * 190f * t) * 0.55f + Mathf.Sin(2f * Mathf.PI * 460f * t) * 0.25f) * Mathf.Exp(-t * 22f);
+                float t2 = t - 0.19f;
+                float hit2 = t2 > 0f
+                    ? (Mathf.Sin(2f * Mathf.PI * 205f * t2) * 0.58f + Mathf.Sin(2f * Mathf.PI * 490f * t2) * 0.26f) * Mathf.Exp(-t2 * 18f)
+                    : 0f;
+                float woodNoise = (float)(rng.NextDouble() * 2.0 - 1.0) * 0.15f * (Mathf.Exp(-t * 50f) + (t2 > 0f ? Mathf.Exp(-t2 * 50f) : 0f));
+                samples[i] = Mathf.Clamp(hit1 + hit2 + woodNoise, -0.92f, 0.92f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateUpgradeChime(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            float[] freqs = { 587.33f, 783.99f, 1174.66f }; // D5 - G5 - D6 pentatonic jade chime
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float sum = 0f;
+                for (int n = 0; n < freqs.Length; n++)
+                {
+                    float offset = n * 0.075f;
+                    if (t >= offset)
+                    {
+                        float dt = t - offset;
+                        sum += Mathf.Sin(2f * Mathf.PI * freqs[n] * dt) * Mathf.Exp(-dt * 4.5f) * (0.34f - n * 0.04f);
+                    }
+                }
+                samples[i] = Mathf.Clamp(sum, -0.9f, 0.9f);
+            }
             WriteWav(path, samples, 1);
         }
 

@@ -1,3 +1,4 @@
+using SeekingForJade.Economy;
 using SeekingForJade.Jade;
 using SeekingForJade.Player;
 using Unity.Netcode;
@@ -19,6 +20,9 @@ namespace SeekingForJade.Workstations
     {
         public const float SweetMin = 0.30f;
         public const float SweetMax = 0.75f;
+
+        public static float EffectiveSweetMin => WorkshopUpgradeStation.HasHydraulicClamps ? Mathf.Max(0.05f, SweetMin - 0.06f) : SweetMin;
+        public static float EffectiveSweetMax => WorkshopUpgradeStation.HasHydraulicClamps ? Mathf.Min(0.95f, SweetMax + 0.06f) : SweetMax;
 
         [Header("Mount & Tool References")]
         [SerializeField] private Transform slabMountPoint;
@@ -170,11 +174,16 @@ namespace SeekingForJade.Workstations
 
             if (serverDrillHeld)
             {
-                localProgress = Mathf.Min(1f, localProgress + dt * 0.28f);
+                bool hydraulic = WorkshopUpgradeStation.HasHydraulicClamps;
+                float speedMult = hydraulic ? 1.25f : 1.0f;
+                float sMin = EffectiveSweetMin;
+                float sMax = EffectiveSweetMax;
+
+                localProgress = Mathf.Min(1f, localProgress + dt * 0.28f * speedMult);
                 localPressure = Mathf.Clamp01(localPressure + dt * 0.42f);
 
                 float sampleScore;
-                if (localPressure >= SweetMin && localPressure <= SweetMax)
+                if (localPressure >= sMin && localPressure <= sMax)
                 {
                     sampleScore = 1f;
                 }
@@ -184,7 +193,7 @@ namespace SeekingForJade.Workstations
                 }
                 else
                 {
-                    sampleScore = Mathf.Lerp(0.55f, 0.90f, Mathf.InverseLerp(0f, SweetMin, localPressure));
+                    sampleScore = Mathf.Lerp(0.55f, 0.90f, Mathf.InverseLerp(0f, sMin, localPressure));
                 }
 
                 qualitySamplesSum += sampleScore;

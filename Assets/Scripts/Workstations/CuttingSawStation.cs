@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using SeekingForJade.Economy;
 using SeekingForJade.Jade;
 using SeekingForJade.Slicing;
 using Unity.Netcode;
@@ -33,6 +34,7 @@ namespace SeekingForJade.Workstations
 
         [Header("Feedback & FX")]
         [SerializeField] private ParticleSystem waterDustFx;
+        [SerializeField] private LineRenderer laserGuideLine;
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip sawMotorSound;
         [SerializeField] private AudioClip sawCutSound;
@@ -75,6 +77,20 @@ namespace SeekingForJade.Workstations
             if (sawArm != null)
             {
                 initialSawArmPos = sawArm.localPosition;
+            }
+
+            if (laserGuideLine == null)
+            {
+                Transform laserTf = transform.Find("LaserGuideBeam");
+                if (laserTf != null)
+                {
+                    laserTf.TryGetComponent(out laserGuideLine);
+                }
+            }
+
+            if (laserGuideLine != null)
+            {
+                laserGuideLine.enabled = false;
             }
 
             if (audioSource == null)
@@ -145,6 +161,16 @@ namespace SeekingForJade.Workstations
         {
             SawState activeState = State;
 
+            if (laserGuideLine != null)
+            {
+                bool showLaser = WorkshopUpgradeStation.HasLaserWireSaw &&
+                                 (activeState == SawState.RockLoaded || activeState == SawState.Cutting);
+                if (laserGuideLine.enabled != showLaser)
+                {
+                    laserGuideLine.enabled = showLaser;
+                }
+            }
+
             // Spin blade while cutting (local Y is cylinder axle)
             if (activeState == SawState.Cutting && sawBlade != null)
             {
@@ -214,6 +240,12 @@ namespace SeekingForJade.Workstations
             }
 
             OnRockLoaded?.Invoke(rock);
+
+            if (WorkshopUpgradeStation.HasHydraulicClamps)
+            {
+                StartCoroutine(ExecuteCutRoutine());
+            }
+
             return true;
         }
 
@@ -258,9 +290,10 @@ namespace SeekingForJade.Workstations
                 StartCuttingFeedback();
             }
 
+            float effectiveDuration = WorkshopUpgradeStation.HasLaserWireSaw ? 1.35f : cutDuration;
             while (cutProgress < 1f)
             {
-                cutProgress = Mathf.Min(1f, cutProgress + Time.deltaTime / cutDuration);
+                cutProgress = Mathf.Min(1f, cutProgress + Time.deltaTime / effectiveDuration);
                 if (IsSpawned)
                 {
                     netArmProgress.Value = cutProgress;
@@ -272,10 +305,11 @@ namespace SeekingForJade.Workstations
             PerformSlice();
 
             // Retract saw arm
+            float retractDuration = WorkshopUpgradeStation.HasHydraulicClamps ? 0.45f : 0.8f;
             float armPos = 1f;
             while (armPos > 0f)
             {
-                armPos = Mathf.Max(0f, armPos - Time.deltaTime / 0.8f);
+                armPos = Mathf.Max(0f, armPos - Time.deltaTime / retractDuration);
                 cutProgress = armPos;
                 if (IsSpawned)
                 {
@@ -340,11 +374,13 @@ namespace SeekingForJade.Workstations
                 GameObject pieceA = sliceResult.positiveSideObject;
                 GameObject pieceB = sliceResult.negativeSideObject;
 
+                float efficiency = WorkshopUpgradeStation.HasLaserWireSaw ? 1.15f : 1.0f;
+
                 // Configure piece A
                 if (pieceA.TryGetComponent<ProceduralRock>(out var rockA))
                 {
                     rockA.SetSliceData(sliceResult.localPlanePoint, sliceResult.localPlaneNormal, true);
-                    rockA.MarkAsSawCut();
+                    rockA.MarkAsSawCut(efficiency);
                 }
 
                 // Configure piece B
@@ -354,7 +390,7 @@ namespace SeekingForJade.Workstations
                 }
                 rockB.CopyFromParent(clampedRock, clampedRock.WeightKg * 0.5f);
                 rockB.SetSliceData(sliceResult.localPlanePoint, sliceResult.localPlaneNormal, false);
-                rockB.MarkAsSawCut();
+                rockB.MarkAsSawCut(efficiency);
 
                 // Ensure piece B is network-spawned when running under NGO server
                 if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening && NetworkManager.Singleton.IsServer)

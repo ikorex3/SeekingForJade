@@ -13,7 +13,13 @@ MonoBehaviour:
   m_Name: TapeWrappedMysteryBoulder
   m_EditorClassIdentifier: Assembly-CSharp::SeekingForJade.Jade.RockData
   rockName: Tape-Wrapped Mystery Boulder
+  origin: 0
   description: Completely wrapped in industrial yellow packing tape by a shrewd trader. The opaque plastic prevents any flashlight inspection. A true blind gamble!
+  originValueMultiplier: 1.1
+  translucencyBonus: 0
+  purityBonus: 0
+  crackRiskModifier: 0
+  isVipAuctionEligible: 0
   minWeightKg: 2
   maxWeightKg: 10
   basePurchasePrice: 400

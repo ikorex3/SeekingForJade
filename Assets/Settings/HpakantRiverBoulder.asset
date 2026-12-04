@@ -13,12 +13,19 @@ MonoBehaviour:
   m_Name: HpakantRiverBoulder
   m_EditorClassIdentifier: Assembly-CSharp::SeekingForJade.Jade.RockData
   rockName: Hpakant River Boulder
+  origin: 0
   description: A raw boulder harvested from northern riverbeds. Thick weathered yellowish-brown skin with potential jade core.
+  originValueMultiplier: 1
+  translucencyBonus: 0.05
+  purityBonus: 0
+  crackRiskModifier: -0.05
+  isVipAuctionEligible: 0
   minWeightKg: 1.5
   maxWeightKg: 12
   basePurchasePrice: 250
   crustMaterial: {fileID: 2100000, guid: bde2983f88390644ba851b55eaef54b6, type: 2}
   crustTint: {r: 0.55, g: 0.45, b: 0.35, a: 1}
+  isTapeWrappedDefault: 0
   rarityTable:
   - rarity: 0
     weight: 50

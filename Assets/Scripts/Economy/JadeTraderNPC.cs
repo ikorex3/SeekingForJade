@@ -258,16 +258,17 @@ namespace SeekingForJade.Economy
             ulong sellerClientId = rpcParams.Receive.SenderClientId;
             PlayerWallet sellerWallet = PlayerWallet.GetForClient(sellerClientId);
 
-            if (TrySellPlacedSlicesInternal(sellerWallet, out int totalEarnings, out int count, out int smashCount, out int craftedCount))
+            if (TrySellPlacedSlicesInternal(sellerClientId, sellerWallet, out int totalEarnings, out int count, out int smashCount, out int craftedCount, out int rankBonusPct))
             {
                 if (IsSpawned)
                 {
                     PlayCoinAudioClientRpc();
+                    string rankNote = rankBonusPct > 0 ? $" (+{rankBonusPct}% rank bonus included)" : "";
                     string methodMsg = smashCount > 0
-                        ? $"Sold {count} piece{(count > 1 ? "s" : "")} for ${totalEarnings:N0}. Shame about the smash cracks — use the saw next time!"
+                        ? $"Sold {count} piece{(count > 1 ? "s" : "")} for ${totalEarnings:N0}{rankNote}. Shame about the smash cracks — use the saw next time!"
                         : (craftedCount > 0
-                            ? $"Exquisite craftsmanship! Paid ${totalEarnings:N0} for {count} piece{(count > 1 ? "s" : "")} (including crafted lapidary work)!"
-                            : $"Clean work! Paid ${totalEarnings:N0} for {count} precision-cut jade piece{(count > 1 ? "s" : "")}!");
+                            ? $"Exquisite craftsmanship! Paid ${totalEarnings:N0} for {count} piece{(count > 1 ? "s" : "")}{rankNote}!"
+                            : $"Clean work! Paid ${totalEarnings:N0} for {count} precision-cut jade piece{(count > 1 ? "s" : "")}{rankNote}!");
                     ShowTraderDialogueClientRpc(methodMsg, BuildClientRpcParams(sellerClientId));
                 }
             }
@@ -279,26 +280,28 @@ namespace SeekingForJade.Economy
 
         public bool TrySellPlacedSlices(out int totalEarnings, out int count)
         {
-            return TrySellPlacedSlicesInternal(PlayerWallet.Instance, out totalEarnings, out count, out _, out _);
+            return TrySellPlacedSlicesInternal(0, PlayerWallet.Instance, out totalEarnings, out count, out _, out _, out _);
         }
 
-        private bool TrySellPlacedSlicesInternal(PlayerWallet sellerWallet, out int totalEarnings, out int count, out int smashCount, out int craftedCount)
+        private bool TrySellPlacedSlicesInternal(ulong sellerClientId, PlayerWallet sellerWallet, out int totalEarnings, out int count, out int smashCount, out int craftedCount, out int rankBonusPct)
         {
             totalEarnings = 0;
             count = 0;
             smashCount = 0;
             craftedCount = 0;
+            rankBonusPct = 0;
 
             if (IsSpawned && !IsServer) return false;
 
             CollectScaleRocks(scaleRockBuffer);
 
+            int rawSubtotal = 0;
             foreach (var rock in scaleRockBuffer)
             {
                 if (rock == null) continue;
 
                 int value = rock.GetEstimatedValue();
-                totalEarnings += value;
+                rawSubtotal += value;
                 count++;
                 if (rock.Method == CutMethod.RoughSmash) smashCount++;
                 if (rock.Form == CraftedForm.CylindricalCore ||
@@ -318,9 +321,18 @@ namespace SeekingForJade.Economy
                 }
             }
 
-            if (totalEarnings > 0)
+            if (rawSubtotal > 0)
             {
+                PlayerProgression sellerProg = IsSpawned
+                    ? PlayerProgression.GetForClient(sellerClientId)
+                    : PlayerProgression.LocalInstance;
+
+                float appraisalMult = sellerProg != null ? sellerProg.GetAppraisalMultiplier() : 1.0f;
+                rankBonusPct = sellerProg != null ? sellerProg.GetAppraisalBonusPercent() : 0;
+                totalEarnings = Mathf.Max(1, Mathf.RoundToInt(rawSubtotal * appraisalMult));
+
                 sellerWallet?.ServerAddMoney(totalEarnings, $"Sold {count} Jade Piece{(count > 1 ? "s" : "")}");
+                sellerProg?.ServerRecordSale(totalEarnings, count, craftedCount);
 
                 if (!IsSpawned && audioSource != null && coinSound != null)
                 {
@@ -367,6 +379,11 @@ namespace SeekingForJade.Economy
             int count = sawCount + smashCount + craftedCount;
             if (count > 0)
             {
+                PlayerProgression localProg = PlayerProgression.LocalInstance;
+                float appraisalMult = localProg != null ? localProg.GetAppraisalMultiplier() : 1.0f;
+                int bonusPct = localProg != null ? localProg.GetAppraisalBonusPercent() : 0;
+                int finalEstimate = Mathf.Max(1, Mathf.RoundToInt(totalVal * appraisalMult));
+
                 string breakdown = "";
                 if (craftedCount > 0)
                 {
@@ -390,7 +407,12 @@ namespace SeekingForJade.Economy
                     breakdown += " [Mirror Polished +35%]";
                 }
 
-                return $"[E] Sell {count} Jade Piece{(count > 1 ? "s" : "")}{breakdown} for ${totalVal:N0}";
+                if (bonusPct > 0)
+                {
+                    breakdown += $" [+{bonusPct}% Rank]";
+                }
+
+                return $"[E] Sell {count} Jade Piece{(count > 1 ? "s" : "")}{breakdown} for ${finalEstimate:N0}";
             }
 
             return "Scale Empty: Place Sliced, Windowed, or Crafted Jade here to sell";

@@ -449,14 +449,14 @@ namespace SeekingForJade.Player
                             }
 
                             string heatZone = grinder.Heat > 0.85f ? "<color=#F56B47>OVERHEAT!</color>" :
-                                              (grinder.Heat >= WindowGrindingStation.SweetMin && grinder.Heat <= WindowGrindingStation.SweetMax ? "<color=#6EEB82>SWEET SPOT</color>" : "Warming");
+                                              (grinder.Heat >= WindowGrindingStation.EffectiveSweetMin && grinder.Heat <= WindowGrindingStation.EffectiveSweetMax ? "<color=#6EEB82>SWEET SPOT</color>" : "Warming");
                             GameHUD.EnsureExists().ShowMiniGame(
                                 "KAI CHUANG · WINDOW GRINDING",
                                 $"{Mathf.RoundToInt(grinder.Progress * 100f)}%  ({heatZone})",
                                 grinder.Progress,
                                 grinder.Heat,
-                                WindowGrindingStation.SweetMin,
-                                WindowGrindingStation.SweetMax,
+                                WindowGrindingStation.EffectiveSweetMin,
+                                WindowGrindingStation.EffectiveSweetMax,
                                 "[Hold E] Grind Window   ·   [Q] Eject Boulder"
                             );
                             currentPrompt = "[Hold E] Grind Window (keep heat in green zone) | [Q] Eject";
@@ -513,14 +513,14 @@ namespace SeekingForJade.Player
                             }
 
                             string pressZone = drill.Pressure > 0.85f ? "<color=#F56B47>EXCESS PRESSURE!</color>" :
-                                               (drill.Pressure >= CoreDrillingStation.SweetMin && drill.Pressure <= CoreDrillingStation.SweetMax ? "<color=#6EEB82>STEADY BORE</color>" : "Low Pressure");
+                                               (drill.Pressure >= CoreDrillingStation.EffectiveSweetMin && drill.Pressure <= CoreDrillingStation.EffectiveSweetMax ? "<color=#6EEB82>STEADY BORE</color>" : "Low Pressure");
                             GameHUD.EnsureExists().ShowMiniGame(
                                 "CORE DRILLING PRESS",
                                 $"{Mathf.RoundToInt(drill.Progress * 100f)}%  ({pressZone})",
                                 drill.Progress,
                                 drill.Pressure,
-                                CoreDrillingStation.SweetMin,
-                                CoreDrillingStation.SweetMax,
+                                CoreDrillingStation.EffectiveSweetMin,
+                                CoreDrillingStation.EffectiveSweetMax,
                                 "[Hold E] Drill Jade Core   ·   [Q] Eject Slab"
                             );
                             currentPrompt = "[Hold E] Drill Cylindrical Core | [Q] Eject";
@@ -671,6 +671,57 @@ namespace SeekingForJade.Player
                         activeBuffHold = null;
                     }
 
+                    // Check Workshop Upgrade Bench
+                    WorkshopUpgradeStation upgradeBench = hit.collider.GetComponentInParent<WorkshopUpgradeStation>();
+                    if (upgradeBench != null)
+                    {
+                        PlayerProgression localProg = PlayerProgression.LocalInstance;
+                        PlayerWallet localWallet = PlayerWallet.LocalInstance;
+                        LapidaryRank playerRank = localProg != null ? localProg.Rank : LapidaryRank.Apprentice;
+                        int playerCash = localWallet != null ? localWallet.Cash : 0;
+
+                        currentPrompt = upgradeBench.GetInteractionPrompt(playerRank, playerCash);
+                        if (keyboard.rKey.wasPressedThisFrame)
+                        {
+                            upgradeBench.CycleSelectionLocal();
+                            return;
+                        }
+                        if (interactPressed)
+                        {
+                            upgradeBench.RequestPurchaseSelectedLocal();
+                            return;
+                        }
+                    }
+
+                    // Check VIP Auction Pavilion
+                    VipAuctionHouse auctionHouse = hit.collider.GetComponentInParent<VipAuctionHouse>();
+                    if (auctionHouse != null)
+                    {
+                        ulong localClientId = (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+                            ? NetworkManager.Singleton.LocalClientId
+                            : 0;
+                        currentPrompt = auctionHouse.GetInteractionPrompt(localClientId);
+
+                        if (auctionHouse.State == AuctionState.Idle && interactPressed)
+                        {
+                            auctionHouse.RequestStartAuctionLocal();
+                            return;
+                        }
+                        if (auctionHouse.State == AuctionState.ActiveBidding)
+                        {
+                            if (interactPressed)
+                            {
+                                auctionHouse.RequestPlaceBidLocal(isJumpBid: false);
+                                return;
+                            }
+                            if (buyPressed)
+                            {
+                                auctionHouse.RequestPlaceBidLocal(isJumpBid: true);
+                                return;
+                            }
+                        }
+                    }
+
                     // Check Mining Pile
                     MiningPile mine = hit.collider.GetComponentInParent<MiningPile>();
                     if (mine != null)
@@ -766,6 +817,25 @@ namespace SeekingForJade.Player
                     {
                         if (rock.IsMarketDisplay)
                         {
+                            if (VipAuctionHouse.Instance != null && VipAuctionHouse.Instance.IsAuctionLotRock(rock))
+                            {
+                                ulong localClientId = (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+                                    ? NetworkManager.Singleton.LocalClientId
+                                    : 0;
+                                currentPrompt = VipAuctionHouse.Instance.GetInteractionPrompt(localClientId);
+                                if (interactPressed)
+                                {
+                                    VipAuctionHouse.Instance.RequestPlaceBidLocal(isJumpBid: false);
+                                    return;
+                                }
+                                if (buyPressed)
+                                {
+                                    VipAuctionHouse.Instance.RequestPlaceBidLocal(isJumpBid: true);
+                                    return;
+                                }
+                                return;
+                            }
+
                             currentPrompt = $"[E] or [B] Buy {rock.Data?.rockName ?? "Boulder"} (${rock.MarketPrice}) | [F] Inspect with Torch";
                             if (interactPressed || buyPressed)
                             {

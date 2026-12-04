@@ -49,8 +49,9 @@ namespace SeekingForJade.Editor
             // 7. Apply Stylized Bazaar Canopy, Dressing & GameHUD
             VisualImprovementsSetup.ApplyVisualUpgradesToScene();
 
-            // 8. Build Milestone 4 Lapidary Stations & Wire Workshop Audio
+            // 8. Build Milestone 4 Lapidary Stations & Milestone 5 Courtyard Systems, then Wire Audio
             LapidaryStationsSetup.SetupLapidaryStations();
+            Milestone5Setup.SetupMilestone5();
             AudioAssetGenerator.GenerateAndWireAllAudio();
 
             // 9. Ensure fallback LobbyCamera exists for pre-Host / Disconnect view

@@ -3,6 +3,53 @@ using UnityEngine;
 
 namespace SeekingForJade.Jade
 {
+    public enum BoulderOrigin
+    {
+        RiverGravel = 0,
+        MountainQuarry = 1,
+        MoSha = 2,
+        OldMineLaoKeng = 3
+    }
+
+    public static class BoulderOriginUtility
+    {
+        public static string GetDisplayName(BoulderOrigin origin)
+        {
+            return origin switch
+            {
+                BoulderOrigin.RiverGravel => "River Gravel (Shui Shi)",
+                BoulderOrigin.MountainQuarry => "Mountain Quarry (Shan Shi)",
+                BoulderOrigin.MoSha => "Mo-Sha Black Sand",
+                BoulderOrigin.OldMineLaoKeng => "Old Mine (Lao Keng)",
+                _ => "River Gravel"
+            };
+        }
+
+        public static string GetShortTag(BoulderOrigin origin)
+        {
+            return origin switch
+            {
+                BoulderOrigin.RiverGravel => "RIVER GRAVEL",
+                BoulderOrigin.MountainQuarry => "MOUNTAIN QUARRY",
+                BoulderOrigin.MoSha => "MO-SHA BLACK",
+                BoulderOrigin.OldMineLaoKeng => "OLD MINE · LAO KENG",
+                _ => "RIVER GRAVEL"
+            };
+        }
+
+        public static string GetSummaryHint(BoulderOrigin origin)
+        {
+            return origin switch
+            {
+                BoulderOrigin.RiverGravel => "Smooth alluvial skin · Balanced water & low cracks",
+                BoulderOrigin.MountainQuarry => "Heavy rugged rind · High weight & fissure variance",
+                BoulderOrigin.MoSha => "Black iron-sand crust · High-risk Imperial vein odds",
+                BoulderOrigin.OldMineLaoKeng => "Ancient weathered skin · Finest glass water & +35% value",
+                _ => "Natural unworked jadeite boulder"
+            };
+        }
+    }
+
     [Serializable]
     public struct RarityWeight
     {
@@ -15,7 +62,15 @@ namespace SeekingForJade.Jade
     {
         [Header("Identity & Origin")]
         public string rockName = "Hpakant River Boulder";
+        public BoulderOrigin origin = BoulderOrigin.RiverGravel;
         [TextArea] public string description = "A raw boulder harvested from northern riverbeds. Thick weathered yellowish-brown skin with potential jade core.";
+
+        [Header("Origin Geological Modifiers")]
+        [Range(0.75f, 1.6f)] public float originValueMultiplier = 1.0f;
+        [Range(-0.25f, 0.25f)] public float translucencyBonus = 0f;
+        [Range(-0.25f, 0.25f)] public float purityBonus = 0f;
+        [Range(-0.30f, 0.30f)] public float crackRiskModifier = 0f;
+        public bool isVipAuctionEligible = false;
         
         [Header("Physical Attributes")]
         public float minWeightKg = 1.5f;

@@ -19,6 +19,7 @@ GameObject:
   - component: {fileID: 890162324943203640}
   - component: {fileID: 4809174299939528709}
   - component: {fileID: 5357504646454425318}
+  - component: {fileID: 5894101522686025556}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -367,6 +368,23 @@ MonoBehaviour:
   cash: 150
   lastTransactionMessage: 
   messageTimer: 0
+--- !u!114 &5894101522686025556
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1095342426847268534}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: add81c9c2aaac8a43ad56f28ad292fe0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SeekingForJade.Economy.PlayerProgression
+  ShowTopMostFoldoutHeaderGroup: 1
+  lifetimeEarnings: 0
+  totalSalesCount: 0
+  totalCraftedCount: 0
+  rank: 0
 --- !u!1 &3085193763819453955
 GameObject:
   m_ObjectHideFlags: 0

@@ -242,6 +242,8 @@ MonoBehaviour:
     primaryColor: {r: 0.38, g: 0.65, b: 0.35, a: 1}
     veinColor: {r: 0.25, g: 0.48, b: 0.22, a: 1}
     basePricePerKg: 80
+  boulderOrigin: 0
+  originValueMultiplier: 1
   isInitialized: 0
   isSliced: 0
   isTapeWrapped: 0
@@ -356,6 +358,8 @@ MonoBehaviour:
       CraftedForm: 0
       CraftQuality: 0
       HasCoreDrilled: 0
+      Origin: 0
+      OriginValueMultiplier: 0
 --- !u!114 &1000000000000010
 MonoBehaviour:
   m_ObjectHideFlags: 0
