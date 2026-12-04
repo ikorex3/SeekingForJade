@@ -13,7 +13,13 @@ MonoBehaviour:
   m_Name: MoShaBlackBoulder
   m_EditorClassIdentifier: Assembly-CSharp::SeekingForJade.Jade.RockData
   rockName: Mo-Sha Black Boulder
+  origin: 2
   description: Iconic dark charcoal waxy rind. Highly coveted for concealing fine translucent glass and imperial jade cores.
+  originValueMultiplier: 1.18
+  translucencyBonus: 0.08
+  purityBonus: 0.04
+  crackRiskModifier: 0.1
+  isVipAuctionEligible: 1
   minWeightKg: 0.8
   maxWeightKg: 8
   basePurchasePrice: 600

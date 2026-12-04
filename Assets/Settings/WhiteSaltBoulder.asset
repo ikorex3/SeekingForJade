@@ -13,7 +13,13 @@ MonoBehaviour:
   m_Name: WhiteSaltBoulder
   m_EditorClassIdentifier: Assembly-CSharp::SeekingForJade.Jade.RockData
   rockName: White Salt Boulder
+  origin: 1
   description: Pale chalky white sand crust from ancient dry river deposits. Often yields pure icy jade cores.
+  originValueMultiplier: 1.05
+  translucencyBonus: 0.02
+  purityBonus: 0.08
+  crackRiskModifier: 0.04
+  isVipAuctionEligible: 0
   minWeightKg: 1
   maxWeightKg: 15
   basePurchasePrice: 500

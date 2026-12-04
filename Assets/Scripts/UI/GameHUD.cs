@@ -1067,7 +1067,7 @@ namespace SeekingForJade.UI
             borderRt.anchorMax = new Vector2(1f, 1f);
             borderRt.pivot = new Vector2(1f, 1f);
             borderRt.anchoredPosition = new Vector2(-28f, -24f);
-            borderRt.sizeDelta = new Vector2(230f, 56f);
+            borderRt.sizeDelta = new Vector2(252f, 56f);
 
             UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
             borderVlg.padding = new RectOffset(2, 2, 2, 2);
