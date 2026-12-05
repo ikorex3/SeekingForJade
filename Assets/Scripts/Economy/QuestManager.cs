@@ -383,6 +383,7 @@ namespace SeekingForJade.Economy
             }
 
             BroadcastQuestCelebration($"PROMOTION EXAM PASSED: {examTitle}! Co-op Reward +${reward:N0}");
+            SeekingForJade.Environment.ValleyZoneManager.Instance?.ServerEvaluateUnlocks();
         }
 
         private void GrantCoopReward(int cashReward, string reason)

@@ -543,6 +543,31 @@ namespace SeekingForJade.Jade
             PushLocalStateToNetwork();
         }
 
+        public void ServerApplyHotspotBonus(bool boostRarity, float extraValueMultiplier)
+        {
+            if (IsSpawned && !IsServer) return;
+
+            if (boostRarity && quality.rarity < JadeRarity.ImperialGlass)
+            {
+                quality = JadeQuality.Generate(quality.rarity + 1, rockSeed ^ 0x5F3759);
+                if (rockData != null)
+                {
+                    quality.translucency = Mathf.Clamp01(quality.translucency + rockData.translucencyBonus);
+                    quality.purity = Mathf.Clamp01(quality.purity + rockData.purityBonus);
+                    quality.crackSeverity = Mathf.Clamp01(quality.crackSeverity + rockData.crackRiskModifier);
+                }
+            }
+
+            if (extraValueMultiplier > 1.0f)
+            {
+                float safeBase = originValueMultiplier > 0.01f ? originValueMultiplier : 1.0f;
+                originValueMultiplier = Mathf.Clamp(safeBase * extraValueMultiplier, 0.5f, 3.0f);
+            }
+
+            ApplyVisualProperties();
+            PushLocalStateToNetwork();
+        }
+
         private void Awake()
         {
             meshRenderer = GetComponent<MeshRenderer>();

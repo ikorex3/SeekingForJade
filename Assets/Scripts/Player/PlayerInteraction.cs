@@ -754,6 +754,14 @@ namespace SeekingForJade.Player
                         }
                     }
 
+                    // Check Locked Valley Zone Gate
+                    ValleyZoneGate zoneGate = hit.collider.GetComponentInParent<ValleyZoneGate>();
+                    if (zoneGate != null && !zoneGate.IsUnlocked)
+                    {
+                        currentPrompt = zoneGate.GetLockedPrompt();
+                        return;
+                    }
+
                     // Check Mining Pile
                     MiningPile mine = hit.collider.GetComponentInParent<MiningPile>();
                     if (mine != null)

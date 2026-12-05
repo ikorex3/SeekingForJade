@@ -188,6 +188,8 @@ namespace SeekingForJade.Economy
             LapidaryRank updatedRank = EvaluateRankForEarnings(lifetimeEarnings);
             rank = updatedRank;
 
+            SeekingForJade.Environment.ValleyZoneManager.Instance?.ServerEvaluateUnlocks();
+
             if (IsSpawned)
             {
                 netLifetimeEarnings.Value = lifetimeEarnings;
