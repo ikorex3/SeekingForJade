@@ -177,6 +177,8 @@ namespace SeekingForJade.Environment
                 {
                     rockComp.ServerApplyHotspotBonus(boostRarity: true, extraValueMultiplier: 1.0f);
                 }
+
+                SeekingForJade.Economy.JadeCompendiumManager.Instance?.ServerRecordRockDiscovery(rockComp, false);
             }
 
             if (currentHotspot != MiningHotspotType.None)

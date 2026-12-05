@@ -322,6 +322,7 @@ namespace SeekingForJade.Workstations
                 mountedRock.ServerApplyCarvedForm(targetForm, localAverageQuality);
                 PlayerProgression.GetForClient(clientId)?.ServerRecordCraftedPiece();
                 QuestManager.Instance?.ServerNotifyJewelryCarved();
+                JadeCompendiumManager.Instance?.ServerRecordRockDiscovery(mountedRock, true);
 
                 if (IsSpawned)
                 {

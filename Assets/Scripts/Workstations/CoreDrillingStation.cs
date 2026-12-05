@@ -366,6 +366,7 @@ namespace SeekingForJade.Workstations
                         mountedRock.WeightKg * 0.45f,
                         localQuality
                     );
+                    JadeCompendiumManager.Instance?.ServerRecordRockDiscovery(coreRock, true);
                 }
 
                 // Mark original slab drilled and release it to the left tray

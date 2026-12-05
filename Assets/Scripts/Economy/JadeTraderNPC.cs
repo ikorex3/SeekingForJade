@@ -503,6 +503,7 @@ namespace SeekingForJade.Economy
             {
                 if (rock == null) continue;
 
+                JadeCompendiumManager.Instance?.ServerRecordRockDiscovery(rock, true);
                 int value = rock.GetEstimatedValue();
                 rawSubtotal += value;
                 count++;
@@ -532,11 +533,15 @@ namespace SeekingForJade.Economy
                     : PlayerProgression.LocalInstance;
 
                 float appraisalMult = sellerProg != null ? sellerProg.GetAppraisalMultiplier() : 1.0f;
-                rankBonusPct = sellerProg != null ? sellerProg.GetAppraisalBonusPercent() : 0;
+                int trophyBonusPct = TrophyShowcaseStation.GetActivePrestigeBonusPercent();
+                appraisalMult += trophyBonusPct / 100f;
+
+                rankBonusPct = (sellerProg != null ? sellerProg.GetAppraisalBonusPercent() : 0) + trophyBonusPct;
                 totalEarnings = Mathf.Max(1, Mathf.RoundToInt(rawSubtotal * appraisalMult));
 
                 sellerWallet?.ServerAddMoney(totalEarnings, $"Sold {count} Jade Piece{(count > 1 ? "s" : "")}");
                 sellerProg?.ServerRecordSale(totalEarnings, count, craftedCount);
+                JadeCompendiumManager.Instance?.ServerRecordSale(totalEarnings);
 
                 if (!IsSpawned && audioSource != null && coinSound != null)
                 {
@@ -589,6 +594,8 @@ namespace SeekingForJade.Economy
                 PlayerProgression localProg = PlayerProgression.LocalInstance;
                 float appraisalMult = localProg != null ? localProg.GetAppraisalMultiplier() : 1.0f;
                 int bonusPct = localProg != null ? localProg.GetAppraisalBonusPercent() : 0;
+                int trophyBonusPct = TrophyShowcaseStation.GetActivePrestigeBonusPercent();
+                appraisalMult += trophyBonusPct / 100f;
                 int finalEstimate = Mathf.Max(1, Mathf.RoundToInt(totalVal * appraisalMult));
 
                 string breakdown = "";
@@ -617,6 +624,11 @@ namespace SeekingForJade.Economy
                 if (bonusPct > 0)
                 {
                     breakdown += $" [+{bonusPct}% Rank]";
+                }
+
+                if (trophyBonusPct > 0)
+                {
+                    breakdown += $" [+{trophyBonusPct}% Trophy]";
                 }
 
                 return $"[E] Sell {count} Jade Piece{(count > 1 ? "s" : "")}{breakdown} for ${finalEstimate:N0}";

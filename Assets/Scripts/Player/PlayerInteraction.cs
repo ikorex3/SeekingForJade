@@ -354,7 +354,24 @@ namespace SeekingForJade.Player
                         }
                     }
 
-                    // 6. Check Player-to-Player Rock Handoff / Swap
+                    // 6. Check Masterpiece Trophy Showcase Pedestals
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        TrophyShowcaseStation trophyStand = hit.collider.GetComponentInParent<TrophyShowcaseStation>();
+                        if (trophyStand != null)
+                        {
+                            int slotIdx = trophyStand.GetSlotIndexForCollider(hit.collider);
+                            currentPrompt = trophyStand.GetPromptForSlot(slotIdx, carriedRock);
+                            if (interactPressed && slotIdx >= 0 && !trophyStand.IsSlotOccupied(slotIdx) && carriedRock.HasExposedJade)
+                            {
+                                playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                                trophyStand.MountOrRetrieveLocal(slotIdx, this);
+                                return;
+                            }
+                        }
+                    }
+
+                    // 7. Check Player-to-Player Rock Handoff / Swap
                     if (string.IsNullOrEmpty(currentPrompt))
                     {
                         PlayerInteraction otherPlayer = hit.collider.GetComponentInParent<PlayerInteraction>();
@@ -754,6 +771,20 @@ namespace SeekingForJade.Player
                         }
                     }
 
+                    // Check Masterpiece Trophy Showcase Pedestals
+                    TrophyShowcaseStation trophyStand = hit.collider.GetComponentInParent<TrophyShowcaseStation>();
+                    if (trophyStand != null)
+                    {
+                        int slotIdx = trophyStand.GetSlotIndexForCollider(hit.collider);
+                        currentPrompt = trophyStand.GetPromptForSlot(slotIdx, null);
+                        if (interactPressed && slotIdx >= 0 && trophyStand.IsSlotOccupied(slotIdx))
+                        {
+                            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                            trophyStand.MountOrRetrieveLocal(slotIdx, this);
+                            return;
+                        }
+                    }
+
                     // Check Locked Valley Zone Gate
                     ValleyZoneGate zoneGate = hit.collider.GetComponentInParent<ValleyZoneGate>();
                     if (zoneGate != null && !zoneGate.IsUnlocked)
@@ -953,6 +984,27 @@ namespace SeekingForJade.Player
                 rockNetObj.transform.position = holdPoint.position;
                 rockNetObj.transform.rotation = holdPoint.rotation;
             }
+        }
+
+        public bool ServerConsumeCarriedRock(out ProceduralRock consumedRock)
+        {
+            consumedRock = null;
+            if (IsSpawned && !IsServer) return false;
+
+            if (IsSpawned)
+            {
+                if (!netCarriedRock.Value.TryGet(out NetworkObject rockNetObj)) return false;
+                if (!rockNetObj.TryGetComponent<ProceduralRock>(out consumedRock)) return false;
+
+                netCarriedRock.Value = default;
+                SetRockColliderClientRpc(rockNetObj, true);
+                return true;
+            }
+
+            if (carriedRock == null) return false;
+            consumedRock = carriedRock;
+            carriedRock = null;
+            return true;
         }
 
         public bool ServerGiveRockToPlayer(NetworkObject rockNetObj)
