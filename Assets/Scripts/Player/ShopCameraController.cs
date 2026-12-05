@@ -124,9 +124,23 @@ namespace SeekingForJade.Player
             activeBench = null;
             mode = ShopFocusMode.TraderStall;
 
-            Vector3 flatApproach = transform.position - trader.transform.position;
+            Vector3 customerNormal = -trader.transform.forward;
+            customerNormal.y = 0f;
+            customerNormal = customerNormal.sqrMagnitude > 0.01f ? customerNormal.normalized : Vector3.back;
+
+            Vector3 pivot = initialRock != null ? initialRock.transform.position : trader.transform.position;
+            Vector3 flatApproach = transform.position - pivot;
             flatApproach.y = 0f;
-            customerApproachDir = flatApproach.sqrMagnitude > 0.04f ? flatApproach.normalized : Vector3.back;
+
+            // Clamp camera approach to the courtyard customer arc so adjacent stall boulders or scale trays never block the lens.
+            if (flatApproach.sqrMagnitude < 0.04f || Vector3.Dot(flatApproach.normalized, customerNormal) < 0.35f)
+            {
+                customerApproachDir = customerNormal;
+            }
+            else
+            {
+                customerApproachDir = Vector3.RotateTowards(customerNormal, flatApproach.normalized, 24f * Mathf.Deg2Rad, 0f).normalized;
+            }
 
             int startIdx = initialRock != null ? displayRocks.IndexOf(initialRock) : 0;
             if (startIdx < 0) startIdx = 0;

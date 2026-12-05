@@ -253,6 +253,16 @@ namespace SeekingForJade.Editor
                 so.FindProperty("bidChimeSound").objectReferenceValue = upgradeChime;
                 so.ApplyModifiedProperties();
             }
+
+            QuestManager questManager = UnityEngine.Object.FindAnyObjectByType<QuestManager>();
+            if (questManager != null)
+            {
+                AudioSource questSrc = EnsureAudioSource(questManager.gameObject, spatialBlend: 1f, minDistance: 3f, maxDistance: 24f, loop: false, playOnAwake: false, volume: 0.88f);
+                SerializedObject so = new SerializedObject(questManager);
+                so.FindProperty("audioSource").objectReferenceValue = questSrc;
+                so.FindProperty("questCompleteSound").objectReferenceValue = upgradeChime;
+                so.ApplyModifiedProperties();
+            }
         }
 
         private static void WirePlayerPrefabAudio()

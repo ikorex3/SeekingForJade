@@ -51,6 +51,7 @@ namespace SeekingForJade.UI
 
         // Master Chen Dialogue Box
         private GameObject dialogueRoot;
+        private RectTransform dialogueRt;
         private CanvasGroup dialogueGroup;
         private TextMeshProUGUI dialogueSpeakerText;
         private TextMeshProUGUI dialogueBodyText;
@@ -660,6 +661,7 @@ namespace SeekingForJade.UI
             if (!visible)
             {
                 shopFocusRoot.SetActive(false);
+                if (dialogueRt != null) dialogueRt.anchoredPosition = new Vector2(0f, 36f);
                 return;
             }
 
@@ -667,6 +669,7 @@ namespace SeekingForJade.UI
             {
                 shopFocusRoot.SetActive(true);
             }
+            if (dialogueRt != null) dialogueRt.anchoredPosition = new Vector2(0f, 146f);
 
             if (shopFocusTitleText != null) shopFocusTitleText.text = titleLine ?? "";
             if (shopFocusSubText != null) shopFocusSubText.text = subLine ?? "";
@@ -835,6 +838,7 @@ namespace SeekingForJade.UI
         {
             GameObject borderObj = CreateFramedPanel(parent, "DialoguePanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgDeepColor, GoldBorderColor, 3f);
             dialogueRoot = borderObj;
+            dialogueRt = borderRt;
             dialogueGroup = borderObj.AddComponent<CanvasGroup>();
             dialogueGroup.alpha = 0f;
             dialogueGroup.blocksRaycasts = false;
