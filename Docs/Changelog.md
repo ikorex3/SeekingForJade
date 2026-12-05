@@ -2,6 +2,20 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-05] - Milestone 8 (Rework): Impassable Mountain Valley, Stylized Biomes, Clear Paths & Paid Time Bell
+**Branch**: `fannulain-branch`
+- **Paid Courtyard Time Bell (`DayNightCycleManager.cs`, `PlayerWallet.cs`)**:
+  - Updated `TimeBellStation` (`bellRingCost = 400`) to require `$400` via server-authoritative `PlayerWallet.ServerTrySpendMoney` deduction (plus insufficient-funds toast notification) so advancing between Day and Night Lantern Market serves as a balanced gold sink.
+- **Unobstructed Courtyard Paths & Trophy Relocation (`Milestone8Setup.cs`)**:
+  - Built a clean `6.2m` Courtyard Ring Road and 4 unobstructed radial dirt spokes circling a compact central Campfire hearth island (`Campfire_Hearth` + `CourtyardSeating`), ensuring zero stations or hearths block walking routes; relocated `TrophyShowcaseStand` directly beside Master Chen's `TraderStall` in East Market Plaza and separated the 5-station NW Craft Hub cleanly along the perimeter.
+- **Impassable Mountain Perimeter & Diegetic Environmental Barriers (`LowPolyMeshGenerator.cs`, `ValleyZoneGate.cs`, `ValleyHazardRespawn.cs`)**:
+  - Rebuilt `ExpandedValleyTerrain.asset` (`~144m x 144m`) encircled by steep `>70°` mountain cliffs so players cannot circumvent locked zones; replaced plain pass gates with wall-to-wall `ValleyBarrierStyle` obstacles (`BrokenBridge`, `Rockslide`, `FloodedMineBlockade`) that animate open/restored on Exam or Rank unlock, plus `ValleyHazardRespawn` safety teleporters in the unswimmable river and alpine chasm.
+- **4 Stylized Biomes (`Milestone8Setup.cs`, `Assets/Materials/M_*.mat`)**:
+  - **Zone 1 (Central Meadow Valley)**: Low-poly trees, multi-clump bushes (`GenerateLowPolyBush`), courtyard boulders, and `3` Starter Quarries.
+  - **Zone 2 (Hpakant Riverbed Archipelago)**: `3` flat river islands connected by timber footbridges (`localPosition`/`localRotation` placement), hanging vine curtains, floating V-notch water lily pads (`GenerateLilyPad`), and pink lotus blossoms.
+  - **Zone 3 (Snowy Highland Peaks)**: Cleared North rockslide pass leading onto `3` elevated snow-dusted peaks joined by `3` rope suspension bridges with alpine pines and boulders over a deep chasm.
+  - **Zone 4 (Subterranean Old Mine *Lao Keng*)**: `100%` enclosed dark slate underground cavern (`Mine_FloorSlab`, `Mine_CeilingSlab`, `Mine_NorthWall`/`SouthWall`/`BackWall`, `Mine_MountainCrownA/B` with zero sky/terrain leaks), heavy timber support arches, warm hanging lanterns, steel mine rails with wooden sleepers, `2` ore-filled minecarts, propped pickaxes, yellow hardhats, and glowing emerald veins.
+
 ### [2026-12-05] - Milestone 8: Expanding Valley Locations, Trophy Showcase & Day/Night Bazaar
 **Branch**: `fannulain-branch`
 - **Spacious Courtyard Re-Layout & Rotating Mining Hotspots (`Milestone8Setup.cs`, `MiningPile.cs`, `MiningHotspotManager.cs`, `ProceduralRock.cs`)**:
