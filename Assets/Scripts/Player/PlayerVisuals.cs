@@ -1,16 +1,157 @@
+using SeekingForJade.UI;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 
 namespace SeekingForJade.Player
 {
+    public enum PlayerActionAnim : byte
+    {
+        None = 0,
+        Mining = 1,
+        Throw = 2,
+        Interact = 3
+    }
+
+    public enum PlayerEmoteType : byte
+    {
+        None = 0,
+        Wave = 1,
+        Point = 2,
+        Applaud = 3,
+        Celebrate = 4
+    }
+
     public class PlayerVisuals : NetworkBehaviour
     {
+        [Header("Rig References")]
         [SerializeField] private GameObject firstPersonHands;
         [SerializeField] private GameObject thirdPersonAvatar;
 
+        [Header("Third-Person Synced Flashlight")]
+        [SerializeField] private GameObject thirdPersonTorchRoot;
+        [SerializeField] private Light thirdPersonTorchLight;
+        [SerializeField] private MeshRenderer thirdPersonTorchConeRenderer;
+
+        [Header("Emote & Action Audio")]
+        [SerializeField] private AudioSource emoteAudioSource;
+        [SerializeField] private AudioClip clapSound;
+        [SerializeField] private AudioClip cheerSound;
+
+        // Owner-replicated locomotion & posture state
+        private readonly NetworkVariable<float> netMoveX = new(
+            0f,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
+        private readonly NetworkVariable<float> netMoveZ = new(
+            0f,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
+        private readonly NetworkVariable<float> netSpeed = new(
+            0f,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
+        private readonly NetworkVariable<bool> netIsGrounded = new(
+            true,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
+        private readonly NetworkVariable<bool> netIsSprinting = new(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
+        private readonly NetworkVariable<bool> netIsCarrying = new(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
+        private readonly NetworkVariable<bool> netIsWorking = new(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
+        private readonly NetworkVariable<float> netLookPitch = new(
+            0f,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
+        private readonly NetworkVariable<bool> netTorchOn = new(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
+        private readonly NetworkVariable<byte> netTorchMode = new(
+            0,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
+
+        // Animator parameter hashes
+        private static readonly int SpeedHash = Animator.StringToHash("Speed");
+        private static readonly int MoveXHash = Animator.StringToHash("MoveX");
+        private static readonly int MoveZHash = Animator.StringToHash("MoveZ");
+        private static readonly int IsGroundedHash = Animator.StringToHash("IsGrounded");
+        private static readonly int IsSprintingHash = Animator.StringToHash("IsSprinting");
+        private static readonly int IsCarryingHash = Animator.StringToHash("IsCarrying");
+        private static readonly int IsWorkingHash = Animator.StringToHash("IsWorking");
+        private static readonly int MiningTriggerHash = Animator.StringToHash("Mining");
+        private static readonly int ThrowTriggerHash = Animator.StringToHash("Throw");
+        private static readonly int InteractTriggerHash = Animator.StringToHash("Interact");
+        private static readonly int EmoteCelebrateTriggerHash = Animator.StringToHash("EmoteCelebrate");
+        private static readonly int EmotePointTriggerHash = Animator.StringToHash("EmotePoint");
+
+        private static readonly Color WarmTorchColor = new Color(1.0f, 0.87f, 0.58f, 1f);
+        private static readonly Color CoolTorchColor = new Color(0.84f, 0.93f, 1.0f, 1f);
+        private static readonly Color UvTorchColor = new Color(0.64f, 0.30f, 1.0f, 1f);
+
         private Animator avatarAnimator;
-        private CharacterController charController;
+        private PlayerMovement playerMovement;
+        private PlayerInteraction playerInteraction;
+
+        // Cached humanoid bones for procedural LateUpdate pitch & emote overlays
+        private Transform neckBone;
+        private Transform headBone;
+        private Transform rightUpperArmBone;
+        private Transform rightLowerArmBone;
+        private Transform leftUpperArmBone;
+        private Transform leftLowerArmBone;
+        private Transform rightHandBone;
+
+        // First-person viewmodel initial resting transforms
+        private Vector3 fpBaseLocalPos;
+        private Quaternion fpBaseLocalRot;
+        private bool fpBaseCached;
+        private float fpBobPhase;
+        private float fpActionRecoilTimer;
+
+        // Smoothed target parameters
+        private float smoothedMoveX;
+        private float smoothedMoveZ;
+        private float smoothedSpeed;
+        private float smoothedPitch;
+
+        // Procedural emote overlay timer
+        private PlayerEmoteType activeProceduralEmote = PlayerEmoteType.None;
+        private float proceduralEmoteTimer;
+        private float proceduralEmoteDuration;
+
+        // Torch cached visuals
+        private MaterialPropertyBlock torchConeBlock;
+        private bool lastTorchVisible;
+        private byte lastTorchMode = 255;
+
+        // Local state cache (prevents redundant NetworkVariable dirtying)
+        private bool localTorchOn;
+        private byte localTorchMode;
+        private bool localIsCarrying;
+        private bool localIsWorking;
+        private bool emoteWheelOpen;
+        private bool forcePreviewThirdPerson;
 
         public GameObject FirstPersonHands
         {
@@ -24,46 +165,66 @@ namespace SeekingForJade.Player
             set
             {
                 thirdPersonAvatar = value;
-                avatarAnimator = thirdPersonAvatar != null ? thirdPersonAvatar.GetComponentInChildren<Animator>() : null;
+                CacheAvatarReferences();
             }
         }
 
         private void Awake()
         {
-            charController = GetComponent<CharacterController>();
+            playerMovement = GetComponent<PlayerMovement>();
+            playerInteraction = GetComponent<PlayerInteraction>();
+            if (emoteAudioSource == null)
+            {
+                emoteAudioSource = GetComponent<AudioSource>();
+            }
 
-            // Always start with first-person arms hidden so remote clients / prefab previews never show extra arms
             if (firstPersonHands != null)
             {
+                fpBaseLocalPos = firstPersonHands.transform.localPosition;
+                fpBaseLocalRot = firstPersonHands.transform.localRotation;
+                fpBaseCached = true;
                 firstPersonHands.SetActive(false);
             }
+
+            torchConeBlock = new MaterialPropertyBlock();
+            CacheAvatarReferences();
+            ApplyThirdPersonTorchVisuals(false, 0, force: true);
         }
 
-        public void TriggerMiningAnimation()
+        private void CacheAvatarReferences()
         {
-            if (avatarAnimator == null && thirdPersonAvatar != null)
-            {
-                avatarAnimator = thirdPersonAvatar.GetComponentInChildren<Animator>();
-            }
-            if (avatarAnimator != null)
-            {
-                avatarAnimator.SetTrigger("Mining");
-            }
-        }
+            if (thirdPersonAvatar == null) return;
 
-        private void Update()
-        {
-            if (thirdPersonAvatar != null)
+            avatarAnimator = thirdPersonAvatar.GetComponentInChildren<Animator>(true);
+            if (avatarAnimator != null && avatarAnimator.isHuman)
             {
-                if (avatarAnimator == null)
+                neckBone = avatarAnimator.GetBoneTransform(HumanBodyBones.Neck);
+                headBone = avatarAnimator.GetBoneTransform(HumanBodyBones.Head);
+                rightUpperArmBone = avatarAnimator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                rightLowerArmBone = avatarAnimator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+                leftUpperArmBone = avatarAnimator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                leftLowerArmBone = avatarAnimator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                rightHandBone = avatarAnimator.GetBoneTransform(HumanBodyBones.RightHand);
+            }
+
+            if (thirdPersonTorchRoot == null && rightHandBone != null)
+            {
+                Transform found = rightHandBone.Find("ThirdPersonTorch");
+                if (found != null) thirdPersonTorchRoot = found.gameObject;
+            }
+            if (thirdPersonTorchRoot != null)
+            {
+                if (thirdPersonTorchLight == null)
                 {
-                    avatarAnimator = thirdPersonAvatar.GetComponentInChildren<Animator>();
+                    thirdPersonTorchLight = thirdPersonTorchRoot.GetComponentInChildren<Light>(true);
                 }
-
-                if (avatarAnimator != null && charController != null)
+                if (thirdPersonTorchConeRenderer == null)
                 {
-                    float horizSpeed = new Vector3(charController.velocity.x, 0f, charController.velocity.z).magnitude;
-                    avatarAnimator.SetFloat("Speed", horizSpeed);
+                    Transform coneTf = thirdPersonTorchRoot.transform.Find("TorchBeamCone");
+                    if (coneTf != null)
+                    {
+                        coneTf.TryGetComponent(out thirdPersonTorchConeRenderer);
+                    }
                 }
             }
         }
@@ -71,14 +232,484 @@ namespace SeekingForJade.Player
         public override void OnNetworkSpawn()
         {
             ApplyVisibility();
+
+            if (!IsOwner)
+            {
+                smoothedMoveX = netMoveX.Value;
+                smoothedMoveZ = netMoveZ.Value;
+                smoothedSpeed = netSpeed.Value;
+                smoothedPitch = netLookPitch.Value;
+                ApplyThirdPersonTorchVisuals(netTorchOn.Value, netTorchMode.Value, force: true);
+            }
+            else
+            {
+                ApplyThirdPersonTorchVisuals(false, 0, force: true);
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (IsOwner && emoteWheelOpen)
+            {
+                emoteWheelOpen = false;
+                GameHUD.Instance?.SetEmoteWheelVisible(false);
+            }
+        }
+
+        public override void OnDestroy()
+        {
+            base.OnDestroy();
         }
 
         private void Start()
         {
-            // Fallback for single-player / editor testing before network start
             if (!IsSpawned)
             {
                 ApplyLocalOwnerVisibility();
+            }
+        }
+
+        private void Update()
+        {
+            bool isLocal = !IsSpawned || IsOwner;
+            float dt = Time.deltaTime;
+
+            if (isLocal)
+            {
+                UpdateLocalOwnerInputsAndSync(dt);
+            }
+
+            UpdateAnimatorAndTorchVisuals(isLocal, dt);
+        }
+
+        private void LateUpdate()
+        {
+            if (proceduralEmoteTimer > 0f)
+            {
+                proceduralEmoteTimer = Mathf.Max(0f, proceduralEmoteTimer - Time.deltaTime);
+                if (proceduralEmoteTimer <= 0f)
+                {
+                    activeProceduralEmote = PlayerEmoteType.None;
+                }
+            }
+
+            if (thirdPersonAvatar == null || avatarAnimator == null || !avatarAnimator.isHuman) return;
+
+            // 1. Head & neck look-pitch overlay (applied in world space relative to character right axis)
+            float clampedPitch = Mathf.Clamp(smoothedPitch, -38f, 38f);
+            if (Mathf.Abs(clampedPitch) > 0.5f)
+            {
+                Vector3 rightAxis = transform.right;
+                if (neckBone != null)
+                {
+                    neckBone.rotation = Quaternion.AngleAxis(clampedPitch * 0.35f, rightAxis) * neckBone.rotation;
+                }
+                if (headBone != null)
+                {
+                    headBone.rotation = Quaternion.AngleAxis(clampedPitch * 0.65f, rightAxis) * headBone.rotation;
+                }
+            }
+
+            // 2. Procedural Wave / Applaud arm overlays on top of locomotion
+            if (proceduralEmoteTimer > 0f && proceduralEmoteDuration > 0.01f)
+            {
+                float elapsed = proceduralEmoteDuration - proceduralEmoteTimer;
+                float fadeIn = Mathf.Clamp01(elapsed / 0.18f);
+                float fadeOut = Mathf.Clamp01(proceduralEmoteTimer / 0.22f);
+                float weight = Mathf.Min(fadeIn, fadeOut);
+
+                if (activeProceduralEmote == PlayerEmoteType.Wave)
+                {
+                    ApplyProceduralWave(elapsed, weight);
+                }
+                else if (activeProceduralEmote == PlayerEmoteType.Applaud)
+                {
+                    ApplyProceduralApplaud(elapsed, weight);
+                }
+            }
+        }
+
+        private void ApplyProceduralWave(float elapsed, float weight)
+        {
+            if (rightUpperArmBone != null)
+            {
+                // Raise right arm outward & up relative to character forward axis
+                float liftDeg = -118f * weight;
+                rightUpperArmBone.rotation = Quaternion.AngleAxis(liftDeg, transform.forward) * rightUpperArmBone.rotation;
+            }
+            if (rightLowerArmBone != null)
+            {
+                float waveOsc = Mathf.Sin(elapsed * 9.5f) * 26f * weight;
+                rightLowerArmBone.rotation = Quaternion.AngleAxis(waveOsc, transform.forward) * rightLowerArmBone.rotation;
+            }
+        }
+
+        private void ApplyProceduralApplaud(float elapsed, float weight)
+        {
+            float clapCycle = Mathf.Sin(elapsed * 14f) * 0.5f + 0.5f;
+            float clapAngle = Mathf.Lerp(26f, 4f, clapCycle) * weight;
+
+            if (rightUpperArmBone != null)
+            {
+                rightUpperArmBone.rotation = Quaternion.AngleAxis(-52f * weight, transform.right) * rightUpperArmBone.rotation;
+            }
+            if (leftUpperArmBone != null)
+            {
+                leftUpperArmBone.rotation = Quaternion.AngleAxis(-52f * weight, transform.right) * leftUpperArmBone.rotation;
+            }
+            if (rightLowerArmBone != null)
+            {
+                rightLowerArmBone.rotation = Quaternion.AngleAxis(-clapAngle, transform.up) * rightLowerArmBone.rotation;
+            }
+            if (leftLowerArmBone != null)
+            {
+                leftLowerArmBone.rotation = Quaternion.AngleAxis(clapAngle, transform.up) * leftLowerArmBone.rotation;
+            }
+        }
+
+        private void UpdateLocalOwnerInputsAndSync(float dt)
+        {
+            if (GameMenuController.IsGameplayBlocked)
+            {
+                if (emoteWheelOpen)
+                {
+                    emoteWheelOpen = false;
+                    GameHUD.Instance?.SetEmoteWheelVisible(false);
+                }
+            }
+            else
+            {
+                HandleEmoteInput();
+            }
+
+            float targetMoveX = playerMovement != null ? playerMovement.LocalMoveX : 0f;
+            float targetMoveZ = playerMovement != null ? playerMovement.LocalMoveZ : 0f;
+            float targetSpeed = playerMovement != null ? playerMovement.HorizontalSpeed : 0f;
+            bool targetGrounded = playerMovement == null || playerMovement.IsGrounded;
+            bool targetSprinting = playerMovement != null && playerMovement.IsSprinting;
+            float targetPitch = playerMovement != null ? playerMovement.LookPitch : 0f;
+
+            localIsCarrying = playerInteraction != null && playerInteraction.IsCarryingRock;
+            localIsWorking = playerInteraction != null && playerInteraction.IsWorkingAtStation;
+
+            if (IsSpawned && IsOwner)
+            {
+                if (Mathf.Abs(netMoveX.Value - targetMoveX) > 0.02f) netMoveX.Value = targetMoveX;
+                if (Mathf.Abs(netMoveZ.Value - targetMoveZ) > 0.02f) netMoveZ.Value = targetMoveZ;
+                if (Mathf.Abs(netSpeed.Value - targetSpeed) > 0.05f) netSpeed.Value = targetSpeed;
+                if (netIsGrounded.Value != targetGrounded) netIsGrounded.Value = targetGrounded;
+                if (netIsSprinting.Value != targetSprinting) netIsSprinting.Value = targetSprinting;
+                if (netIsCarrying.Value != localIsCarrying) netIsCarrying.Value = localIsCarrying;
+                if (netIsWorking.Value != localIsWorking) netIsWorking.Value = localIsWorking;
+                if (Mathf.Abs(netLookPitch.Value - targetPitch) > 0.4f) netLookPitch.Value = targetPitch;
+            }
+
+            UpdateFirstPersonHandsMotion(targetSpeed, targetGrounded, dt);
+        }
+
+        private void HandleEmoteInput()
+        {
+            Keyboard kb = Keyboard.current;
+            if (kb == null) return;
+
+            if (kb.gKey.wasPressedThisFrame)
+            {
+                emoteWheelOpen = !emoteWheelOpen;
+                GameHUD.EnsureExists().SetEmoteWheelVisible(emoteWheelOpen);
+                return;
+            }
+
+            if (!emoteWheelOpen) return;
+
+            PlayerEmoteType chosen = PlayerEmoteType.None;
+            if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) chosen = PlayerEmoteType.Wave;
+            else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) chosen = PlayerEmoteType.Point;
+            else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) chosen = PlayerEmoteType.Applaud;
+            else if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) chosen = PlayerEmoteType.Celebrate;
+
+            if (chosen != PlayerEmoteType.None)
+            {
+                emoteWheelOpen = false;
+                GameHUD.Instance?.SetEmoteWheelVisible(false);
+                TriggerEmote(chosen);
+            }
+        }
+
+        private void UpdateFirstPersonHandsMotion(float speed, bool grounded, float dt)
+        {
+            if (firstPersonHands == null || !fpBaseCached || !firstPersonHands.activeSelf) return;
+
+            if (fpActionRecoilTimer > 0f)
+            {
+                fpActionRecoilTimer = Mathf.Max(0f, fpActionRecoilTimer - dt);
+            }
+
+            float bobOffsetX = 0f;
+            float bobOffsetY = 0f;
+            if (grounded && speed > 0.2f)
+            {
+                float rate = speed > 6.5f ? 11.5f : 8.0f;
+                float amp = speed > 6.5f ? 0.016f : 0.010f;
+                fpBobPhase += dt * rate;
+                bobOffsetX = Mathf.Cos(fpBobPhase * 0.5f) * amp;
+                bobOffsetY = Mathf.Abs(Mathf.Sin(fpBobPhase)) * -amp * 1.2f;
+            }
+            else
+            {
+                fpBobPhase = 0f;
+            }
+
+            float carryForward = localIsCarrying ? 0.05f : 0f;
+            float carryDown = localIsCarrying ? -0.04f : 0f;
+            float actionKick = fpActionRecoilTimer > 0f ? Mathf.Sin((fpActionRecoilTimer / 0.25f) * Mathf.PI) * 0.06f : 0f;
+
+            Vector3 targetPos = fpBaseLocalPos + new Vector3(bobOffsetX, bobOffsetY + carryDown, carryForward + actionKick);
+            firstPersonHands.transform.localPosition = Vector3.Lerp(firstPersonHands.transform.localPosition, targetPos, dt * 14f);
+
+            Quaternion targetRot = fpBaseLocalRot * Quaternion.Euler(localIsCarrying ? 6f : 0f, 0f, 0f);
+            firstPersonHands.transform.localRotation = Quaternion.Slerp(firstPersonHands.transform.localRotation, targetRot, dt * 12f);
+        }
+
+        private void UpdateAnimatorAndTorchVisuals(bool isLocal, float dt)
+        {
+            float tgtMoveX = isLocal ? (playerMovement != null ? playerMovement.LocalMoveX : 0f) : netMoveX.Value;
+            float tgtMoveZ = isLocal ? (playerMovement != null ? playerMovement.LocalMoveZ : 0f) : netMoveZ.Value;
+            float tgtSpeed = isLocal ? (playerMovement != null ? playerMovement.HorizontalSpeed : 0f) : netSpeed.Value;
+            bool tgtGrounded = isLocal ? (playerMovement == null || playerMovement.IsGrounded) : netIsGrounded.Value;
+            bool tgtSprinting = isLocal ? (playerMovement != null && playerMovement.IsSprinting) : netIsSprinting.Value;
+            bool tgtCarrying = isLocal ? localIsCarrying : netIsCarrying.Value;
+            bool tgtWorking = isLocal ? localIsWorking : netIsWorking.Value;
+            float tgtPitch = isLocal ? (playerMovement != null ? playerMovement.LookPitch : 0f) : netLookPitch.Value;
+
+            float dampRate = dt * 12f;
+            smoothedMoveX = Mathf.Lerp(smoothedMoveX, tgtMoveX, dampRate);
+            smoothedMoveZ = Mathf.Lerp(smoothedMoveZ, tgtMoveZ, dampRate);
+            smoothedSpeed = Mathf.Lerp(smoothedSpeed, tgtSpeed, dampRate);
+            smoothedPitch = Mathf.Lerp(smoothedPitch, tgtPitch, dampRate);
+
+            if (avatarAnimator == null && thirdPersonAvatar != null)
+            {
+                CacheAvatarReferences();
+            }
+
+            if (avatarAnimator != null)
+            {
+                avatarAnimator.SetFloat(SpeedHash, smoothedSpeed);
+                avatarAnimator.SetFloat(MoveXHash, smoothedMoveX);
+                avatarAnimator.SetFloat(MoveZHash, smoothedMoveZ);
+                avatarAnimator.SetBool(IsGroundedHash, tgtGrounded);
+                avatarAnimator.SetBool(IsSprintingHash, tgtSprinting);
+                avatarAnimator.SetBool(IsCarryingHash, tgtCarrying);
+                avatarAnimator.SetBool(IsWorkingHash, tgtWorking);
+            }
+
+            bool showRemoteTorch = (!isLocal || forcePreviewThirdPerson) &&
+                                   (IsSpawned ? netTorchOn.Value : localTorchOn);
+            byte mode = IsSpawned ? netTorchMode.Value : localTorchMode;
+            ApplyThirdPersonTorchVisuals(showRemoteTorch, mode, force: false);
+        }
+
+        private void ApplyThirdPersonTorchVisuals(bool visible, byte mode, bool force)
+        {
+            if (!force && visible == lastTorchVisible && mode == lastTorchMode) return;
+
+            lastTorchVisible = visible;
+            lastTorchMode = mode;
+
+            Color c = mode == 2 ? UvTorchColor : (mode == 1 ? CoolTorchColor : WarmTorchColor);
+
+            if (thirdPersonTorchRoot != null)
+            {
+                if (thirdPersonTorchLight != null)
+                {
+                    thirdPersonTorchLight.enabled = visible;
+                    thirdPersonTorchLight.color = c;
+                    thirdPersonTorchLight.intensity = 3.8f;
+                    thirdPersonTorchLight.range = 5.2f;
+                }
+
+                if (thirdPersonTorchConeRenderer != null)
+                {
+                    thirdPersonTorchConeRenderer.enabled = visible;
+                    if (visible && torchConeBlock != null)
+                    {
+                        thirdPersonTorchConeRenderer.GetPropertyBlock(torchConeBlock);
+                        torchConeBlock.SetColor("_BaseColor", new Color(c.r, c.g, c.b, 0.24f));
+                        thirdPersonTorchConeRenderer.SetPropertyBlock(torchConeBlock);
+                    }
+                }
+            }
+        }
+
+        public void SetTorchStateLocal(bool isOn, int mode)
+        {
+            byte byteMode = (byte)Mathf.Clamp(mode, 0, 2);
+            localTorchOn = isOn;
+            localTorchMode = byteMode;
+
+            if (IsSpawned && IsOwner)
+            {
+                if (netTorchOn.Value != isOn) netTorchOn.Value = isOn;
+                if (netTorchMode.Value != byteMode) netTorchMode.Value = byteMode;
+            }
+        }
+
+        public void TriggerMiningAnimation()
+        {
+            TriggerAction(PlayerActionAnim.Mining);
+        }
+
+        public void TriggerAction(PlayerActionAnim action)
+        {
+            if (action == PlayerActionAnim.None) return;
+
+            if (!IsSpawned)
+            {
+                ApplyActionLocally(action);
+                return;
+            }
+
+            if (IsOwner)
+            {
+                fpActionRecoilTimer = 0.25f;
+                RequestPlayActionServerRpc(action);
+            }
+        }
+
+        public void TriggerEmote(PlayerEmoteType emote)
+        {
+            if (emote == PlayerEmoteType.None) return;
+
+            if (!IsSpawned)
+            {
+                ApplyEmoteLocally(emote, "You");
+                return;
+            }
+
+            if (IsOwner)
+            {
+                RequestPlayEmoteServerRpc(emote);
+            }
+        }
+
+        public void SetThirdPersonPreviewVisible(bool visible)
+        {
+            forcePreviewThirdPerson = visible;
+            if (thirdPersonAvatar == null) return;
+
+            ShadowCastingMode mode = visible ? ShadowCastingMode.On : (IsOwner || !IsSpawned ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On);
+            Renderer[] renderers = thirdPersonAvatar.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                renderers[i].shadowCastingMode = mode;
+                renderers[i].enabled = true;
+            }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RequestPlayActionServerRpc(PlayerActionAnim action)
+        {
+            PlayActionClientRpc(action);
+        }
+
+        [ClientRpc]
+        private void PlayActionClientRpc(PlayerActionAnim action)
+        {
+            ApplyActionLocally(action);
+        }
+
+        private void ApplyActionLocally(PlayerActionAnim action)
+        {
+            if (IsOwner || !IsSpawned)
+            {
+                fpActionRecoilTimer = 0.25f;
+            }
+
+            if (avatarAnimator == null && thirdPersonAvatar != null)
+            {
+                CacheAvatarReferences();
+            }
+            if (avatarAnimator == null) return;
+
+            switch (action)
+            {
+                case PlayerActionAnim.Mining:
+                    avatarAnimator.SetTrigger(MiningTriggerHash);
+                    break;
+                case PlayerActionAnim.Throw:
+                    avatarAnimator.SetTrigger(ThrowTriggerHash);
+                    break;
+                case PlayerActionAnim.Interact:
+                    avatarAnimator.SetTrigger(InteractTriggerHash);
+                    break;
+            }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RequestPlayEmoteServerRpc(PlayerEmoteType emote)
+        {
+            string label = OwnerClientId == NetworkManager.ServerClientId
+                ? "Host"
+                : $"Player #{OwnerClientId + 1}";
+            PlayEmoteClientRpc(emote, label);
+        }
+
+        [ClientRpc]
+        private void PlayEmoteClientRpc(PlayerEmoteType emote, string senderLabel)
+        {
+            ApplyEmoteLocally(emote, senderLabel);
+        }
+
+        private void ApplyEmoteLocally(PlayerEmoteType emote, string senderLabel)
+        {
+            if (avatarAnimator == null && thirdPersonAvatar != null)
+            {
+                CacheAvatarReferences();
+            }
+
+            string emoteWord;
+            switch (emote)
+            {
+                case PlayerEmoteType.Wave:
+                    activeProceduralEmote = PlayerEmoteType.Wave;
+                    proceduralEmoteDuration = 1.9f;
+                    proceduralEmoteTimer = 1.9f;
+                    emoteWord = "waves!";
+                    break;
+                case PlayerEmoteType.Point:
+                    avatarAnimator?.SetTrigger(EmotePointTriggerHash);
+                    emoteWord = "points ahead!";
+                    break;
+                case PlayerEmoteType.Applaud:
+                    activeProceduralEmote = PlayerEmoteType.Applaud;
+                    proceduralEmoteDuration = 2.0f;
+                    proceduralEmoteTimer = 2.0f;
+                    if (emoteAudioSource != null && clapSound != null)
+                    {
+                        emoteAudioSource.PlayOneShot(clapSound, 0.8f);
+                    }
+                    emoteWord = "applauds!";
+                    break;
+                case PlayerEmoteType.Celebrate:
+                    avatarAnimator?.SetTrigger(EmoteCelebrateTriggerHash);
+                    if (emoteAudioSource != null && cheerSound != null)
+                    {
+                        emoteAudioSource.PlayOneShot(cheerSound, 0.85f);
+                    }
+                    emoteWord = "celebrates!";
+                    break;
+                default:
+                    return;
+            }
+
+            if (IsOwner || !IsSpawned)
+            {
+                fpActionRecoilTimer = 0.25f;
+            }
+
+            if (GameHUD.Instance != null)
+            {
+                GameHUD.Instance.ShowToast($"{senderLabel} {emoteWord}", true, 2.2f);
             }
         }
 
@@ -99,21 +730,20 @@ namespace SeekingForJade.Player
             if (firstPersonHands != null)
             {
                 firstPersonHands.SetActive(true);
-                // Prevent first-person viewmodel from casting floating ghost shadows (real shadow comes from ThirdPersonAvatar)
                 Renderer[] fpRenderers = firstPersonHands.GetComponentsInChildren<Renderer>(true);
-                foreach (var r in fpRenderers)
+                for (int i = 0; i < fpRenderers.Length; i++)
                 {
-                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    fpRenderers[i].shadowCastingMode = ShadowCastingMode.Off;
                 }
             }
 
             if (thirdPersonAvatar != null)
             {
-                // Local player casts shadows onto tables and floor, but avatar body does not clip local camera
+                ShadowCastingMode mode = forcePreviewThirdPerson ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
                 Renderer[] renderers = thirdPersonAvatar.GetComponentsInChildren<Renderer>(true);
-                foreach (var r in renderers)
+                for (int i = 0; i < renderers.Length; i++)
                 {
-                    r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                    renderers[i].shadowCastingMode = mode;
                 }
             }
         }
@@ -128,10 +758,10 @@ namespace SeekingForJade.Player
             if (thirdPersonAvatar != null)
             {
                 Renderer[] renderers = thirdPersonAvatar.GetComponentsInChildren<Renderer>(true);
-                foreach (var r in renderers)
+                for (int i = 0; i < renderers.Length; i++)
                 {
-                    r.shadowCastingMode = ShadowCastingMode.On;
-                    r.enabled = true;
+                    renderers[i].shadowCastingMode = ShadowCastingMode.On;
+                    renderers[i].enabled = true;
                 }
             }
         }

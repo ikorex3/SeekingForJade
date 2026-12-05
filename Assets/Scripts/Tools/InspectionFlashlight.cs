@@ -1,5 +1,6 @@
 using SeekingForJade.Economy;
 using SeekingForJade.Jade;
+using SeekingForJade.Player;
 using SeekingForJade.UI;
 using Unity.Netcode;
 using UnityEngine;
@@ -32,6 +33,7 @@ namespace SeekingForJade.Tools
 
         // Cached references & active inspection state
         private NetworkObject ownerNetworkObject;
+        private PlayerVisuals ownerVisuals;
         private ProceduralRock inspectedRock;
         private bool isInspectingTapeRock = false;
         private float activeBaseIntensity = 7.5f;
@@ -46,6 +48,7 @@ namespace SeekingForJade.Tools
         private void Awake()
         {
             ownerNetworkObject = GetComponentInParent<NetworkObject>();
+            ownerVisuals = GetComponentInParent<PlayerVisuals>();
             if (spotLight == null)
             {
                 spotLight = GetComponentInChildren<Light>();
@@ -60,6 +63,14 @@ namespace SeekingForJade.Tools
                 }
             }
             ApplyLightMode();
+        }
+
+        private void Start()
+        {
+            if (IsLocalPlayer)
+            {
+                ownerVisuals?.SetTorchStateLocal(IsOn, currentMode);
+            }
         }
 
         private void Update()
@@ -109,6 +120,7 @@ namespace SeekingForJade.Tools
                     isInspectingTapeRock = false;
                     GameHUD.Instance?.SetTorchInspection(null, currentMode, false);
                 }
+                ownerVisuals?.SetTorchStateLocal(spotLight.enabled, currentMode);
                 if (audioSource != null && clickSound != null)
                 {
                     audioSource.PlayOneShot(clickSound);
@@ -120,6 +132,7 @@ namespace SeekingForJade.Tools
         {
             currentMode = (currentMode + 1) % 3;
             ApplyLightMode();
+            ownerVisuals?.SetTorchStateLocal(IsOn, currentMode);
             if (audioSource != null && clickSound != null)
             {
                 audioSource.PlayOneShot(clickSound);

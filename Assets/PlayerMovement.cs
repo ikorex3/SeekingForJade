@@ -25,6 +25,13 @@ public class PlayerMovement : NetworkBehaviour
     private Vector3 verticalVelocity;
     private float jumpCooldownTimer = 0f;
 
+    public float LocalMoveX { get; private set; }
+    public float LocalMoveZ { get; private set; }
+    public float HorizontalSpeed { get; private set; }
+    public bool IsGrounded { get; private set; } = true;
+    public bool IsSprinting { get; private set; }
+    public float LookPitch => xRotation;
+
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
@@ -100,7 +107,15 @@ public class PlayerMovement : NetworkBehaviour
     private void Update()
     {
         if (!IsOwner) return;
-        if (SeekingForJade.UI.GameMenuController.IsGameplayBlocked) return;
+        if (SeekingForJade.UI.GameMenuController.IsGameplayBlocked)
+        {
+            LocalMoveX = 0f;
+            LocalMoveZ = 0f;
+            HorizontalSpeed = 0f;
+            IsSprinting = false;
+            if (controller != null) IsGrounded = controller.isGrounded;
+            return;
+        }
 
         var keyboard = Keyboard.current;
 
@@ -156,6 +171,21 @@ public class PlayerMovement : NetworkBehaviour
 
             Vector3 motion = (moveDirection * currentSpeed + verticalVelocity) * Time.deltaTime;
             controller.Move(motion);
+
+            float sprintMult = isSprinting ? 1.6f : 1.0f;
+            LocalMoveX = x * sprintMult;
+            LocalMoveZ = z * sprintMult;
+            HorizontalSpeed = moveDirection.sqrMagnitude > 0.001f ? currentSpeed : 0f;
+            IsGrounded = isGrounded;
+            IsSprinting = isSprinting && moveDirection.sqrMagnitude > 0.001f;
+        }
+        else
+        {
+            LocalMoveX = 0f;
+            LocalMoveZ = 0f;
+            HorizontalSpeed = 0f;
+            IsSprinting = false;
+            IsGrounded = controller != null ? controller.isGrounded : true;
         }
     }
 

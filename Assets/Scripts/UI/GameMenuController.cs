@@ -1115,6 +1115,7 @@ namespace SeekingForJade.UI
                 "<color=#F2CB63><b>[T]</b></color>  Switch Torch Spectrum (3000K / 6500K / UV)\n" +
                 "<color=#F2CB63><b>[B]</b></color>  Quick Buy Boulder at Master Chen\n" +
                 "<color=#F2CB63><b>[R]</b></color>  Switch Lathe Recipe (Pendant / Bangle)\n" +
+                "<color=#F2CB63><b>[G] / [1–4]</b></color>  Emotes (Wave, Point, Applaud, Celebrate)\n" +
                 "<color=#F2CB63><b>[M]</b></color>  Mute / Unmute Mic   ·   <color=#F2CB63><b>[V]</b></color>  Push-to-Talk\n" +
                 "<color=#F2CB63><b>[Esc]</b></color>  Pause Menu   ·   <color=#F2CB63><b>[F9]</b></color>  HUD Diagnostics",
                 15.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
