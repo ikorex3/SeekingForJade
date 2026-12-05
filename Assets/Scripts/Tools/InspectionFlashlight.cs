@@ -93,10 +93,17 @@ namespace SeekingForJade.Tools
                 CycleMode();
             }
 
-            // Raycast ahead to detect rock surface contact & compensate URP inverse-square falloff
+            // Raycast ahead (or illuminate Shop Focus rock directly) & compensate URP inverse-square falloff
             if (spotLight != null && spotLight.enabled)
             {
-                InspectRaycast();
+                if (ShopCameraController.IsInShopFocus && ShopCameraController.LocalInstance.FocusedRock != null)
+                {
+                    InspectFocusedRockDirect(ShopCameraController.LocalInstance.FocusedRock);
+                }
+                else
+                {
+                    InspectRaycast();
+                }
             }
             else
             {
@@ -230,6 +237,38 @@ namespace SeekingForJade.Tools
             }
 
             GameHUD.Instance?.SetTorchInspection(null, currentMode, false);
+        }
+
+        private void InspectFocusedRockDirect(ProceduralRock rock)
+        {
+            if (rock == null) return;
+
+            inspectedRock = rock;
+            bool hasUvUpgrade = WorkshopUpgradeStation.HasUvTorchUpgrade;
+            Vector3 toRock = rock.transform.position - transform.position;
+            float dist = Mathf.Max(0.35f, toRock.magnitude);
+            Vector3 hitNormal = toRock.sqrMagnitude > 0.001f ? -toRock.normalized : -transform.forward;
+            Vector3 hitPoint = rock.transform.position + hitNormal * 0.18f;
+
+            float closeT = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 1.85f, dist));
+            spotLight.intensity = Mathf.Lerp(activeBaseIntensity * 0.30f, activeBaseIntensity, closeT);
+
+            if (rock.IsTapeWrapped)
+            {
+                isInspectingTapeRock = true;
+                spotLight.innerSpotAngle = hasUvUpgrade && currentMode == 2 ? 12f : 8f;
+                if (hasUvUpgrade && currentMode == 2)
+                {
+                    rock.InspectWithLight(hitPoint, hitNormal, spotLight.color, spotLight.intensity, currentMode, true);
+                }
+                GameHUD.EnsureExists().SetTorchInspection(rock, currentMode, true, hasUvUpgrade);
+                return;
+            }
+
+            isInspectingTapeRock = false;
+            rock.InspectWithLight(hitPoint, hitNormal, spotLight.color, spotLight.intensity, currentMode, hasUvUpgrade);
+            spotLight.innerSpotAngle = Mathf.Lerp(activeBaseInnerAngle, spotLight.spotAngle * 0.78f, 0.7f);
+            GameHUD.EnsureExists().SetTorchInspection(rock, currentMode, false, hasUvUpgrade);
         }
     }
 }

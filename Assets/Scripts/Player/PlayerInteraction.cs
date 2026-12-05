@@ -160,7 +160,7 @@ namespace SeekingForJade.Player
                 netCameraPitch.Value = pitch;
             }
 
-            if (GameMenuController.IsGameplayBlocked)
+            if (GameMenuController.IsGameplayBlocked || ShopCameraController.IsInShopFocus)
             {
                 ReleaseActiveHoldStations();
                 GameHUD.Instance?.SetPrompt("");
@@ -354,7 +354,24 @@ namespace SeekingForJade.Player
                         }
                     }
 
-                    // 6. Check Player-to-Player Rock Handoff / Swap
+                    // 6. Check Masterpiece Trophy Showcase Pedestals
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        TrophyShowcaseStation trophyStand = hit.collider.GetComponentInParent<TrophyShowcaseStation>();
+                        if (trophyStand != null)
+                        {
+                            int slotIdx = trophyStand.GetSlotIndexForCollider(hit.collider);
+                            currentPrompt = trophyStand.GetPromptForSlot(slotIdx, carriedRock);
+                            if (interactPressed && slotIdx >= 0 && !trophyStand.IsSlotOccupied(slotIdx) && carriedRock.HasExposedJade)
+                            {
+                                playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                                trophyStand.MountOrRetrieveLocal(slotIdx, this);
+                                return;
+                            }
+                        }
+                    }
+
+                    // 7. Check Player-to-Player Rock Handoff / Swap
                     if (string.IsNullOrEmpty(currentPrompt))
                     {
                         PlayerInteraction otherPlayer = hit.collider.GetComponentInParent<PlayerInteraction>();
@@ -686,7 +703,8 @@ namespace SeekingForJade.Player
                         LapidaryRank playerRank = localProg != null ? localProg.Rank : LapidaryRank.Apprentice;
                         int playerCash = localWallet != null ? localWallet.Cash : 0;
 
-                        currentPrompt = upgradeBench.GetInteractionPrompt(playerRank, playerCash);
+                        string basePrompt = upgradeBench.GetInteractionPrompt(playerRank, playerCash);
+                        currentPrompt = $"[E] Inspect Upgrade Bench  |  {basePrompt}";
                         if (keyboard.rKey.wasPressedThisFrame)
                         {
                             upgradeBench.CycleSelectionLocal();
@@ -694,7 +712,32 @@ namespace SeekingForJade.Player
                         }
                         if (interactPressed)
                         {
-                            upgradeBench.RequestPurchaseSelectedLocal();
+                            if (TryGetComponent<ShopCameraController>(out var shopCam))
+                            {
+                                shopCam.EnterUpgradeBenchFocus(upgradeBench);
+                            }
+                            else
+                            {
+                                upgradeBench.RequestPurchaseSelectedLocal();
+                            }
+                            return;
+                        }
+                    }
+
+                    // Check Bazaar Quest & Order Board
+                    QuestManager questBoard = hit.collider.GetComponentInParent<QuestManager>();
+                    if (questBoard != null)
+                    {
+                        currentPrompt = questBoard.GetBoardInteractionPrompt();
+                        if (keyboard.rKey.wasPressedThisFrame)
+                        {
+                            questBoard.RequestRefreshOrderLocal();
+                            return;
+                        }
+                        if (interactPressed)
+                        {
+                            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                            questBoard.ShowDetailedBoardDialogue();
                             return;
                         }
                     }
@@ -726,6 +769,41 @@ namespace SeekingForJade.Player
                                 return;
                             }
                         }
+                    }
+
+                    // Check Masterpiece Trophy Showcase Pedestals
+                    TrophyShowcaseStation trophyStand = hit.collider.GetComponentInParent<TrophyShowcaseStation>();
+                    if (trophyStand != null)
+                    {
+                        int slotIdx = trophyStand.GetSlotIndexForCollider(hit.collider);
+                        currentPrompt = trophyStand.GetPromptForSlot(slotIdx, null);
+                        if (interactPressed && slotIdx >= 0 && trophyStand.IsSlotOccupied(slotIdx))
+                        {
+                            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                            trophyStand.MountOrRetrieveLocal(slotIdx, this);
+                            return;
+                        }
+                    }
+
+                    // Check Courtyard Time Bell
+                    DayNightCycleManager timeBell = hit.collider.GetComponentInParent<DayNightCycleManager>();
+                    if (timeBell != null)
+                    {
+                        currentPrompt = timeBell.GetBellPrompt();
+                        if (interactPressed)
+                        {
+                            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                            timeBell.RingBellLocal();
+                            return;
+                        }
+                    }
+
+                    // Check Locked Valley Zone Gate
+                    ValleyZoneGate zoneGate = hit.collider.GetComponentInParent<ValleyZoneGate>();
+                    if (zoneGate != null && !zoneGate.IsUnlocked)
+                    {
+                        currentPrompt = zoneGate.GetLockedPrompt();
+                        return;
                     }
 
                     // Check Mining Pile
@@ -790,6 +868,14 @@ namespace SeekingForJade.Player
                             currentPrompt = trader.GetGreetingPrompt();
                             if (interactPressed)
                             {
+                                if (TryGetComponent<ShopCameraController>(out var shopCam))
+                                {
+                                    shopCam.EnterTraderFocus(trader, null);
+                                    return;
+                                }
+                            }
+                            if (keyboard.rKey.wasPressedThisFrame)
+                            {
                                 playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
                                 if (IsSpawned && trader.IsSpawned) trader.RequestGreetReactionServerRpc();
                                 else trader.TriggerGreetReactionLocal();
@@ -846,8 +932,17 @@ namespace SeekingForJade.Player
                                 return;
                             }
 
-                            currentPrompt = $"[E] or [B] Buy {rock.Data?.rockName ?? "Boulder"} (${rock.MarketPrice}) | [F] Inspect with Torch";
-                            if (interactPressed || buyPressed)
+                            currentPrompt = $"[E] Browse Close-Up (360° / Haggle)  |  [B] Quick Buy {rock.Data?.rockName ?? "Boulder"} (${rock.MarketPrice})  |  [F] Torch";
+                            if (interactPressed)
+                            {
+                                JadeTraderNPC traderNpc = Object.FindAnyObjectByType<JadeTraderNPC>();
+                                if (traderNpc != null && TryGetComponent<ShopCameraController>(out var shopCam))
+                                {
+                                    shopCam.EnterTraderFocus(traderNpc, rock);
+                                }
+                                return;
+                            }
+                            if (buyPressed)
                             {
                                 JadeTraderNPC traderNpc = Object.FindAnyObjectByType<JadeTraderNPC>();
                                 if (traderNpc != null)
@@ -904,6 +999,27 @@ namespace SeekingForJade.Player
             }
         }
 
+        public bool ServerConsumeCarriedRock(out ProceduralRock consumedRock)
+        {
+            consumedRock = null;
+            if (IsSpawned && !IsServer) return false;
+
+            if (IsSpawned)
+            {
+                if (!netCarriedRock.Value.TryGet(out NetworkObject rockNetObj)) return false;
+                if (!rockNetObj.TryGetComponent<ProceduralRock>(out consumedRock)) return false;
+
+                netCarriedRock.Value = default;
+                SetRockColliderClientRpc(rockNetObj, true);
+                return true;
+            }
+
+            if (carriedRock == null) return false;
+            consumedRock = carriedRock;
+            carriedRock = null;
+            return true;
+        }
+
         public bool ServerGiveRockToPlayer(NetworkObject rockNetObj)
         {
             if (rockNetObj == null) return false;
@@ -944,6 +1060,11 @@ namespace SeekingForJade.Player
             }
 
             return true;
+        }
+
+        public void PickUpPurchasedOffline(ProceduralRock rock)
+        {
+            if (!IsSpawned) PickUpRock(rock);
         }
 
         private void PickUpRock(ProceduralRock rock)

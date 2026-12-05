@@ -290,6 +290,7 @@ namespace SeekingForJade.Workstations
             if (mountedRock != null)
             {
                 mountedRock.ServerSetPolishLevel(1f);
+                QuestManager.Instance?.ServerNotifyMirrorPolished();
             }
 
             if (IsSpawned)

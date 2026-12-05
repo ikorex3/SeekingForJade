@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using SeekingForJade.Audio;
 using SeekingForJade.Core;
+using SeekingForJade.Economy;
 using SeekingForJade.Environment;
+using SeekingForJade.Jade;
 using TMPro;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -21,6 +23,7 @@ namespace SeekingForJade.UI
         JoinMultiplayer,
         Settings,
         ControlsGuide,
+        Compendium,
         PauseMenu,
         InGame
     }
@@ -72,6 +75,7 @@ namespace SeekingForJade.UI
         private GameObject joinPanel;
         private GameObject settingsPanel;
         private GameObject controlsPanel;
+        private GameObject compendiumPanel;
         private GameObject pausePanel;
 
         // Main Menu dynamic elements
@@ -103,6 +107,13 @@ namespace SeekingForJade.UI
         // Settings controls
         private MenuState settingsReturnState = MenuState.MainMenu;
         private MenuState controlsReturnState = MenuState.MainMenu;
+        private MenuState compendiumReturnState = MenuState.PauseMenu;
+
+        // Compendium labels
+        private TextMeshProUGUI compendiumOriginsText;
+        private TextMeshProUGUI compendiumRaritiesText;
+        private TextMeshProUGUI compendiumFormsText;
+        private TextMeshProUGUI compendiumRecordsText;
         private UnityEngine.UI.Slider masterVolSlider;
         private TextMeshProUGUI masterVolValText;
         private UnityEngine.UI.Slider ambientVolSlider;
@@ -197,6 +208,7 @@ namespace SeekingForJade.UI
             HandleNetworkTransitions();
             HandleAutoSaveAndBadge();
             HandleEscapeInput();
+            HandleCompendiumHotkey();
         }
 
         public void SetMenuState(MenuState newState)
@@ -209,6 +221,7 @@ namespace SeekingForJade.UI
             if (joinPanel != null) joinPanel.SetActive(newState == MenuState.JoinMultiplayer);
             if (settingsPanel != null) settingsPanel.SetActive(newState == MenuState.Settings);
             if (controlsPanel != null) controlsPanel.SetActive(newState == MenuState.ControlsGuide);
+            if (compendiumPanel != null) compendiumPanel.SetActive(newState == MenuState.Compendium);
             if (pausePanel != null) pausePanel.SetActive(newState == MenuState.PauseMenu);
 
             bool inGame = newState == MenuState.InGame;
@@ -252,6 +265,7 @@ namespace SeekingForJade.UI
                 PopulateSettingsControls();
             }
             else if (newState == MenuState.PauseMenu) RefreshPauseMenu();
+            else if (newState == MenuState.Compendium) RefreshCompendiumPanel();
         }
 
         public void ResumeGame()
@@ -537,6 +551,11 @@ namespace SeekingForJade.UI
             switch (CurrentState)
             {
                 case MenuState.InGame:
+                    if (SeekingForJade.Player.ShopCameraController.IsInShopFocus)
+                    {
+                        SeekingForJade.Player.ShopCameraController.LocalInstance.ExitShopFocus();
+                        return;
+                    }
                     SetMenuState(MenuState.PauseMenu);
                     break;
                 case MenuState.PauseMenu:
@@ -550,6 +569,10 @@ namespace SeekingForJade.UI
                     PlayClick();
                     SetMenuState(controlsReturnState);
                     break;
+                case MenuState.Compendium:
+                    PlayClick();
+                    SetMenuState(compendiumReturnState);
+                    break;
                 case MenuState.NewGame:
                 case MenuState.LoadGame:
                     PlayClick();
@@ -559,6 +582,25 @@ namespace SeekingForJade.UI
                     if (isConnectingClient) CancelClientJoin();
                     else { PlayClick(); SetMenuState(MenuState.MainMenu); }
                     break;
+            }
+        }
+
+        private void HandleCompendiumHotkey()
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard == null || !keyboard.cKey.wasPressedThisFrame) return;
+
+            if (CurrentState == MenuState.InGame)
+            {
+                if (SeekingForJade.Player.ShopCameraController.IsInShopFocus) return;
+                PlayClick();
+                compendiumReturnState = MenuState.InGame;
+                SetMenuState(MenuState.Compendium);
+            }
+            else if (CurrentState == MenuState.Compendium)
+            {
+                PlayClick();
+                SetMenuState(compendiumReturnState);
             }
         }
 
@@ -664,6 +706,7 @@ namespace SeekingForJade.UI
             BuildJoinPanel(canvasObj.transform);
             BuildSettingsPanel(canvasObj.transform);
             BuildControlsPanel(canvasObj.transform);
+            BuildCompendiumPanel(canvasObj.transform);
             BuildPausePanel(canvasObj.transform);
         }
 
@@ -1108,14 +1151,16 @@ namespace SeekingForJade.UI
             TextMeshProUGUI keysBody = CreateTMPText(leftInner, "KeysBody",
                 "<color=#F2CB63><b>[WASD]</b></color>  Move   ·   <color=#F2CB63><b>[Shift]</b></color>  Sprint\n" +
                 "<color=#F2CB63><b>[Space]</b></color>  Jump\n" +
-                "<color=#F2CB63><b>[E]</b></color>  Pick Up / Talk / Load & Use Station\n" +
+                "<color=#F2CB63><b>[E]</b></color>  Pick Up / Browse Shop / Use Station\n" +
                 "<color=#F2CB63><b>[Q] / [R-Click]</b></color>  Drop Carried Stone\n" +
                 "<color=#F2CB63><b>[L-Click]</b></color>  Throw & Crude Smash\n" +
                 "<color=#F2CB63><b>[F]</b></color>  Toggle Inspection Torch\n" +
                 "<color=#F2CB63><b>[T]</b></color>  Switch Torch Spectrum (3000K / 6500K / UV)\n" +
-                "<color=#F2CB63><b>[B]</b></color>  Quick Buy Boulder at Master Chen\n" +
-                "<color=#F2CB63><b>[R]</b></color>  Switch Lathe Recipe (Pendant / Bangle)\n" +
-                "<color=#F2CB63><b>[G] / [1–4]</b></color>  Emotes (Wave, Point, Applaud, Celebrate)\n" +
+                "<color=#F2CB63><b>[B]</b></color>  Buy Display Boulder / Jump Bid\n" +
+                "<color=#F2CB63><b>[H]</b></color>  Haggle Price (in Shop Close-Up)\n" +
+                "<color=#F2CB63><b>[R]</b></color>  Talk to Chen / Switch Recipe / Refresh Order\n" +
+                "<color=#F2CB63><b>[G] / [1–4]</b></color>  Emotes   ·   <color=#F2CB63><b>[J]</b></color>  Quest Tracker\n" +
+                "<color=#F2CB63><b>[C]</b></color>  Collector's Jade Compendium\n" +
                 "<color=#F2CB63><b>[M]</b></color>  Mute / Unmute Mic   ·   <color=#F2CB63><b>[V]</b></color>  Push-to-Talk\n" +
                 "<color=#F2CB63><b>[Esc]</b></color>  Pause Menu   ·   <color=#F2CB63><b>[F9]</b></color>  HUD Diagnostics",
                 15.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
@@ -1184,6 +1229,13 @@ namespace SeekingForJade.UI
                 PlayClick();
                 controlsReturnState = MenuState.PauseMenu;
                 SetMenuState(MenuState.ControlsGuide);
+            });
+
+            CreateButton(inner, "CompendiumBtn", "Jade Compendium  [C]", SecondaryBtnNormal, JadeAccentColor, 46f, out _, () =>
+            {
+                PlayClick();
+                compendiumReturnState = MenuState.PauseMenu;
+                SetMenuState(MenuState.Compendium);
             });
 
             CreateButton(inner, "MainMenuBtn", "Return to Main Menu", SecondaryBtnNormal, GoldBorderColor, 46f, out _, ReturnToMainMenu);
@@ -1518,6 +1570,107 @@ namespace SeekingForJade.UI
                 voiceModeBtnBg.color = isPtt ? SecondaryBtnNormal : PrimaryBtnNormal;
                 voiceModeBtnText.text = isPtt ? "PTT [V]" : "OPEN MIC [M]";
                 voiceModeBtnText.color = isPtt ? GoldBorderColor : PositiveGreenColor;
+            }
+        }
+
+        private void BuildCompendiumPanel(Transform parent)
+        {
+            compendiumPanel = CreateFramedCard(parent, "CompendiumPanel", out RectTransform rt, out RectTransform inner, 860f, 560f, PanelBgDeepColor, GoldBorderColor, 2.5f);
+            CenterRect(rt);
+            AddPreferredVerticalFitter(compendiumPanel);
+
+            ConfigureInnerVlg(inner, new RectOffset(32, 32, 26, 24), 14f);
+
+            CreateTMPText(inner, "Header", "COLLECTOR'S JADE COMPENDIUM", 24f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            CreateDivider(inner, 2f);
+
+            GameObject columns = CreateHorizontalRow(inner, "CompendiumColumns", 20f, 0f);
+            columns.GetComponent<UnityEngine.UI.LayoutElement>().preferredHeight = -1f;
+
+            GameObject leftCol = CreateInsetColumn(columns.transform, "DiscoveryCol", out RectTransform leftInner);
+            leftCol.GetComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
+            CreateTMPText(leftInner, "OrigHdr", "GEOLOGICAL ORIGINS", 15f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Left);
+            compendiumOriginsText = CreateTMPText(leftInner, "OriginsList", "", 15f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            compendiumOriginsText.lineSpacing = 8f;
+            compendiumOriginsText.textWrappingMode = TextWrappingModes.Normal;
+
+            CreateTMPText(leftInner, "RarityHdr", "\nJADE RARITY TIERS", 15f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            compendiumRaritiesText = CreateTMPText(leftInner, "RaritiesList", "", 15f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            compendiumRaritiesText.lineSpacing = 8f;
+            compendiumRaritiesText.textWrappingMode = TextWrappingModes.Normal;
+
+            GameObject rightCol = CreateInsetColumn(columns.transform, "CraftRecordsCol", out RectTransform rightInner);
+            rightCol.GetComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
+            CreateTMPText(rightInner, "FormHdr", "LAPIDARY FORMS CRAFTED", 15f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Left);
+            compendiumFormsText = CreateTMPText(rightInner, "FormsList", "", 15f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            compendiumFormsText.lineSpacing = 8f;
+            compendiumFormsText.textWrappingMode = TextWrappingModes.Normal;
+
+            CreateTMPText(rightInner, "RecHdr", "\nWORKSHOP MILESTONES & PRESTIGE", 15f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            compendiumRecordsText = CreateTMPText(rightInner, "RecordsBody", "", 15f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            compendiumRecordsText.lineSpacing = 8f;
+            compendiumRecordsText.textWrappingMode = TextWrappingModes.Normal;
+
+            CreateDivider(inner, 2f);
+            CreateButton(inner, "CloseCompendiumBtn", "Close  [C]", PrimaryBtnNormal, GoldBorderColor, 46f, out _, () =>
+            {
+                PlayClick();
+                SetMenuState(compendiumReturnState);
+            });
+        }
+
+        private void RefreshCompendiumPanel()
+        {
+            JadeCompendiumManager cm = JadeCompendiumManager.Instance;
+
+            BoulderOrigin[] origins = { BoulderOrigin.RiverGravel, BoulderOrigin.MountainQuarry, BoulderOrigin.MoSha, BoulderOrigin.OldMineLaoKeng };
+            System.Text.StringBuilder sbOrig = new System.Text.StringBuilder();
+            for (int i = 0; i < origins.Length; i++)
+            {
+                bool found = cm != null && cm.IsOriginDiscovered(origins[i]);
+                string mark = found ? "<color=#6EEB82>[x]</color>" : "<color=#7A8278>[ ]</color>";
+                string label = found ? BoulderOriginUtility.GetDisplayName(origins[i]) : "Undiscovered Origin";
+                if (i > 0) sbOrig.Append('\n');
+                sbOrig.Append(mark).Append(' ').Append(label);
+            }
+            if (compendiumOriginsText != null) compendiumOriginsText.text = sbOrig.ToString();
+
+            JadeRarity[] rarities = { JadeRarity.BrickStone, JadeRarity.BeanGreen, JadeRarity.AppleGreen, JadeRarity.Lavender, JadeRarity.ImperialGlass };
+            string[] rarityLabels = { "Brick Stone (Scrap)", "Bean Green (Common)", "Apple Green (Rare)", "Lavender (Epic)", "Imperial Glass (Legendary)" };
+            System.Text.StringBuilder sbRar = new System.Text.StringBuilder();
+            for (int i = 0; i < rarities.Length; i++)
+            {
+                bool found = cm != null && cm.IsRarityDiscovered(rarities[i]);
+                string mark = found ? "<color=#6EEB82>[x]</color>" : "<color=#7A8278>[ ]</color>";
+                string label = found ? rarityLabels[i] : "??? (Unappraised Tier)";
+                if (i > 0) sbRar.Append('\n');
+                sbRar.Append(mark).Append(' ').Append(label);
+            }
+            if (compendiumRaritiesText != null) compendiumRaritiesText.text = sbRar.ToString();
+
+            CraftedForm[] forms = { CraftedForm.RawBoulder, CraftedForm.CutSlab, CraftedForm.CylindricalCore, CraftedForm.CarvedPendant, CraftedForm.CarvedBangle };
+            string[] formLabels = { "Raw Windowed Boulder", "Precision Cut Slab", "Drilled Jade Core", "Heirloom Carved Pendant", "Polished Jade Bangle" };
+            System.Text.StringBuilder sbForm = new System.Text.StringBuilder();
+            for (int i = 0; i < forms.Length; i++)
+            {
+                bool found = cm != null && cm.IsFormDiscovered(forms[i]);
+                string mark = found ? "<color=#6EEB82>[x]</color>" : "<color=#7A8278>[ ]</color>";
+                if (i > 0) sbForm.Append('\n');
+                sbForm.Append(mark).Append(' ').Append(formLabels[i]);
+            }
+            if (compendiumFormsText != null) compendiumFormsText.text = sbForm.ToString();
+
+            if (compendiumRecordsText != null)
+            {
+                int bestSale = cm != null ? cm.HighestSingleSale : 0;
+                int mountedTotal = cm != null ? cm.TotalTrophiesMounted : 0;
+                int prestigePct = TrophyShowcaseStation.GetActivePrestigeBonusPercent();
+                int zonesUnlocked = ValleyZoneManager.Instance != null ? ValleyZoneManager.Instance.GetUnlockedExpansionCount() : 0;
+                compendiumRecordsText.text =
+                    $"Highest Single Sale: <color=#F2CB63><b>${bestSale:N0}</b></color>\n" +
+                    $"Active Trophy Prestige: <color=#6EEB82><b>+{prestigePct}%</b></color> (Max +12%)\n" +
+                    $"Total Trophies Showcased: <b>{mountedTotal}</b>\n" +
+                    $"Valley Zones Unlocked: <color=#88D9AA><b>{zonesUnlocked}/3</b></color>";
             }
         }
 

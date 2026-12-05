@@ -33,6 +33,8 @@ namespace SeekingForJade.Economy
         private const float RESTOCK_DELAY = 12f;
 
         private readonly HashSet<ProceduralRock> scaleRockBuffer = new();
+        private readonly HashSet<ulong> haggledRocksServer = new();
+        private readonly HashSet<ulong> haggledRocksClient = new();
 
         public string TraderName => traderName;
 
@@ -120,6 +122,8 @@ namespace SeekingForJade.Economy
 
             activeDisplayRocks = new ProceduralRock[displaySlots.Length];
             restockTimers = new float[displaySlots.Length];
+            haggledRocksServer.Clear();
+            haggledRocksClient.Clear();
 
             for (int i = 0; i < displaySlots.Length; i++)
             {
@@ -251,6 +255,13 @@ namespace SeekingForJade.Economy
 
         private void ClearDisplaySlotForRock(ProceduralRock rock)
         {
+            if (rock != null)
+            {
+                ulong key = GetRockHaggleKey(rock);
+                haggledRocksServer.Remove(key);
+                haggledRocksClient.Remove(key);
+            }
+
             if (activeDisplayRocks == null) return;
             for (int i = 0; i < activeDisplayRocks.Length; i++)
             {
@@ -260,6 +271,181 @@ namespace SeekingForJade.Economy
                     restockTimers[i] = RESTOCK_DELAY;
                     break;
                 }
+            }
+        }
+
+        public bool HasHaggledRock(ProceduralRock rock)
+        {
+            if (rock == null) return false;
+            ulong key = GetRockHaggleKey(rock);
+            if (!IsSpawned || IsServer)
+            {
+                return haggledRocksServer.Contains(key) || haggledRocksClient.Contains(key);
+            }
+            return haggledRocksClient.Contains(key);
+        }
+
+        public void GetLiveDisplayRocks(List<ProceduralRock> results)
+        {
+            results.Clear();
+            Vector3 stallRef = transform.position;
+            ProceduralRock[] allRocks = UnityEngine.Object.FindObjectsByType<ProceduralRock>();
+
+            for (int i = 0; i < allRocks.Length; i++)
+            {
+                ProceduralRock rock = allRocks[i];
+                if (rock == null || !rock.IsMarketDisplay) continue;
+                if (VipAuctionHouse.Instance != null && VipAuctionHouse.Instance.IsAuctionLotRock(rock)) continue;
+
+                Vector3 diff = rock.transform.position - stallRef;
+                diff.y = 0f;
+                if (diff.sqrMagnitude <= 14.0f)
+                {
+                    results.Add(rock);
+                }
+            }
+
+            results.Sort((a, b) =>
+            {
+                float ax = transform.InverseTransformPoint(a.transform.position).x;
+                float bx = transform.InverseTransformPoint(b.transform.position).x;
+                return ax.CompareTo(bx);
+            });
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void RequestHaggleDisplayRockServerRpc(NetworkObjectReference rockRef, RpcParams rpcParams = default)
+        {
+            if (!rockRef.TryGet(out NetworkObject rockNetObj)) return;
+            if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
+
+            ServerHaggleDisplayRock(rock, rpcParams.Receive.SenderClientId, isNetworked: true);
+        }
+
+        public void TryHaggleDisplayRockLocal(ProceduralRock rock)
+        {
+            if (rock == null) return;
+
+            if (IsSpawned)
+            {
+                if (rock.TryGetComponent<NetworkObject>(out var netObj) && netObj.IsSpawned)
+                {
+                    RequestHaggleDisplayRockServerRpc(netObj);
+                }
+            }
+            else
+            {
+                ServerHaggleDisplayRock(rock, 0, isNetworked: false);
+            }
+        }
+
+        private void ServerHaggleDisplayRock(ProceduralRock rock, ulong buyerClientId, bool isNetworked)
+        {
+            if (rock == null || !rock.IsMarketDisplay) return;
+
+            PlayerWallet buyerWallet = isNetworked ? PlayerWallet.GetForClient(buyerClientId) : PlayerWallet.LocalInstance;
+            ulong key = GetRockHaggleKey(rock);
+
+            if (haggledRocksServer.Contains(key))
+            {
+                buyerWallet?.ServerNotifyToast("Master Chen already gave his final price on that boulder!", false);
+                return;
+            }
+
+            haggledRocksServer.Add(key);
+            haggledRocksClient.Add(key);
+
+            PlayerProgression prog = isNetworked ? PlayerProgression.GetForClient(buyerClientId) : PlayerProgression.LocalInstance;
+            LapidaryRank rank = prog != null ? prog.Rank : LapidaryRank.Apprentice;
+
+            float successChance;
+            int discountPct;
+            switch (rank)
+            {
+                case LapidaryRank.JadeTycoon:
+                    successChance = 0.85f;
+                    discountPct = 15;
+                    break;
+                case LapidaryRank.MasterAppraiser:
+                    successChance = 0.75f;
+                    discountPct = 14;
+                    break;
+                case LapidaryRank.Cutter:
+                    successChance = 0.60f;
+                    discountPct = 12;
+                    break;
+                default:
+                    successChance = 0.45f;
+                    discountPct = 10;
+                    break;
+            }
+
+            bool succeeded = UnityEngine.Random.value <= successChance;
+            int finalPrice = rock.MarketPrice;
+
+            if (succeeded)
+            {
+                finalPrice = Mathf.Max(25, Mathf.RoundToInt(rock.MarketPrice * (1f - discountPct / 100f) / 5f) * 5);
+                if (finalPrice >= rock.MarketPrice && rock.MarketPrice > 25)
+                {
+                    finalPrice = Mathf.Max(25, rock.MarketPrice - 5);
+                }
+                rock.SetMarketDisplay(true, finalPrice);
+            }
+
+            if (isNetworked && rock.TryGetComponent<NetworkObject>(out var rockNetObj))
+            {
+                NotifyHaggleResultClientRpc(rockNetObj, succeeded, finalPrice, discountPct, buyerClientId);
+                PlayTraderReactionClientRpc(succeeded ? TraderAnimReaction.Greet : TraderAnimReaction.Appraise);
+
+                string line = succeeded
+                    ? $"Alright, for a {PlayerProgression.GetRankTitle(rank)}, I'll trim {discountPct}% off — ${finalPrice:N0} final offer!"
+                    : "Haha, good try! That crust hides real value — the ticket price stands!";
+                ShowTraderDialogueClientRpc(line, BuildClientRpcParams(buyerClientId));
+            }
+            else
+            {
+                merchantAnimator?.TriggerReaction(succeeded ? TraderAnimReaction.Greet : TraderAnimReaction.Appraise);
+                if (audioSource != null && coinSound != null && succeeded)
+                {
+                    audioSource.PlayOneShot(coinSound, 0.55f);
+                }
+                GameHUD.EnsureExists().ShowToast(
+                    succeeded ? $"Bargain accepted (-{discountPct}%): ${finalPrice:N0}!" : "Master Chen declined the discount.",
+                    succeeded,
+                    3.2f
+                );
+            }
+        }
+
+        private static ulong GetRockHaggleKey(ProceduralRock rock)
+        {
+            if (rock.TryGetComponent<NetworkObject>(out var netObj) && netObj.IsSpawned)
+            {
+                return netObj.NetworkObjectId;
+            }
+            return rock.Seed != 0 ? (ulong)(uint)rock.Seed : (ulong)(uint)rock.GetHashCode();
+        }
+
+        [ClientRpc]
+        private void NotifyHaggleResultClientRpc(NetworkObjectReference rockRef, bool succeeded, int finalPrice, int discountPct, ulong buyerClientId)
+        {
+            if (rockRef.TryGet(out NetworkObject rockNetObj) && rockNetObj.TryGetComponent<ProceduralRock>(out var rock))
+            {
+                haggledRocksClient.Add(GetRockHaggleKey(rock));
+            }
+
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.LocalClientId == buyerClientId)
+            {
+                if (succeeded && audioSource != null && coinSound != null)
+                {
+                    audioSource.PlayOneShot(coinSound, 0.55f);
+                }
+                GameHUD.EnsureExists().ShowToast(
+                    succeeded ? $"Bargain accepted (-{discountPct}%): ${finalPrice:N0}!" : "Master Chen stood firm on the price.",
+                    succeeded,
+                    3.2f
+                );
             }
         }
 
@@ -310,12 +496,14 @@ namespace SeekingForJade.Economy
             if (IsSpawned && !IsServer) return false;
 
             CollectScaleRocks(scaleRockBuffer);
+            QuestManager.Instance?.ServerEvaluateScaleSale(scaleRockBuffer, sellerClientId);
 
             int rawSubtotal = 0;
             foreach (var rock in scaleRockBuffer)
             {
                 if (rock == null) continue;
 
+                JadeCompendiumManager.Instance?.ServerRecordRockDiscovery(rock, true);
                 int value = rock.GetEstimatedValue();
                 rawSubtotal += value;
                 count++;
@@ -345,11 +533,15 @@ namespace SeekingForJade.Economy
                     : PlayerProgression.LocalInstance;
 
                 float appraisalMult = sellerProg != null ? sellerProg.GetAppraisalMultiplier() : 1.0f;
-                rankBonusPct = sellerProg != null ? sellerProg.GetAppraisalBonusPercent() : 0;
+                int trophyBonusPct = TrophyShowcaseStation.GetActivePrestigeBonusPercent();
+                appraisalMult += trophyBonusPct / 100f;
+
+                rankBonusPct = (sellerProg != null ? sellerProg.GetAppraisalBonusPercent() : 0) + trophyBonusPct;
                 totalEarnings = Mathf.Max(1, Mathf.RoundToInt(rawSubtotal * appraisalMult));
 
                 sellerWallet?.ServerAddMoney(totalEarnings, $"Sold {count} Jade Piece{(count > 1 ? "s" : "")}");
                 sellerProg?.ServerRecordSale(totalEarnings, count, craftedCount);
+                JadeCompendiumManager.Instance?.ServerRecordSale(totalEarnings);
 
                 if (!IsSpawned && audioSource != null && coinSound != null)
                 {
@@ -402,6 +594,8 @@ namespace SeekingForJade.Economy
                 PlayerProgression localProg = PlayerProgression.LocalInstance;
                 float appraisalMult = localProg != null ? localProg.GetAppraisalMultiplier() : 1.0f;
                 int bonusPct = localProg != null ? localProg.GetAppraisalBonusPercent() : 0;
+                int trophyBonusPct = TrophyShowcaseStation.GetActivePrestigeBonusPercent();
+                appraisalMult += trophyBonusPct / 100f;
                 int finalEstimate = Mathf.Max(1, Mathf.RoundToInt(totalVal * appraisalMult));
 
                 string breakdown = "";
@@ -430,6 +624,11 @@ namespace SeekingForJade.Economy
                 if (bonusPct > 0)
                 {
                     breakdown += $" [+{bonusPct}% Rank]";
+                }
+
+                if (trophyBonusPct > 0)
+                {
+                    breakdown += $" [+{trophyBonusPct}% Trophy]";
                 }
 
                 return $"[E] Sell {count} Jade Piece{(count > 1 ? "s" : "")}{breakdown} for ${finalEstimate:N0}";
@@ -465,12 +664,12 @@ namespace SeekingForJade.Economy
             "\"Beware the yellow tape, traveler! Shrewd sellers wrap cracked stones in tape to blind your flashlight. High risk, high reward!\"",
             "\"Never smash a fine stone on the ground! Crude breaks lose 60% of their value in shattered cracks. Use the workshop saw!\"",
             "\"Mo-Sha black stones look dark as coal outside, but inside hides glassy emperor green. Inspect closely!\"",
-            "\"Look at any stone on my table and press [E] or [B] to buy it. Place cut slabs on my scale to cash out!\""
+            "\"Look at any stone on my table and press [E] to inspect it up close, [H] to haggle, or [B] to buy. Place cut slabs on my scale to cash out!\""
         };
 
         public string GetGreetingPrompt()
         {
-            return $"Master Chen: [E] Talk / Advice  |  [B] Quick Buy (${GetFirstAvailablePrice()})  |  [F] Torch Stones";
+            return $"Master Chen: [E] Browse Shop  |  [R] Talk / Advice  |  [B] Quick Buy (${GetFirstAvailablePrice()})";
         }
 
         public string SpeakNextAdvice()

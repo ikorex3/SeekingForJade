@@ -400,7 +400,8 @@ namespace SeekingForJade.Player
             float targetPitch = playerMovement != null ? playerMovement.LookPitch : 0f;
 
             localIsCarrying = playerInteraction != null && playerInteraction.IsCarryingRock;
-            localIsWorking = playerInteraction != null && playerInteraction.IsWorkingAtStation;
+            localIsWorking = (playerInteraction != null && playerInteraction.IsWorkingAtStation) ||
+                             (IsOwner && ShopCameraController.IsInShopFocus);
 
             if (IsSpawned && IsOwner)
             {

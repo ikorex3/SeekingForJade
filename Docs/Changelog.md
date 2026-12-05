@@ -2,6 +2,44 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-05] - Milestone 8 (Rework): Impassable Mountain Valley, Stylized Biomes, Clear Paths & Paid Time Bell
+**Branch**: `fannulain-branch`
+- **Paid Courtyard Time Bell (`DayNightCycleManager.cs`, `PlayerWallet.cs`)**:
+  - Updated `TimeBellStation` (`bellRingCost = 400`) to require `$400` via server-authoritative `PlayerWallet.ServerTrySpendMoney` deduction (plus insufficient-funds toast notification) so advancing between Day and Night Lantern Market serves as a balanced gold sink.
+- **Unobstructed Courtyard Paths & Trophy Relocation (`Milestone8Setup.cs`)**:
+  - Built a clean `6.2m` Courtyard Ring Road and 4 unobstructed radial dirt spokes circling a compact central Campfire hearth island (`Campfire_Hearth` + `CourtyardSeating`), ensuring zero stations or hearths block walking routes; relocated `TrophyShowcaseStand` directly beside Master Chen's `TraderStall` in East Market Plaza and separated the 5-station NW Craft Hub cleanly along the perimeter.
+- **Impassable Mountain Perimeter & Diegetic Environmental Barriers (`LowPolyMeshGenerator.cs`, `ValleyZoneGate.cs`, `ValleyHazardRespawn.cs`)**:
+  - Rebuilt `ExpandedValleyTerrain.asset` (`~144m x 144m`) encircled by steep `>70°` mountain cliffs so players cannot circumvent locked zones; replaced plain pass gates with wall-to-wall `ValleyBarrierStyle` obstacles (`BrokenBridge`, `Rockslide`, `FloodedMineBlockade`) that animate open/restored on Exam or Rank unlock, plus `ValleyHazardRespawn` safety teleporters in the unswimmable river and alpine chasm.
+- **4 Stylized Biomes (`Milestone8Setup.cs`, `Assets/Materials/M_*.mat`)**:
+  - **Zone 1 (Central Meadow Valley)**: Low-poly trees, multi-clump bushes (`GenerateLowPolyBush`), courtyard boulders, and `3` Starter Quarries.
+  - **Zone 2 (Hpakant Riverbed Archipelago)**: `3` flat river islands connected by timber footbridges (`localPosition`/`localRotation` placement), hanging vine curtains, floating V-notch water lily pads (`GenerateLilyPad`), and pink lotus blossoms.
+  - **Zone 3 (Snowy Highland Peaks)**: Cleared North rockslide pass leading onto `3` elevated snow-dusted peaks joined by `3` rope suspension bridges with alpine pines and boulders over a deep chasm.
+  - **Zone 4 (Subterranean Old Mine *Lao Keng*)**: `100%` enclosed dark slate underground cavern (`Mine_FloorSlab`, `Mine_CeilingSlab`, `Mine_NorthWall`/`SouthWall`/`BackWall`, `Mine_MountainCrownA/B` with zero sky/terrain leaks), heavy timber support arches, warm hanging lanterns, steel mine rails with wooden sleepers, `2` ore-filled minecarts, propped pickaxes, yellow hardhats, and glowing emerald veins.
+
+### [2026-12-05] - Milestone 8: Expanding Valley Locations, Trophy Showcase & Day/Night Bazaar
+**Branch**: `fannulain-branch`
+- **Spacious Courtyard Re-Layout & Rotating Mining Hotspots (`Milestone8Setup.cs`, `MiningPile.cs`, `MiningHotspotManager.cs`, `ProceduralRock.cs`)**:
+  - Re-arranged the central courtyard with generous `3.5–4.5m` walkable aisles: grouped Craft Hub + Trophies along the North arc, Master Chen's Stall + Upgrade Bench + Quest Board + Time Bell along the East Market Plaza, standalone VIP Auction Terrace to the South, and 3 Starter Quarry outcrops along the West edge.
+  - Added server-authoritative `MiningHotspotManager` rotating `ValueSurge (+35% Value)` and `LuckyVein (+1 Rarity Tier)` crystal beacons across outcrops in every zone (`ProceduralRock.ServerApplyHotspotBonus`).
+- **Seamless Valley Expansions (`LowPolyMeshGenerator.cs`, `ValleyZoneManager.cs`, `ValleyZoneGate.cs`, `QuestManager.cs`, `PlayerProgression.cs`)**:
+  - Expanded terrain into a single-scene `~115m x 115m` valley (`ExpandedValleyTerrain.asset`) with 3 seamless gated expansion regions unlocking on Exam completion OR matching `LapidaryRank`: **Hpakant Riverbed** (West, timber bridge & turquoise water + `3` outcrops), **Highland Mountain Quarry** (North, climbable ramp to `+3.0m` cliff plateau + `3` outcrops), and **Old Mine *Lao Keng* Vault** (East, lowering carved stone seal, glowing seam crystals + `3` high-tier outcrops); fixed `GeneratePathRibbon` quad winding so dirt walkways render crisply from above.
+- **Trophy Showcase Stand & Collector's Jade Compendium (`TrophyShowcaseStation.cs`, `JadeCompendiumManager.cs`, `GameMenuController.cs`, `JadeTraderNPC.cs`)**:
+  - Built 3-pedestal velvet `TrophyShowcaseStand` with NGO-synced rotating 3D preview meshes and up to `+12%` appraisal prestige bonus on scale sales (`[+X% Trophy]`).
+  - Added Collector's Jade Compendium (`[C]` hotkey + Pause Menu button) tracking discovered origins, rarities, crafted forms, highest single sale, unlocked valley zones, and trophy prestige.
+- **Dynamic Day/Night Cycle & Night Shadow Auctions (`DayNightCycleManager.cs`, `VipAuctionHouse.cs`, `GameHUD.cs`, `SaveSlotManager.cs`, `AudioAssetGenerator.cs`)**:
+  - Added 8-minute synchronized Day/Night cycle (`5m` day / `3m` dusk+night) with courtyard `TimeBellStation` (`[E]` to advance day/night), top-right `TimeBadgePanel`, automatic lantern glow ramping, Night Shadow Auctions at `VipAuctionPavilion`, synthesized `SFX_TimeBell.wav` & `SFX_GateUnlock.wav`, and full JSON persistence in `SaveSlotManager.cs`.
+
+### [2026-12-05] - Milestone 7: Interactive Shop Camera, Bargaining & Quest System
+**Branch**: `fannulain-branch`
+- **Rank-Scaled Merchant Bargaining (`JadeTraderNPC.cs`)**:
+  - Added server-authoritative one-attempt-per-boulder haggling (`RequestHaggleDisplayRockServerRpc` / `TryHaggleDisplayRockLocal` / `NotifyHaggleResultClientRpc`), scaling success rates and discounts with `LapidaryRank` (`Apprentice 45%/10%`, `Cutter 60%/12%`, `Master Appraiser 75%/14%`, `Jade Tycoon 85%/15%`) and triggering Master Chen animations (`Appraise`/`Greet`).
+- **Cinematic 360° Shop Focus Camera & HUD (`ShopCameraController.cs`, `PlayerInteraction.cs`, `PlayerMovement.cs`, `PlayerVisuals.cs`, `InspectionFlashlight.cs`, `GameHUD.cs`, `GameMenuController.cs`)**:
+  - Pressing `[E]` on Master Chen, his stall counter, display boulders, or `UpgradeBenchStation` glides the camera into close-up focus clamped cleanly to the courtyard counter-front arc without freezing multiplayer; supports `[A]`/`[D]`/scroll lot switching, `[L-Click]` drag `360°` boulder rotation, `[F]`/`[T]` direct torch inspection, `[H]` haggle, `[B]` boulder purchase (separating Talk to Master Chen onto `[R]` and guarding against same-frame `[E]` input bleed), and automatic lot shifting if a remote peer claims a viewed rock.
+  - Added `ShopFocusPanel` and dynamic `DialoguePanel` vertical stacking above it in `GameHUD`, `[Esc]` shop-focus exit priority in `GameMenuController`, and updated Controls & Guide documentation.
+- **Networked Two-Tier Quest & Co-op Order System (`QuestManager.cs`, `QuestBoardStation`, `SaveSlotManager.cs`, Lapidary Stations)**:
+  - Implemented `QuestManager` (`NetworkBehaviour`) with three fixed anti-RNG **Promotion Exams** (`Cutter +$250`, `Master Appraiser +$600`, `Jade Tycoon +$1,500`), repeatable room-wide **Co-op Collector Orders** (`+30%–50%` + flat bonus cash, `[R]` board refresh with `12s` cooldown), `[J]`-toggleable `QuestTrackerPanel`, hooks across all crafting/upgrade/auction/scale loops, and full JSON save persistence.
+  - Added `Milestone7Setup.cs`, wired `QuestManager` audio in `AudioAssetGenerator.cs`, attached `ShopCameraController` to `Player.prefab`, and built the low-poly `QuestBoardStation` (`(-5.85, 0, -2.95)`) with `M_QuestParchment.mat` in `SampleScene.unity`.
+
 ### [2026-12-05] - Milestone 6: Character Animations, Multiplayer Sync & Expressive Bazaar
 **Branch**: `fannulain-branch`
 - **Multi-Layer Animator Controllers & UpperBody Mask (`Milestone6AnimationSetup.cs`, `UpperBodyMask.mask`, `PlayerAnimatorController.controller`, `TraderAnimatorController.controller`)**:

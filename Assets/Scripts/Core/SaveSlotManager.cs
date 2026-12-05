@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using SeekingForJade.Economy;
+using SeekingForJade.Environment;
 using SeekingForJade.Jade;
 using Unity.Collections;
 using Unity.Netcode;
@@ -118,6 +119,13 @@ namespace SeekingForJade.Core
         }
 
         [Serializable]
+        public class SavedTrophySlot
+        {
+            public int slotIndex;
+            public SavedRockRecord rock;
+        }
+
+        [Serializable]
         public class GameSaveData
         {
             public string slotId;
@@ -134,6 +142,23 @@ namespace SeekingForJade.Core
             public bool hasUvTorchUpgrade;
             public bool hasLaserWireSaw;
             public bool hasHydraulicClamps;
+            public int questExamIndex;
+            public bool questStep0;
+            public bool questStep1;
+            public bool questStep2;
+            public bool questAllExamsCompleted;
+            public int questOrdersCompleted;
+            public int questActiveOrderSeed;
+            public bool zoneRiverbedUnlocked;
+            public bool zoneQuarryUnlocked;
+            public bool zoneLaoKengUnlocked;
+            public int compendiumOriginMask;
+            public int compendiumRarityMask;
+            public int compendiumFormMask;
+            public int compendiumHighestSale;
+            public int compendiumTotalTrophies;
+            public float timeOfDay01 = 0.36f;
+            public List<SavedTrophySlot> trophySlots = new List<SavedTrophySlot>();
             public List<SavedRockRecord> rocks = new List<SavedRockRecord>();
         }
 
@@ -289,6 +314,89 @@ namespace SeekingForJade.Core
                 ActiveSave.hasHydraulicClamps = WorkshopUpgradeStation.Instance.IsHydraulicClampsUnlocked;
             }
 
+            if (QuestManager.Instance != null)
+            {
+                QuestManager.Instance.CaptureSaveData(
+                    out ActiveSave.questExamIndex,
+                    out ActiveSave.questStep0,
+                    out ActiveSave.questStep1,
+                    out ActiveSave.questStep2,
+                    out ActiveSave.questAllExamsCompleted,
+                    out ActiveSave.questOrdersCompleted,
+                    out ActiveSave.questActiveOrderSeed
+                );
+            }
+
+            if (ValleyZoneManager.Instance != null)
+            {
+                ValleyZoneManager.Instance.CaptureSaveData(
+                    out ActiveSave.zoneRiverbedUnlocked,
+                    out ActiveSave.zoneQuarryUnlocked,
+                    out ActiveSave.zoneLaoKengUnlocked
+                );
+            }
+
+            if (JadeCompendiumManager.Instance != null)
+            {
+                JadeCompendiumManager.Instance.CaptureSaveData(
+                    out ActiveSave.compendiumOriginMask,
+                    out ActiveSave.compendiumRarityMask,
+                    out ActiveSave.compendiumFormMask,
+                    out ActiveSave.compendiumHighestSale,
+                    out ActiveSave.compendiumTotalTrophies
+                );
+            }
+
+            if (DayNightCycleManager.Instance != null)
+            {
+                DayNightCycleManager.Instance.CaptureSaveData(out ActiveSave.timeOfDay01);
+            }
+
+            if (ActiveSave.trophySlots == null) ActiveSave.trophySlots = new List<SavedTrophySlot>();
+            else ActiveSave.trophySlots.Clear();
+
+            if (TrophyShowcaseStation.Instance != null)
+            {
+                for (int s = 0; s < TrophyShowcaseStation.SlotCount; s++)
+                {
+                    RockNetworkState slotState = TrophyShowcaseStation.Instance.GetSlotState(s);
+                    if (!slotState.IsInitialized) continue;
+
+                    ActiveSave.trophySlots.Add(new SavedTrophySlot
+                    {
+                        slotIndex = s,
+                        rock = new SavedRockRecord
+                        {
+                            rockSeed = slotState.RockSeed,
+                            rockDataName = slotState.RockDataName.ToString(),
+                            weightKg = slotState.WeightKg,
+                            rarity = slotState.Rarity,
+                            translucency = slotState.Translucency,
+                            purity = slotState.Purity,
+                            crackSeverity = slotState.CrackSeverity,
+                            primaryColor = slotState.PrimaryColor,
+                            veinColor = slotState.VeinColor,
+                            basePricePerKg = slotState.BasePricePerKg,
+                            isSliced = slotState.IsSliced,
+                            isTapeWrapped = slotState.IsTapeWrapped,
+                            cutMethod = slotState.CutMethod,
+                            cutEfficiency = slotState.CutEfficiency,
+                            sliceLocalPoint = slotState.SliceLocalPoint,
+                            sliceLocalNormal = slotState.SliceLocalNormal,
+                            isPositiveSide = slotState.IsPositiveSide,
+                            hasWindow = slotState.HasWindow,
+                            windowQuality = slotState.WindowQuality,
+                            polishLevel = slotState.PolishLevel,
+                            craftedForm = slotState.CraftedForm,
+                            craftQuality = slotState.CraftQuality,
+                            hasCoreDrilled = slotState.HasCoreDrilled,
+                            boulderOrigin = slotState.Origin,
+                            originValueMultiplier = slotState.OriginValueMultiplier > 0.01f ? slotState.OriginValueMultiplier : 1.0f
+                        }
+                    });
+                }
+            }
+
             if (ActiveSave.rocks == null)
             {
                 ActiveSave.rocks = new List<SavedRockRecord>();
@@ -345,6 +453,63 @@ namespace SeekingForJade.Core
                     ActiveSave.hasLaserWireSaw,
                     ActiveSave.hasHydraulicClamps
                 );
+            }
+
+            if (QuestManager.Instance != null)
+            {
+                QuestManager.Instance.ServerRestoreState(
+                    ActiveSave.questExamIndex,
+                    ActiveSave.questStep0,
+                    ActiveSave.questStep1,
+                    ActiveSave.questStep2,
+                    ActiveSave.questAllExamsCompleted,
+                    ActiveSave.questOrdersCompleted,
+                    ActiveSave.questActiveOrderSeed
+                );
+            }
+
+            if (ValleyZoneManager.Instance != null)
+            {
+                ValleyZoneManager.Instance.ServerRestoreState(
+                    ActiveSave.zoneRiverbedUnlocked,
+                    ActiveSave.zoneQuarryUnlocked,
+                    ActiveSave.zoneLaoKengUnlocked
+                );
+            }
+
+            if (JadeCompendiumManager.Instance != null)
+            {
+                JadeCompendiumManager.Instance.ServerRestoreState(
+                    ActiveSave.compendiumOriginMask,
+                    ActiveSave.compendiumRarityMask,
+                    ActiveSave.compendiumFormMask,
+                    ActiveSave.compendiumHighestSale,
+                    ActiveSave.compendiumTotalTrophies
+                );
+            }
+
+            if (DayNightCycleManager.Instance != null && ActiveSave.timeOfDay01 > 0.001f)
+            {
+                DayNightCycleManager.Instance.ServerRestoreState(ActiveSave.timeOfDay01);
+            }
+
+            if (TrophyShowcaseStation.Instance != null)
+            {
+                for (int s = 0; s < TrophyShowcaseStation.SlotCount; s++)
+                {
+                    TrophyShowcaseStation.Instance.ServerSetSlotState(s, default);
+                }
+                if (ActiveSave.trophySlots != null)
+                {
+                    for (int s = 0; s < ActiveSave.trophySlots.Count; s++)
+                    {
+                        SavedTrophySlot entry = ActiveSave.trophySlots[s];
+                        if (entry != null && entry.rock != null)
+                        {
+                            TrophyShowcaseStation.Instance.ServerSetSlotState(entry.slotIndex, entry.rock.ToNetworkState());
+                        }
+                    }
+                }
             }
 
             if (IsLoadingExistingSave && ActiveSave.rocks != null)

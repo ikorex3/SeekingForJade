@@ -1,4 +1,5 @@
 using System;
+using SeekingForJade.Environment;
 using SeekingForJade.Jade;
 using SeekingForJade.Player;
 using SeekingForJade.UI;
@@ -116,6 +117,12 @@ namespace SeekingForJade.Economy
             NetworkVariableWritePermission.Server
         );
 
+        private readonly NetworkVariable<bool> netIsShadowAuction = new(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+
         // Local mirror + server runtime fields
         private AuctionState localState = AuctionState.Idle;
         private string localLotTitle = "";
@@ -127,6 +134,7 @@ namespace SeekingForJade.Economy
         private string localHighestBidderName = "";
         private ulong localHighestBidderClientId = ulong.MaxValue;
         private float localTimeRemaining = 0f;
+        private bool localIsShadowAuction = false;
         private ProceduralRock activeLotRock;
 
         // Rival NPC bidding brain (server only)
@@ -148,6 +156,7 @@ namespace SeekingForJade.Economy
         public bool HasOpeningBid => IsSpawned ? netHasOpeningBidPlaced.Value : localHasOpeningBidPlaced;
         public ulong HighestBidderClientId => IsSpawned ? netHighestBidderClientId.Value : localHighestBidderClientId;
         public float TimeRemaining => IsSpawned ? netTimeRemaining.Value : localTimeRemaining;
+        public bool IsShadowAuction => IsSpawned ? netIsShadowAuction.Value : localIsShadowAuction;
 
         private void Awake()
         {
@@ -253,7 +262,10 @@ namespace SeekingForJade.Economy
             AuctionState current = State;
             if (current == AuctionState.Idle)
             {
-                return "[E] Start VIP Jade Auction  ·  Rare Old Mine & Mo-Sha Certified Lots";
+                bool nightActive = DayNightCycleManager.Instance != null && DayNightCycleManager.Instance.IsNightMarketActive;
+                return nightActive
+                    ? "[E] Start NIGHT SHADOW AUCTION  ·  Rare Mystery Lao Keng & Mo-Sha Lots!"
+                    : "[E] Start VIP Jade Auction  ·  Rare Old Mine & Mo-Sha Certified Lots";
             }
 
             if (current == AuctionState.SoldCooldown)
@@ -324,7 +336,8 @@ namespace SeekingForJade.Economy
         {
             if (State != AuctionState.Idle) return;
 
-            RockData chosenData = PickNextVipLotData();
+            bool isNightMarket = DayNightCycleManager.Instance != null && DayNightCycleManager.Instance.IsNightMarketActive;
+            RockData chosenData = PickNextVipLotData(isNightMarket);
             int seed = UnityEngine.Random.Range(100000, 999999);
             Vector3 spawnPos = pedestalPoint != null ? pedestalPoint.position : transform.position + Vector3.up * 1.15f;
 
@@ -332,6 +345,15 @@ namespace SeekingForJade.Economy
             if (lotObj == null || !lotObj.TryGetComponent<ProceduralRock>(out activeLotRock))
             {
                 return;
+            }
+
+            if (isNightMarket)
+            {
+                activeLotRock.ServerApplyHotspotBonus(boostRarity: true, extraValueMultiplier: 1.25f);
+                if (UnityEngine.Random.value < 0.55f)
+                {
+                    activeLotRock.SetTapeWrapped(true);
+                }
             }
 
             int baseStart = chosenData != null ? Mathf.Max(220, Mathf.RoundToInt(chosenData.basePurchasePrice * 0.88f)) : 320;
@@ -344,6 +366,7 @@ namespace SeekingForJade.Economy
                 rb.isKinematic = true;
             }
 
+            localIsShadowAuction = isNightMarket;
             localLotTitle = chosenData != null ? chosenData.rockName : "Certified VIP Jade Boulder";
             localLotOrigin = activeLotRock.Origin;
             localLotWeightKg = activeLotRock.WeightKg;
@@ -376,6 +399,7 @@ namespace SeekingForJade.Economy
                 netHighestBidderName.Value = new FixedString64Bytes(localHighestBidderName);
                 netTimeRemaining.Value = localTimeRemaining;
                 netLotRockRef.Value = activeLotRock.NetworkObject;
+                netIsShadowAuction.Value = localIsShadowAuction;
                 netState.Value = AuctionState.ActiveBidding;
 
                 BroadcastAuctionEventClientRpc($"VIP Auction Started: {localLotTitle} (${baseStart:N0} reserve)", playGavel: true);
@@ -420,6 +444,7 @@ namespace SeekingForJade.Economy
             }
 
             npcBidTimer = UnityEngine.Random.Range(2.4f, 4.3f);
+            QuestManager.Instance?.ServerNotifyAuctionBidPlaced();
 
             if (isNetworked)
             {
@@ -592,10 +617,24 @@ namespace SeekingForJade.Economy
             }
         }
 
-        private RockData PickNextVipLotData()
+        private RockData PickNextVipLotData(bool preferShadowLots = false)
         {
             if (vipLotCatalog != null && vipLotCatalog.Length > 0)
             {
+                if (preferShadowLots)
+                {
+                    for (int i = 0; i < vipLotCatalog.Length; i++)
+                    {
+                        int idx = (lotIndexCursor + i) % vipLotCatalog.Length;
+                        RockData candidate = vipLotCatalog[idx];
+                        if (candidate != null && (candidate.origin == BoulderOrigin.OldMineLaoKeng || candidate.origin == BoulderOrigin.MoSha))
+                        {
+                            lotIndexCursor = (idx + 1) % vipLotCatalog.Length;
+                            return candidate;
+                        }
+                    }
+                }
+
                 for (int i = 0; i < vipLotCatalog.Length; i++)
                 {
                     int idx = (lotIndexCursor + i) % vipLotCatalog.Length;
@@ -650,9 +689,10 @@ namespace SeekingForJade.Economy
             string lotName = IsSpawned ? netLotTitle.Value.ToString() : localLotTitle;
             float weightKg = IsSpawned ? netLotWeightKg.Value : localLotWeightKg;
 
+            string baseTitle = IsShadowAuction ? "NIGHT SHADOW AUCTION" : "VIP JADE AUCTION";
             string header = s == AuctionState.SoldCooldown
-                ? $"VIP AUCTION CLOSED  ·  {BoulderOriginUtility.GetShortTag(origin)}"
-                : $"VIP JADE AUCTION  ·  {BoulderOriginUtility.GetShortTag(origin)}";
+                ? $"{baseTitle} CLOSED  ·  {BoulderOriginUtility.GetShortTag(origin)}"
+                : $"{baseTitle}  ·  {BoulderOriginUtility.GetShortTag(origin)}";
 
             string details = s == AuctionState.SoldCooldown
                 ? $"{lotName} ({weightKg:F1} kg)  ·  Winner: <color=#F2CB63>{bidder}</color> (${bid:N0})"
