@@ -90,6 +90,9 @@ namespace SeekingForJade.UI
         private TextMeshProUGUI rankTitleText;
         private TextMeshProUGUI rankProgressText;
         private UnityEngine.UI.Image rankProgressFill;
+        private GameObject timeBadgeRoot;
+        private UnityEngine.UI.Image timeBadgeBorder;
+        private TextMeshProUGUI timeBadgeText;
         private GameObject toastRoot;
         private CanvasGroup toastGroup;
         private TextMeshProUGUI toastText;
@@ -568,6 +571,21 @@ namespace SeekingForJade.UI
             {
                 rankProgressFill.fillAmount = Mathf.Clamp01(progress01);
                 rankProgressFill.color = badgeColor;
+            }
+        }
+
+        public void SetTimeOfDay(string clockLabel, bool isNightMarket)
+        {
+            InitializeIfNeeded();
+            if (timeBadgeRoot == null || timeBadgeText == null) return;
+
+            timeBadgeRoot.SetActive(true);
+            timeBadgeText.text = clockLabel ?? "";
+            Color accent = isNightMarket ? new Color(0.68f, 0.56f, 0.98f, 1f) : GoldBorderColor;
+            timeBadgeText.color = isNightMarket ? new Color(0.84f, 0.78f, 1.0f, 1f) : CreamTextColor;
+            if (timeBadgeBorder != null)
+            {
+                timeBadgeBorder.color = new Color(accent.r, accent.g, accent.b, 0.78f);
             }
         }
 
@@ -1238,7 +1256,32 @@ namespace SeekingForJade.UI
             rpfRt.offsetMin = new Vector2(1f, 1f);
             rpfRt.offsetMax = new Vector2(-1f, -1f);
 
-            // Floating Transaction Toast below RankBadgePanel
+            // Compact Day/Night Bazaar Clock Badge beneath RankBadgePanel
+            GameObject timeBorder = CreateFramedPanel(staticParent, "TimeBadgePanel", out RectTransform timeRt, out RectTransform timeInner, PanelBgColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.72f), 1.5f);
+            timeBadgeRoot = timeBorder;
+            timeBadgeBorder = timeBorder.GetComponent<UnityEngine.UI.Image>();
+            timeRt.anchorMin = new Vector2(1f, 1f);
+            timeRt.anchorMax = new Vector2(1f, 1f);
+            timeRt.pivot = new Vector2(1f, 1f);
+            timeRt.anchoredPosition = new Vector2(-28f, -144f);
+            timeRt.sizeDelta = new Vector2(252f, 34f);
+
+            UnityEngine.UI.VerticalLayoutGroup tbWrapVlg = timeBorder.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            tbWrapVlg.padding = new RectOffset(2, 2, 2, 2);
+            tbWrapVlg.childControlWidth = true;
+            tbWrapVlg.childControlHeight = true;
+
+            UnityEngine.UI.HorizontalLayoutGroup tbHlg = timeInner.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            tbHlg.padding = new RectOffset(12, 12, 4, 4);
+            tbHlg.childAlignment = TextAnchor.MiddleCenter;
+            tbHlg.childControlWidth = true;
+            tbHlg.childControlHeight = true;
+
+            timeBadgeText = CreateTMPText(timeInner, "TimeBadgeText", "DAYLIGHT  ·  08:40", 12.5f, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Center);
+            timeBadgeText.textWrappingMode = TextWrappingModes.NoWrap;
+            timeBadgeRoot.SetActive(false);
+
+            // Floating Transaction Toast below TimeBadgePanel
             GameObject toastBorder = CreateFramedPanel(dynamicParent, "TransactionToast", out RectTransform toastRt, out RectTransform toastInner, PanelBgDeepColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.55f), 1.5f);
             toastRoot = toastBorder;
             toastGroup = toastBorder.AddComponent<CanvasGroup>();
@@ -1249,7 +1292,7 @@ namespace SeekingForJade.UI
             toastRt.anchorMin = new Vector2(1f, 1f);
             toastRt.anchorMax = new Vector2(1f, 1f);
             toastRt.pivot = new Vector2(1f, 1f);
-            toastRt.anchoredPosition = new Vector2(-28f, -146f);
+            toastRt.anchoredPosition = new Vector2(-28f, -186f);
             toastRt.sizeDelta = new Vector2(360f, 38f);
 
             UnityEngine.UI.VerticalLayoutGroup tbVlg = toastBorder.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();

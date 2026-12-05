@@ -785,6 +785,19 @@ namespace SeekingForJade.Player
                         }
                     }
 
+                    // Check Courtyard Time Bell
+                    DayNightCycleManager timeBell = hit.collider.GetComponentInParent<DayNightCycleManager>();
+                    if (timeBell != null)
+                    {
+                        currentPrompt = timeBell.GetBellPrompt();
+                        if (interactPressed)
+                        {
+                            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                            timeBell.RingBellLocal();
+                            return;
+                        }
+                    }
+
                     // Check Locked Valley Zone Gate
                     ValleyZoneGate zoneGate = hit.collider.GetComponentInParent<ValleyZoneGate>();
                     if (zoneGate != null && !zoneGate.IsUnlocked)
