@@ -2,33 +2,51 @@ using UnityEngine;
 
 namespace SeekingForJade.Environment
 {
+    public enum ValleyBarrierStyle : byte
+    {
+        BrokenBridge = 0,
+        Rockslide = 1,
+        FloodedMineBlockade = 2,
+        SwingGate = 3
+    }
+
     /// <summary>
-    /// Physical valley barrier that stays sealed while its ValleyZoneId is locked
-    /// and smoothly opens without loading screens as soon as ValleyZoneManager unlocks the zone.
+    /// Diegetic environmental barrier sealing each valley expansion until unlocked:
+    /// - BrokenBridge: collapsed planks while locked; restores the timber bridge on unlock.
+    /// - Rockslide: fallen mountain boulders plugging the canyon; settles & clears on unlock.
+    /// - FloodedMineBlockade: dark flood pool & timber seal; drains & clears on unlock.
+    /// - SwingGate: double hinged wooden doors.
     /// </summary>
     public class ValleyZoneGate : MonoBehaviour
     {
         [Header("Gate Configuration")]
         [SerializeField] private ValleyZoneId zoneId = ValleyZoneId.HpakantRiverbed;
+        [SerializeField] private ValleyBarrierStyle barrierStyle = ValleyBarrierStyle.BrokenBridge;
+
+        [Header("Diegetic Environmental Groups")]
+        [SerializeField] private GameObject lockedObstacleGroup;
+        [SerializeField] private GameObject unlockedPassageGroup;
+        [SerializeField] private Transform animatedObstacleRoot;
+        [SerializeField] private Collider blockingCollider;
+
+        [Header("Legacy Swing Door Fallback")]
         [SerializeField] private Transform leftDoor;
         [SerializeField] private Transform rightDoor;
-        [SerializeField] private Collider blockingCollider;
         [SerializeField] private GameObject lockSignVisual;
-
-        [Header("Animation")]
-        [SerializeField] private bool isVerticalStoneSeal = false;
         [SerializeField] private float openSwingAngle = 78f;
-        [SerializeField] private float sealDropDistance = 3.2f;
-        [SerializeField] private float openSpeed = 2.6f;
+
+        [Header("Transition Timing")]
+        [SerializeField] private float transitionSpeed = 1.6f;
 
         private Quaternion leftClosedRot;
         private Quaternion rightClosedRot;
-        private Vector3 leftClosedPos;
-        private Vector3 rightClosedPos;
-        private float openBlend = 0f;
-        private bool hasInitialized = false;
+        private Vector3 obstacleBaseLocalPos;
+        private Vector3 passageBaseLocalPos;
+        private float openBlend;
+        private bool hasInitialized;
 
         public ValleyZoneId ZoneId => zoneId;
+        public ValleyBarrierStyle BarrierStyle => barrierStyle;
         public bool IsUnlocked => ValleyZoneManager.Instance != null && ValleyZoneManager.Instance.IsZoneUnlocked(zoneId);
 
         private void Awake()
@@ -47,16 +65,10 @@ namespace SeekingForJade.Environment
             if (hasInitialized) return;
             hasInitialized = true;
 
-            if (leftDoor != null)
-            {
-                leftClosedRot = leftDoor.localRotation;
-                leftClosedPos = leftDoor.localPosition;
-            }
-            if (rightDoor != null)
-            {
-                rightClosedRot = rightDoor.localRotation;
-                rightClosedPos = rightDoor.localPosition;
-            }
+            if (leftDoor != null) leftClosedRot = leftDoor.localRotation;
+            if (rightDoor != null) rightClosedRot = rightDoor.localRotation;
+            if (animatedObstacleRoot != null) obstacleBaseLocalPos = animatedObstacleRoot.localPosition;
+            if (unlockedPassageGroup != null) passageBaseLocalPos = unlockedPassageGroup.transform.localPosition;
         }
 
         private void ApplyInstantState(bool unlocked)
@@ -64,7 +76,7 @@ namespace SeekingForJade.Environment
             openBlend = unlocked ? 1f : 0f;
             if (blockingCollider != null) blockingCollider.enabled = !unlocked;
             if (lockSignVisual != null) lockSignVisual.SetActive(!unlocked);
-            ApplyDoorBlend(openBlend);
+            ApplyBarrierState(openBlend, unlocked);
         }
 
         private void Update()
@@ -83,24 +95,13 @@ namespace SeekingForJade.Environment
             float target = unlocked ? 1f : 0f;
             if (Mathf.Approximately(openBlend, target)) return;
 
-            openBlend = Mathf.MoveTowards(openBlend, target, Time.deltaTime * openSpeed);
-            ApplyDoorBlend(openBlend);
+            openBlend = Mathf.MoveTowards(openBlend, target, Time.deltaTime * transitionSpeed);
+            ApplyBarrierState(openBlend, unlocked);
         }
 
-        private void ApplyDoorBlend(float blend)
+        private void ApplyBarrierState(float blend, bool unlocked)
         {
-            if (isVerticalStoneSeal)
-            {
-                if (leftDoor != null)
-                {
-                    leftDoor.localPosition = leftClosedPos + Vector3.down * (sealDropDistance * blend);
-                }
-                if (rightDoor != null)
-                {
-                    rightDoor.localPosition = rightClosedPos + Vector3.down * (sealDropDistance * blend);
-                }
-            }
-            else
+            if (barrierStyle == ValleyBarrierStyle.SwingGate)
             {
                 if (leftDoor != null)
                 {
@@ -110,14 +111,60 @@ namespace SeekingForJade.Environment
                 {
                     rightDoor.localRotation = rightClosedRot * Quaternion.Euler(0f, openSwingAngle * blend, 0f);
                 }
+                return;
+            }
+
+            if (unlocked)
+            {
+                if (lockedObstacleGroup != null)
+                {
+                    bool stillClearing = blend < 0.98f;
+                    if (lockedObstacleGroup.activeSelf != stillClearing)
+                    {
+                        lockedObstacleGroup.SetActive(stillClearing);
+                    }
+                    if (animatedObstacleRoot != null && stillClearing)
+                    {
+                        animatedObstacleRoot.localPosition = obstacleBaseLocalPos + Vector3.down * (3.6f * blend);
+                    }
+                }
+
+                if (unlockedPassageGroup != null)
+                {
+                    if (!unlockedPassageGroup.activeSelf) unlockedPassageGroup.SetActive(true);
+                    if (barrierStyle == ValleyBarrierStyle.BrokenBridge)
+                    {
+                        unlockedPassageGroup.transform.localPosition = passageBaseLocalPos + Vector3.down * ((1f - blend) * 1.4f);
+                    }
+                }
+            }
+            else
+            {
+                if (lockedObstacleGroup != null && !lockedObstacleGroup.activeSelf)
+                {
+                    lockedObstacleGroup.SetActive(true);
+                }
+                if (animatedObstacleRoot != null)
+                {
+                    animatedObstacleRoot.localPosition = obstacleBaseLocalPos;
+                }
+                if (unlockedPassageGroup != null && unlockedPassageGroup.activeSelf)
+                {
+                    unlockedPassageGroup.SetActive(false);
+                }
             }
         }
 
         public string GetLockedPrompt()
         {
-            string zoneName = ValleyZoneManager.GetZoneDisplayName(zoneId);
             string req = ValleyZoneManager.GetUnlockRequirementLabel(zoneId);
-            return $"{zoneName} Sealed  —  {req}";
+            return barrierStyle switch
+            {
+                ValleyBarrierStyle.BrokenBridge => $"Collapsed River Bridge — {req}",
+                ValleyBarrierStyle.Rockslide => $"Blocked Mountain Pass (Rockslide) — {req}",
+                ValleyBarrierStyle.FloodedMineBlockade => $"Flooded & Sealed Mine Entrance — {req}",
+                _ => $"{ValleyZoneManager.GetZoneDisplayName(zoneId)} Sealed — {req}"
+            };
         }
     }
 }

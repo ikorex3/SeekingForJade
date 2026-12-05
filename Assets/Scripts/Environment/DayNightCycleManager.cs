@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SeekingForJade.Economy;
 using SeekingForJade.UI;
 using Unity.Netcode;
 using UnityEngine;
@@ -30,9 +31,14 @@ namespace SeekingForJade.Environment
         [SerializeField] private Light sunLight;
         [SerializeField] private Camera fallbackSkyCamera;
 
+        [Header("Courtyard Time Bell")]
+        [SerializeField] private int bellRingCost = 400;
+
         [Header("Audio")]
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip timeBellSound;
+
+        public int BellRingCost => bellRingCost;
 
         private readonly NetworkVariable<float> netTimeOfDay01 = new(
             0.36f,
@@ -255,9 +261,8 @@ namespace SeekingForJade.Environment
 
         public string GetBellPrompt()
         {
-            return IsNightMarketActive
-                ? "[E] Ring Courtyard Time Bell — Advance to Morning Daylight"
-                : "[E] Ring Courtyard Time Bell — Advance to Night Lantern Market";
+            string targetLabel = IsNightMarketActive ? "Morning Daylight" : "Night Lantern Market";
+            return $"[E] Ring Bazaar Time Bell (${bellRingCost:N0}) — Advance to {targetLabel}";
         }
 
         public void RingBellLocal()
@@ -265,17 +270,32 @@ namespace SeekingForJade.Environment
             if (IsSpawned)
             {
                 RequestRingTimeBellServerRpc();
+                return;
             }
-            else
+
+            PlayerWallet wallet = PlayerWallet.LocalInstance;
+            if (wallet == null || !wallet.ServerTrySpendMoney(bellRingCost, "Bazaar Time Bell"))
             {
-                ServerToggleDayNight();
+                GameHUD.EnsureExists().ShowToast($"Need ${bellRingCost:N0} to ring the Bazaar Time Bell!", false, 3.0f);
+                return;
             }
+
+            ServerToggleDayNight();
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         public void RequestRingTimeBellServerRpc(RpcParams rpcParams = default)
         {
             if (bellCooldownTimer > 0f) return;
+
+            ulong senderId = rpcParams.Receive.SenderClientId;
+            PlayerWallet callerWallet = PlayerWallet.GetForClient(senderId);
+            if (callerWallet == null || !callerWallet.ServerTrySpendMoney(bellRingCost, "Bazaar Time Bell"))
+            {
+                callerWallet?.ServerNotifyToast($"Need ${bellRingCost:N0} to ring the Bazaar Time Bell!", false);
+                return;
+            }
+
             bellCooldownTimer = 6.0f;
             ServerToggleDayNight();
         }
