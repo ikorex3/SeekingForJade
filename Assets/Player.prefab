@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 5357504646454425318}
   - component: {fileID: 5894101522686025556}
   - component: {fileID: 1838566383859312339}
+  - component: {fileID: 6449963462506686077}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -410,6 +411,23 @@ MonoBehaviour:
   upgradeFocusHeight: 0.28
   cameraBlendSpeed: 10
   boulderRotateSpeed: 0.42
+--- !u!114 &6449963462506686077
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1095342426847268534}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58f8ae085bf3bf74283fc0354974a687, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SeekingForJade.Player.PlayerToysController
+  ShowTopMostFoldoutHeaderGroup: 1
+  audioSource: {fileID: 4809174299939528709}
+  elixirSound: {fileID: 8300000, guid: 0067c2c39fc40254abf2844954dc3073, type: 3}
+  megaphoneClickSound: {fileID: 8300000, guid: 32444009d7fa220439acd25598188e2f, type: 3}
+  footstepSound: {fileID: 8300000, guid: 4df3a4b69b0c5cb4cba697bf71ee2600, type: 3}
 --- !u!1 &1293755425885472726
 GameObject:
   m_ObjectHideFlags: 0

@@ -130,6 +130,16 @@ Core design pillars:
 - **FR-12.3 Masterpiece Trophy Showcase & Compendium (`TrophyShowcaseStation`, `JadeCompendiumManager`, `[C]`)**: Players mount/retrieve up to `3` exposed or crafted jade pieces on `TrophyShowcaseStand` right beside Master Chen's stall (synchronized `3D` spinning previews, `+2%–4%` per pedestal up to `+12%` Master Chen appraisal bonus). `[C]` / Pause Menu opens the Collector's Jade Compendium tracking discovered origins, rarities, forms, and highest single sale.
 - **FR-12.4 Dynamic Day/Night Cycle, Paid Time Bell ($400) & Night Shadow Auctions (`DayNightCycleManager`, `VipAuctionHouse`)**: Continuous `8`-minute cycle (`5m` day / `3m` dusk+night) modulating directional lighting, sky/ambient color, courtyard lanterns, `TimeBadgePanel` HUD clock, server-authoritative paid courtyard `TimeBellStation` (`[E] — $400` skip), and boosted `OldMineLaoKeng`/`MoSha` Night Shadow Auctions.
 
+### FR-13: Bazaar Curiosities Stall, Toys, Costumes & Co-op Fun
+- **FR-13.1 Curiosities & Novelty Stall (`CuriositiesShop`, `ShopCameraController`, `Milestone9Setup`)**: Server-authoritative gold-sink stall (`CuriositiesStall`) with close-up Shop Focus Camera browsing (`EnterCuriositiesFocus`: `[E]` inspect, `[A]`/`[D]`/scroll browse exhibits, `[E]`/`[B]` buy/equip, `[Q]`/`[Esc]` exit) offering `ShrinkElixir` (`$350`), `GiantElixir` (`$550`), `BrassMegaphone` (`$650`), repeatable `JadeFireworkPack` (`$200` / `+5` charges, max `99`), `HandcartUnlock` (`$450`), and `4` Artisan Costumes (`SilkCap`, `MinerHelmet`, `AppraiserLoupe`, `TycoonRobe`), persisted across saves in `SaveSlotManager`.
+- **FR-13.2 Size Elixirs & Synchronized Costumes (`PlayerToysController`, `PlayerMovement`, `PlayerVisuals`, `GameHUD`)**:
+  - `[X]` toggles unlocked `0.45x` / `1.65x` scale with foot-anchored `CharacterController` resizing, proportional camera eye-height, stride speed/jump scaling, and pitch-shifted footstep/emote audio; `[U]` cycles unlocked bone-attached hats & garments (including `MinerHelmet` cave headlamp).
+  - Compact bottom-left `ToysStatusPanel` displays active hotkeys/states without per-frame allocations.
+- **FR-13.3 Vivox Proximity Megaphone (`ProximityVoiceManager`)**: `[N]` equips a visible brass horn that boosts input volume (`+6 dB`) and widens 3D Vivox proximity attenuation from `24m` (`4m` conv) to `85m` (`18m` conv), surfaced on the top-left voice status badge.
+- **FR-13.4 Celebration Jade Fireworks & 5-Boulder Handcart (`JadeFireworkLauncher`, `BazaarHandcart`)**:
+  - `[K]` fires server-validated sky rockets detonating into glowing low-poly URP `ParticleSystem` bursts (`Imperial Emerald`, `Lavender`, `Golden Dragon`), decaying flash lights, and spatial whistle/boom SFX.
+  - `BazaarHandcart` stores up to `5` `RockNetworkState` boulders/slabs (`[E]` load/push, `[R]` unload), replicates smooth terrain-hugging movement via `NetworkTransform`, auto-recovers via `ValleyHazardRespawn`, and lets shrunken (`0.45x`) teammates hop in (`[B]`) to ride.
+
 ---
 
 ## 4. Non-Functional Requirements

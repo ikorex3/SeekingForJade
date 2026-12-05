@@ -13,7 +13,8 @@ namespace SeekingForJade.Player
     {
         None = 0,
         TraderStall = 1,
-        UpgradeBench = 2
+        UpgradeBench = 2,
+        CuriositiesStall = 3
     }
 
     public class ShopCameraController : MonoBehaviour
@@ -32,11 +33,14 @@ namespace SeekingForJade.Player
         [SerializeField] private float traderFocusHeight = 0.36f;
         [SerializeField] private float upgradeFocusDistance = 0.90f;
         [SerializeField] private float upgradeFocusHeight = 0.28f;
+        [SerializeField] private float curiositiesFocusDistance = 0.88f;
+        [SerializeField] private float curiositiesFocusHeight = 0.28f;
         [SerializeField] private float cameraBlendSpeed = 10f;
         [SerializeField] private float boulderRotateSpeed = 0.42f;
 
         private NetworkObject ownerNetObj;
         private PlayerVisuals playerVisuals;
+        private PlayerToysController toysController;
         private InspectionFlashlight flashlight;
         private Transform playerCamera;
         private GameObject fpHands;
@@ -48,6 +52,7 @@ namespace SeekingForJade.Player
         private ShopFocusMode mode = ShopFocusMode.None;
         private JadeTraderNPC activeTrader;
         private WorkshopUpgradeStation activeBench;
+        private CuriositiesShop activeCuriosities;
         private readonly List<ProceduralRock> displayRocks = new();
         private int activeRockIndex = -1;
         private ProceduralRock focusedRock;
@@ -69,6 +74,7 @@ namespace SeekingForJade.Player
         {
             ownerNetObj = GetComponent<NetworkObject>();
             playerVisuals = GetComponent<PlayerVisuals>();
+            TryGetComponent(out toysController);
             Camera cam = GetComponentInChildren<Camera>(true);
             if (cam != null)
             {
@@ -161,6 +167,7 @@ namespace SeekingForJade.Player
             PrepareCameraForFocus();
             activeBench = bench;
             activeTrader = null;
+            activeCuriosities = null;
             focusedRock = null;
             hasSavedRockRot = false;
             mode = ShopFocusMode.UpgradeBench;
@@ -175,12 +182,46 @@ namespace SeekingForJade.Player
             PushFocusHud();
         }
 
+        public void EnterCuriositiesFocus(CuriositiesShop shop)
+        {
+            if (!IsLocalOwner || shop == null) return;
+
+            PrepareCameraForFocus();
+            activeCuriosities = shop;
+            activeTrader = null;
+            activeBench = null;
+            focusedRock = null;
+            hasSavedRockRot = false;
+            mode = ShopFocusMode.CuriositiesStall;
+            enteredFocusFrame = Time.frameCount;
+            enteredFocusTime = Time.unscaledTime;
+
+            Vector3 customerNormal = -shop.transform.forward;
+            customerNormal.y = 0f;
+            customerNormal = customerNormal.sqrMagnitude > 0.01f ? customerNormal.normalized : Vector3.back;
+
+            Vector3 flatApproach = transform.position - shop.transform.position;
+            flatApproach.y = 0f;
+            if (flatApproach.sqrMagnitude < 0.04f || Vector3.Dot(flatApproach.normalized, customerNormal) < 0.35f)
+            {
+                customerApproachDir = customerNormal;
+            }
+            else
+            {
+                customerApproachDir = Vector3.RotateTowards(customerNormal, flatApproach.normalized, 24f * Mathf.Deg2Rad, 0f).normalized;
+            }
+
+            lastHudHash = 0;
+            PushFocusHud();
+        }
+
         public void ExitShopFocus(bool restoreImmediate = false)
         {
             RestoreFocusedRockRotation();
             mode = ShopFocusMode.None;
             activeTrader = null;
             activeBench = null;
+            activeCuriosities = null;
             focusedRock = null;
             activeRockIndex = -1;
             displayRocks.Clear();
@@ -244,6 +285,10 @@ namespace SeekingForJade.Player
             {
                 HandleUpgradeBenchFocusInput();
             }
+            else if (mode == ShopFocusMode.CuriositiesStall)
+            {
+                HandleCuriositiesFocusInput();
+            }
 
             PushFocusHud();
         }
@@ -265,6 +310,12 @@ namespace SeekingForJade.Player
             {
                 Vector3 exhibitPos = activeBench.GetExhibitWorldPosition(activeBench.SelectedUpgrade);
                 targetPos = exhibitPos + customerApproachDir * upgradeFocusDistance + Vector3.up * upgradeFocusHeight;
+                lookTarget = exhibitPos;
+            }
+            else if (mode == ShopFocusMode.CuriositiesStall && activeCuriosities != null)
+            {
+                Vector3 exhibitPos = activeCuriosities.GetExhibitWorldPosition(activeCuriosities.SelectedItem);
+                targetPos = exhibitPos + customerApproachDir * curiositiesFocusDistance + Vector3.up * curiositiesFocusHeight;
                 lookTarget = exhibitPos;
             }
             else
@@ -402,6 +453,43 @@ namespace SeekingForJade.Player
             }
         }
 
+        private void HandleCuriositiesFocusInput()
+        {
+            if (activeCuriosities == null)
+            {
+                ExitShopFocus();
+                return;
+            }
+
+            Keyboard kb = Keyboard.current;
+            Mouse mouse = Mouse.current;
+            if (kb == null) return;
+
+            if (kb.qKey.wasPressedThisFrame || (mouse != null && mouse.rightButton.wasPressedThisFrame))
+            {
+                ExitShopFocus();
+                return;
+            }
+
+            float scrollY = mouse != null ? mouse.scroll.ReadValue().y : 0f;
+            if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame || scrollY > 0.1f)
+            {
+                activeCuriosities.CycleSelectionLocal();
+                lastHudHash = 0;
+            }
+            else if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame || scrollY < -0.1f)
+            {
+                activeCuriosities.SelectIndexLocal((int)activeCuriosities.SelectedItem - 1);
+                lastHudHash = 0;
+            }
+
+            if ((kb.eKey.wasPressedThisFrame || kb.bKey.wasPressedThisFrame) && Time.unscaledTime - enteredFocusTime >= 0.18f)
+            {
+                activeCuriosities.RequestPurchaseOrUseLocal(toysController);
+                lastHudHash = 0;
+            }
+        }
+
         private void StepFocusedRock(int delta)
         {
             if (activeTrader == null) return;
@@ -490,6 +578,49 @@ namespace SeekingForJade.Player
                 string sub = $"{statusText}  ·  {WorkshopUpgradeStation.GetDescription(upg)}";
                 string buyAction = owned ? "" : "[E] Purchase  ·  ";
                 string hint = $"[A]/[D] Next Upgrade  ·  {buyAction}[Q]/[Esc] Exit";
+
+                GameHUD.EnsureExists().SetShopFocusBar(true, title, sub, hint);
+            }
+            else if (mode == ShopFocusMode.CuriositiesStall && activeCuriosities != null)
+            {
+                CuriosityItemType item = activeCuriosities.SelectedItem;
+                bool repeatable = CuriositiesShop.IsRepeatable(item);
+                bool owned = !repeatable && activeCuriosities.IsUnlocked(item);
+                int cost = CuriositiesShop.GetCost(item);
+                int charges = activeCuriosities.CurrentFireworkCharges;
+                int cash = PlayerWallet.LocalInstance != null ? PlayerWallet.LocalInstance.Cash : 0;
+
+                int hash = System.HashCode.Combine((int)mode, (int)item, owned, charges, cash >= cost);
+                if (hash == lastHudHash) return;
+                lastHudHash = hash;
+
+                string title = $"{CuriositiesShop.GetDisplayName(item)}  ({(int)item + 1}/{CuriositiesShop.ItemCount})";
+                string statusText;
+                string actionWord;
+                if (repeatable)
+                {
+                    statusText = cash >= cost
+                        ? $"<color=#F2CB63><b>${cost:N0}</b></color> · <color=#88D9AA>Charges: {charges}</color>"
+                        : $"<color=#F56B47>Need ${cost:N0}</color> · <color=#88D9AA>Charges: {charges}</color>";
+                    actionWord = "[E]/[B] Buy +5 Rockets  ·  ";
+                }
+                else if (owned)
+                {
+                    statusText = "<color=#6EEB82><b>OWNED</b></color>";
+                    actionWord = item == CuriosityItemType.HandcartUnlock
+                        ? "[E]/[B] Recall Handcart  ·  "
+                        : "[E]/[B] Equip / Toggle  ·  ";
+                }
+                else
+                {
+                    statusText = cash >= cost
+                        ? $"<color=#F2CB63><b>${cost:N0}</b></color>"
+                        : $"<color=#F56B47>Need ${cost:N0}</color>";
+                    actionWord = "[E]/[B] Purchase  ·  ";
+                }
+
+                string sub = $"{statusText}  ·  {CuriositiesShop.GetDescription(item)}";
+                string hint = $"[A]/[D] Next Item  ·  {actionWord}[Q]/[Esc] Exit";
 
                 GameHUD.EnsureExists().SetShopFocusBar(true, title, sub, hint);
             }

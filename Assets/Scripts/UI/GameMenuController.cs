@@ -1160,6 +1160,8 @@ namespace SeekingForJade.UI
                 "<color=#F2CB63><b>[H]</b></color>  Haggle Price (in Shop Close-Up)\n" +
                 "<color=#F2CB63><b>[R]</b></color>  Talk to Chen / Switch Recipe / Refresh Order\n" +
                 "<color=#F2CB63><b>[G] / [1–4]</b></color>  Emotes   ·   <color=#F2CB63><b>[J]</b></color>  Quest Tracker\n" +
+                "<color=#F2CB63><b>[X] / [N]</b></color>  Size Elixir / Megaphone (85m)   ·   <color=#F2CB63><b>[K]</b></color>  Firework\n" +
+                "<color=#F2CB63><b>[U]</b></color>  Cycle Costume   ·   <color=#F2CB63><b>Handcart</b></color>  [E] Push/Load · [R] Unload · [B] Tiny Ride\n" +
                 "<color=#F2CB63><b>[C]</b></color>  Collector's Jade Compendium\n" +
                 "<color=#F2CB63><b>[M]</b></color>  Mute / Unmute Mic   ·   <color=#F2CB63><b>[V]</b></color>  Push-to-Talk\n" +
                 "<color=#F2CB63><b>[Esc]</b></color>  Pause Menu   ·   <color=#F2CB63><b>[F9]</b></color>  HUD Diagnostics",

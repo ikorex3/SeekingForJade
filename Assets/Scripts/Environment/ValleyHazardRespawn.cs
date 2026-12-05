@@ -45,6 +45,17 @@ namespace SeekingForJade.Environment
                 return;
             }
 
+            if (other.TryGetComponent<BazaarHandcart>(out var handcart))
+            {
+                NetworkManager nm = NetworkManager.Singleton;
+                bool isServerOrOffline = nm == null || !nm.IsListening || nm.IsServer;
+                if (!isServerOrOffline) return;
+
+                handcart.ServerRecallToHome();
+                GameHUD.EnsureExists().ShowToast("Handcart washed back to the courtyard!", false, 2.8f);
+                return;
+            }
+
             if (other.TryGetComponent<ProceduralRock>(out var rock) && !rock.IsMarketDisplay)
             {
                 NetworkManager nm = NetworkManager.Singleton;

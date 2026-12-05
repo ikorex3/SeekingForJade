@@ -29,6 +29,7 @@ namespace SeekingForJade.Player
         private CoreDrillingStation activeDrillHold;
         private BuffingWheelStation activeBuffHold;
         private PlayerVisuals playerVisuals;
+        private PlayerToysController toysController;
 
         public bool IsWorkingAtStation => activeGrinderHold != null || activeDrillHold != null || activeBuffHold != null;
 
@@ -50,6 +51,7 @@ namespace SeekingForJade.Player
         private void Awake()
         {
             playerVisuals = GetComponent<PlayerVisuals>();
+            TryGetComponent(out toysController);
             if (playerCamera == null)
             {
                 Camera cam = GetComponentInChildren<Camera>();
@@ -366,6 +368,22 @@ namespace SeekingForJade.Player
                             {
                                 playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
                                 trophyStand.MountOrRetrieveLocal(slotIdx, this);
+                                return;
+                            }
+                        }
+                    }
+
+                    // 6b. Check Multi-Boulder Bazaar Handcart
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        BazaarHandcart handcart = hit.collider.GetComponentInParent<BazaarHandcart>();
+                        if (handcart != null)
+                        {
+                            currentPrompt = handcart.GetPromptText(this, toysController);
+                            if (interactPressed && CuriositiesShop.HasHandcart && !handcart.IsFull)
+                            {
+                                playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                                handcart.LoadRockLocal(this);
                                 return;
                             }
                         }
@@ -796,6 +814,63 @@ namespace SeekingForJade.Player
                             timeBell.RingBellLocal();
                             return;
                         }
+                    }
+
+                    // Check Curiosities & Novelty Stall
+                    CuriositiesShop curiosities = hit.collider.GetComponentInParent<CuriositiesShop>();
+                    if (curiosities != null)
+                    {
+                        int playerCash = PlayerWallet.LocalInstance != null ? PlayerWallet.LocalInstance.Cash : 0;
+                        string basePrompt = curiosities.GetInteractionPrompt(playerCash).Replace("[E] ", "");
+                        currentPrompt = $"[E] Inspect Curiosities Stall  |  {basePrompt}";
+                        if (keyboard.rKey.wasPressedThisFrame)
+                        {
+                            curiosities.CycleSelectionLocal();
+                            return;
+                        }
+                        if (interactPressed)
+                        {
+                            if (TryGetComponent<ShopCameraController>(out var shopCam))
+                            {
+                                shopCam.EnterCuriositiesFocus(curiosities);
+                            }
+                            else
+                            {
+                                playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                                curiosities.RequestPurchaseOrUseLocal(toysController);
+                            }
+                            return;
+                        }
+                    }
+
+                    // Check Multi-Boulder Bazaar Handcart (must precede generic rock pickup so bed boulders don't steal raycast)
+                    BazaarHandcart emptyHandcart = hit.collider.GetComponentInParent<BazaarHandcart>();
+                    if (emptyHandcart != null)
+                    {
+                        currentPrompt = emptyHandcart.GetPromptText(this, toysController);
+                        if (!CuriositiesShop.HasHandcart)
+                        {
+                            return;
+                        }
+                        if (interactPressed)
+                        {
+                            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                            emptyHandcart.TogglePushLocal();
+                            return;
+                        }
+                        if (keyboard.rKey.wasPressedThisFrame)
+                        {
+                            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                            emptyHandcart.UnloadRockLocal(this);
+                            return;
+                        }
+                        if (buyPressed && toysController != null && toysController.IsShrunk)
+                        {
+                            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                            emptyHandcart.RequestToggleRideLocal();
+                            return;
+                        }
+                        return;
                     }
 
                     // Check Locked Valley Zone Gate
