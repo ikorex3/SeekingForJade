@@ -23,9 +23,10 @@ namespace SeekingForJade.Economy
         [SerializeField] private Transform[] displaySlots;
         [SerializeField] private Transform purchaseSpawnPoint;
 
-        [Header("Audio")]
+        [Header("Audio & Animation")]
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip coinSound;
+        [SerializeField] private MasterChenAnimator merchantAnimator;
 
         private ProceduralRock[] activeDisplayRocks;
         private float[] restockTimers;
@@ -45,6 +46,11 @@ namespace SeekingForJade.Economy
             {
                 audioSource.spatialBlend = 1.0f;
                 audioSource.playOnAwake = false;
+            }
+
+            if (merchantAnimator == null)
+            {
+                merchantAnimator = GetComponentInChildren<MasterChenAnimator>(true);
             }
         }
 
@@ -205,10 +211,15 @@ namespace SeekingForJade.Economy
             if (IsSpawned)
             {
                 PlayCoinAudioClientRpc();
+                PlayTraderReactionClientRpc(TraderAnimReaction.Greet);
                 ShowTraderDialogueClientRpc(
                     $"Good eye! That {stoneName} is yours for ${price:N0}. Take it to the saw or inspect it closely!",
                     BuildClientRpcParams(buyerClientId)
                 );
+            }
+            else
+            {
+                merchantAnimator?.TriggerReaction(TraderAnimReaction.Greet);
             }
 
             return true;
@@ -258,11 +269,15 @@ namespace SeekingForJade.Economy
             ulong sellerClientId = rpcParams.Receive.SenderClientId;
             PlayerWallet sellerWallet = PlayerWallet.GetForClient(sellerClientId);
 
-            if (TrySellPlacedSlicesInternal(sellerClientId, sellerWallet, out int totalEarnings, out int count, out int smashCount, out int craftedCount, out int rankBonusPct))
+            if (TrySellPlacedSlicesInternal(sellerClientId, sellerWallet, out int totalEarnings, out int count, out int smashCount, out int craftedCount, out int rankBonusPct, out bool foundHighTierJade))
             {
                 if (IsSpawned)
                 {
                     PlayCoinAudioClientRpc();
+                    TraderAnimReaction reaction = (foundHighTierJade || totalEarnings >= 800)
+                        ? TraderAnimReaction.Celebrate
+                        : TraderAnimReaction.Appraise;
+                    PlayTraderReactionClientRpc(reaction);
                     string rankNote = rankBonusPct > 0 ? $" (+{rankBonusPct}% rank bonus included)" : "";
                     string methodMsg = smashCount > 0
                         ? $"Sold {count} piece{(count > 1 ? "s" : "")} for ${totalEarnings:N0}{rankNote}. Shame about the smash cracks — use the saw next time!"
@@ -280,16 +295,17 @@ namespace SeekingForJade.Economy
 
         public bool TrySellPlacedSlices(out int totalEarnings, out int count)
         {
-            return TrySellPlacedSlicesInternal(0, PlayerWallet.Instance, out totalEarnings, out count, out _, out _, out _);
+            return TrySellPlacedSlicesInternal(0, PlayerWallet.Instance, out totalEarnings, out count, out _, out _, out _, out _);
         }
 
-        private bool TrySellPlacedSlicesInternal(ulong sellerClientId, PlayerWallet sellerWallet, out int totalEarnings, out int count, out int smashCount, out int craftedCount, out int rankBonusPct)
+        private bool TrySellPlacedSlicesInternal(ulong sellerClientId, PlayerWallet sellerWallet, out int totalEarnings, out int count, out int smashCount, out int craftedCount, out int rankBonusPct, out bool foundHighTierJade)
         {
             totalEarnings = 0;
             count = 0;
             smashCount = 0;
             craftedCount = 0;
             rankBonusPct = 0;
+            foundHighTierJade = false;
 
             if (IsSpawned && !IsServer) return false;
 
@@ -303,6 +319,7 @@ namespace SeekingForJade.Economy
                 int value = rock.GetEstimatedValue();
                 rawSubtotal += value;
                 count++;
+                if (rock.Quality.rarity >= JadeRarity.Lavender) foundHighTierJade = true;
                 if (rock.Method == CutMethod.RoughSmash) smashCount++;
                 if (rock.Form == CraftedForm.CylindricalCore ||
                     rock.Form == CraftedForm.CarvedPendant ||
@@ -337,6 +354,9 @@ namespace SeekingForJade.Economy
                 if (!IsSpawned && audioSource != null && coinSound != null)
                 {
                     audioSource.PlayOneShot(coinSound);
+                    merchantAnimator?.TriggerReaction((foundHighTierJade || totalEarnings >= 800)
+                        ? TraderAnimReaction.Celebrate
+                        : TraderAnimReaction.Appraise);
                 }
                 return true;
             }
@@ -519,6 +539,17 @@ namespace SeekingForJade.Economy
             };
         }
 
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void RequestGreetReactionServerRpc()
+        {
+            PlayTraderReactionClientRpc(TraderAnimReaction.Greet);
+        }
+
+        public void TriggerGreetReactionLocal()
+        {
+            merchantAnimator?.TriggerReaction(TraderAnimReaction.Greet);
+        }
+
         [ClientRpc]
         private void PlayCoinAudioClientRpc()
         {
@@ -526,6 +557,12 @@ namespace SeekingForJade.Economy
             {
                 audioSource.PlayOneShot(coinSound);
             }
+        }
+
+        [ClientRpc]
+        private void PlayTraderReactionClientRpc(TraderAnimReaction reaction)
+        {
+            merchantAnimator?.TriggerReaction(reaction);
         }
 
         [ClientRpc]

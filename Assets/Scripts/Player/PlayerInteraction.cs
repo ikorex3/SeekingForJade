@@ -28,6 +28,9 @@ namespace SeekingForJade.Player
         private WindowGrindingStation activeGrinderHold;
         private CoreDrillingStation activeDrillHold;
         private BuffingWheelStation activeBuffHold;
+        private PlayerVisuals playerVisuals;
+
+        public bool IsWorkingAtStation => activeGrinderHold != null || activeDrillHold != null || activeBuffHold != null;
 
         [Header("Network State")]
         private readonly NetworkVariable<NetworkObjectReference> netCarriedRock = new(
@@ -46,6 +49,7 @@ namespace SeekingForJade.Player
 
         private void Awake()
         {
+            playerVisuals = GetComponent<PlayerVisuals>();
             if (playerCamera == null)
             {
                 Camera cam = GetComponentInChildren<Camera>();
@@ -363,6 +367,7 @@ namespace SeekingForJade.Player
 
                             if (interactPressed)
                             {
+                                playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
                                 RequestHandOffRockServerRpc(otherPlayer.NetworkObject);
                                 return;
                             }
@@ -587,6 +592,7 @@ namespace SeekingForJade.Player
 
                             if (interactPressed || keyboard.spaceKey.wasPressedThisFrame)
                             {
+                                playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
                                 lathe.SubmitChiselPassLocal(cursor);
                                 return;
                             }
@@ -784,6 +790,10 @@ namespace SeekingForJade.Player
                             currentPrompt = trader.GetGreetingPrompt();
                             if (interactPressed)
                             {
+                                playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                                if (IsSpawned && trader.IsSpawned) trader.RequestGreetReactionServerRpc();
+                                else trader.TriggerGreetReactionLocal();
+
                                 GameHUD hud = GameHUD.EnsureExists();
                                 if (hud.IsDialogueTyping)
                                 {
@@ -941,6 +951,7 @@ namespace SeekingForJade.Player
             if (rock == null) return;
 
             carriedRock = rock;
+            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
 
             // Disable collider immediately so it never blocks the player's CharacterController
             if (rock.TryGetComponent<Collider>(out var col))
@@ -989,6 +1000,7 @@ namespace SeekingForJade.Player
 
             ProceduralRock rock = carriedRock;
             carriedRock = null;
+            playerVisuals?.TriggerAction(PlayerActionAnim.Throw);
 
             Vector3 throwVelocity = playerCamera != null ? playerCamera.forward * throwForce : transform.forward * throwForce;
 
@@ -1059,6 +1071,7 @@ namespace SeekingForJade.Player
         private void ClampRockToSaw(CuttingSawStation saw)
         {
             if (saw == null || carriedRock == null) return;
+            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
 
             if (IsSpawned && saw.IsSpawned)
             {
@@ -1075,6 +1088,7 @@ namespace SeekingForJade.Player
         private void MountOnWindowGrinder(WindowGrindingStation grinder)
         {
             if (grinder == null || carriedRock == null) return;
+            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
 
             if (IsSpawned && grinder.IsSpawned)
             {
@@ -1091,6 +1105,7 @@ namespace SeekingForJade.Player
         private void MountOnCoreDrill(CoreDrillingStation drill)
         {
             if (drill == null || carriedRock == null) return;
+            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
 
             if (IsSpawned && drill.IsSpawned)
             {
@@ -1107,6 +1122,7 @@ namespace SeekingForJade.Player
         private void MountOnCarvingLathe(CarvingLatheStation lathe)
         {
             if (lathe == null || carriedRock == null) return;
+            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
 
             if (IsSpawned && lathe.IsSpawned)
             {
@@ -1123,6 +1139,7 @@ namespace SeekingForJade.Player
         private void MountOnBuffingWheel(BuffingWheelStation buff)
         {
             if (buff == null || carriedRock == null) return;
+            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
 
             if (IsSpawned && buff.IsSpawned)
             {

@@ -2,6 +2,18 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-05] - Milestone 6: Character Animations, Multiplayer Sync & Expressive Bazaar
+**Branch**: `fannulain-branch`
+- **Multi-Layer Animator Controllers & UpperBody Mask (`Milestone6AnimationSetup.cs`, `UpperBodyMask.mask`, `PlayerAnimatorController.controller`, `TraderAnimatorController.controller`)**:
+  - Replaced basic Player controller with a 2D Freeform Directional `Locomotion` BlendTree (`Idle`, `RunForward`, `Sprint`, `RunBackward`, `StrafeLeft`, `StrafeRight`), `JumpStart`/`Falling`, triggered one-shots (`Mining`, `Throw`, `Interact`, `EmoteCelebrate`, `EmotePoint`), and a Layer 1 `UpperBody` override state machine (`Empty`, `Carrying`, `Working`) masked via `UpperBodyMask.mask`.
+  - Built `TraderAnimatorController.controller` with `Idle`, `Greet`, `Appraise`, and `Celebrate` reaction states for Master Chen.
+- **Networked Locomotion, Third-Person Torch Beam & Co-op Emotes (`PlayerVisuals.cs`, `PlayerMovement.cs`, `InspectionFlashlight.cs`, `PlayerInteraction.cs`, `GameHUD.cs`, `GameMenuController.cs`)**:
+  - Synchronized `MoveX/Z`, `Speed`, `IsGrounded`, `IsSprinting`, `IsCarrying`, `IsWorking`, `LookPitch`, and handheld flashlight state (`netTorchOn`/`netTorchMode`) across NGO peers, plus first-person `FPHands` subtle bob/carry/recoil motion and `LateUpdate` pitch/wave/applaud Humanoid bone overlays.
+  - Added visible `ThirdPersonTorch` prop (`SpotLight` + translucent `Particles/Unlit` `TorchBeamCone`) aimed along remote players' gaze and tinted dynamically to Warm/Cool/UV inspection modes.
+  - Added `[G]` / `[1–4]` Emote Wheel Bar in `GameHUD` (`EmoteWheelPanel`) with networked Wave, Point, Applaud, and Celebrate emotes backed by newly synthesized audio (`SFX_EmoteClap.wav`, `SFX_EmoteCheer.wav`).
+- **Animated Master Chen NPC (`MasterChenAnimator.cs`, `JadeTraderNPC.cs`, `SceneSetupHelper.cs`, `AudioAssetGenerator.cs`)**:
+  - Added client-side nearest-player head/neck look-at tracking and synced reaction RPCs for greets, table purchases, scale appraisals, and high-tier jade celebrations; wired assets into `Player.prefab`, `SampleScene.unity`, and `SceneSetupHelper.cs`.
+
 ### [2026-12-04] - Roadmap Expansion (Milestones 6–9)
 **Branch**: `fannulain-branch`
 - **Detailed Future Milestones (`Docs/Implementation Plan.md`, `README.md`)**:

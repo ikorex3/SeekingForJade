@@ -112,6 +112,9 @@ namespace SeekingForJade.UI
         private TextMeshProUGUI auctionTimerText;
         private TextMeshProUGUI auctionDetailsText;
 
+        // Expressive Emote Wheel Bar ([G])
+        private GameObject emoteWheelRoot;
+
         public bool IsDialogueTyping => dialogueRoot != null && dialogueRoot.activeSelf && dialogueRevealChars < dialogueFullText.Length;
 
         public static GameHUD EnsureExists()
@@ -189,6 +192,7 @@ namespace SeekingForJade.UI
                 if (toastRoot != null) toastRoot.SetActive(false);
                 if (miniGameRoot != null) miniGameRoot.SetActive(false);
                 if (auctionBannerRoot != null) auctionBannerRoot.SetActive(false);
+                if (emoteWheelRoot != null) emoteWheelRoot.SetActive(false);
             }
         }
 
@@ -624,6 +628,15 @@ namespace SeekingForJade.UI
             }
         }
 
+        public void SetEmoteWheelVisible(bool visible)
+        {
+            InitializeIfNeeded();
+            if (emoteWheelRoot != null)
+            {
+                emoteWheelRoot.SetActive(visible);
+            }
+        }
+
         private static string FormatKeyBadges(string input)
         {
             return input
@@ -656,6 +669,7 @@ namespace SeekingForJade.UI
             BuildMiniGamePanel(hudCanvas.transform);
             BuildTorchInspectionPanel(hudCanvas.transform);
             BuildAuctionBannerPanel(hudCanvas.transform);
+            BuildEmoteWheelPanel(hudCanvas.transform);
             BuildWalletPanel(staticHudCanvas.transform, hudCanvas.transform);
         }
 
@@ -1342,6 +1356,48 @@ namespace SeekingForJade.UI
             auctionDetailsText.textWrappingMode = TextWrappingModes.NoWrap;
 
             auctionBannerRoot.SetActive(false);
+        }
+
+        private void BuildEmoteWheelPanel(Transform parent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, "EmoteWheelPanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgDeepColor, GoldBorderColor, 2f);
+            emoteWheelRoot = borderObj;
+
+            borderRt.anchorMin = new Vector2(0.5f, 0f);
+            borderRt.anchorMax = new Vector2(0.5f, 0f);
+            borderRt.pivot = new Vector2(0.5f, 0f);
+            borderRt.anchoredPosition = new Vector2(0f, 26f);
+            borderRt.sizeDelta = new Vector2(720f, 54f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.ContentSizeFitter fitter = borderObj.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            fitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            UnityEngine.UI.VerticalLayoutGroup innerVlg = innerRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            innerVlg.padding = new RectOffset(24, 24, 10, 10);
+            innerVlg.childControlWidth = true;
+            innerVlg.childControlHeight = true;
+
+            TextMeshProUGUI emoteText = CreateTMPText(
+                innerRt,
+                "EmoteOptions",
+                "<color=#88D9AA><b>EMOTES</b></color>   <color=#F2CB63><b>[1]</b></color> Wave   ·   <color=#F2CB63><b>[2]</b></color> Point   ·   <color=#F2CB63><b>[3]</b></color> Applaud   ·   <color=#F2CB63><b>[4]</b></color> Celebrate   ·   <color=#F2CB63><b>[G]</b></color> Close",
+                16.5f,
+                FontStyles.Bold,
+                CreamTextColor,
+                TextAlignmentOptions.Center
+            );
+            emoteText.richText = true;
+            emoteText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            emoteWheelRoot.SetActive(false);
         }
 
         private GameObject CreateFramedPanel(Transform parent, string name, out RectTransform outerRt, out RectTransform innerRt, Color bgColor, Color borderColor, float borderPx)

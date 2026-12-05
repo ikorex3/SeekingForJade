@@ -37,7 +37,7 @@
 | **Milestone 3** | ✅ Complete | Multiplayer Synchronization (Saw, Trader, Wallets, Handoff), Vivox 3D Proximity Voice & Workshop Soundscapes |
 | **Milestone 4** | ✅ Complete | Lapidary Crafting & Processing Mini-Games (*Kāi Chuāng*, Core Drilling, Carving, Polishing) |
 | **Milestone 5** | ✅ Complete | Economy Progression Ranks, VIP Auction Pavilion, Specialized Origins & Tool Upgrades |
-| **Milestone 6** | ⏳ Planned | Multiplayer-Synced Character & NPC Animations, Visible Torch Beams & Co-op Emotes |
+| **Milestone 6** | ✅ Complete | Multiplayer-Synced Character & NPC Animations, Visible Torch Beams & `[G]` Co-op Emotes |
 | **Milestone 7** | ⏳ Planned | Cinematic Shop Focus Camera, Haggle System & Two-Tier Quests / Co-op Orders |
 | **Milestone 8** | ⏳ Planned | Seamless Valley Expansion (Riverbed, Quarry, Lao Keng Vault), Trophy Showcase & Day/Night Market |
 | **Milestone 9** | ⏳ Planned | Co-op Gold Sinks: Size Pills, Vivox Megaphone, Artisan Costumes, Fireworks & Handcart |
@@ -57,6 +57,7 @@
 | **`[Space]` / `[Shift]`** | Jump / Sprint |
 | **`[E]` / `[Hold E]`** | Interact / Mount & Collect at Stations / **Hold `[E]`** to Grind, Drill, or Buff / **Purchase Upgrade or Bid in VIP Auction** / **Hand Off or Swap rock with another player** |
 | **`[R]`** (or **`[Space]`** on Lathe) | Strike Carving Lathe chisel pass (`[Space]`) / Switch Bangle vs Pendant recipe (`[R]`) / **Cycle Workshop Upgrade Catalogue (`[R]`)** |
+| **`[G]` / `[1–4]`** | Open Co-op Emote Bar (`[G]`) and trigger Wave, Point, Applaud, or Celebrate |
 | **`[M]`** | Mute / Unmute Vivox microphone (Open Mic default) |
 | **`[V]`** | Hold to transmit in Push-to-Talk voice mode (when enabled in Settings or Inspector) |
 | **`[B]`** | Quick Buy at Master Chen's stall / **Place Jump Bid at VIP Auction Pavilion** |

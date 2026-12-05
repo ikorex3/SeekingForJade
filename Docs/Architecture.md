@@ -23,8 +23,8 @@ Assets/
 ├── Scripts/
 │   ├── Audio/                  # BazaarSoundscape.cs, ProximityVoiceManager.cs
 │   ├── Core/                   # GameSettingsManager.cs, SaveSlotManager.cs
-│   ├── Economy/                # JadeTraderNPC.cs, PlayerWallet.cs, PlayerProgression.cs, WorkshopUpgradeStation.cs, VipAuctionHouse.cs
-│   ├── Editor/                 # SceneSetupHelper.cs, VisualImprovementsSetup.cs, LapidaryStationsSetup.cs, Milestone5Setup.cs, AudioAssetGenerator.cs, MaterialURPConverter.cs
+│   ├── Economy/                # JadeTraderNPC.cs, MasterChenAnimator.cs, PlayerWallet.cs, PlayerProgression.cs, WorkshopUpgradeStation.cs, VipAuctionHouse.cs
+│   ├── Editor/                 # SceneSetupHelper.cs, VisualImprovementsSetup.cs, LapidaryStationsSetup.cs, Milestone5Setup.cs, Milestone6AnimationSetup.cs, AudioAssetGenerator.cs, MaterialURPConverter.cs
 │   ├── Environment/            # LowPolyMeshGenerator.cs, MiningPile.cs, LobbyCameraController.cs
 │   ├── Jade/                   # ProceduralRock.cs, ProceduralRockGenerator.cs, RockData.cs, JadeQuality.cs, RockImpactBreaker.cs, LapidaryMeshGenerator.cs
 │   ├── Player/                 # PlayerInteraction.cs, PlayerVisuals.cs, LowPolyCharacterBuilder.cs
@@ -69,6 +69,8 @@ Instead of serializing vertex/triangle arrays over the network, `ProceduralRock`
 | **Player Progression** | `PlayerProgression` (on `Player.prefab`) | Server tracks sales & crafts | `NetworkVariable<int>` earnings/sales/crafts + `NetworkVariable<LapidaryRank>` + `NotifyRankUpClientRpc` |
 | **Tool Upgrades** | `WorkshopUpgradeStation` (`UpgradeBenchStation`) | Server validates rank/funds & unlocks | `NetworkVariable<bool>` flags (`UVTorch`, `LaserWireSaw`, `HydraulicClamps`) + `RequestPurchaseUpgradeServerRpc` |
 | **VIP Auctions** | `VipAuctionHouse` (`VipAuctionPavilion`) | Server auction timer, NPC & peer bids | `NetworkVariable` state/bid/leader/countdown + `RequestStartAuctionServerRpc` / `RequestPlaceBidServerRpc` + `BroadcastAuctionEventClientRpc` |
+| **Player Animations & Emotes** | `PlayerVisuals` + `PlayerMovement` | Owner writes locomotion/torch; server fans out actions/emotes | Owner-write `NetworkVariable`s (`netMoveX/Z`, `netSpeed`, `netIsGrounded`, `netIsSprinting`, `netIsCarrying`, `netIsWorking`, `netLookPitch`, `netTorchOn/Mode`) + `RequestPlayAction/EmoteServerRpc` -> `ClientRpc` |
+| **Animated Trader NPC** | `MasterChenAnimator` + `JadeTraderNPC` | Server broadcasts trade/greet reactions; clients track look-at | `RequestGreetReactionServerRpc` -> `PlayTraderReactionClientRpc` + client-side `0.25s` nearest-player neck/head tracking |
 
 ---
 
@@ -88,10 +90,11 @@ Instead of serializing vertex/triangle arrays over the network, `ProceduralRock`
 ### 4.4 Procedural Meshes, Art & Character Visuals
 - `LowPolyMeshGenerator.cs`: Flat-shaded unshared-normal procedural meshes for terrain, dirt path ribbons, conifers, boulders, and watertight quarry outcrops.
 - `LapidaryMeshGenerator.cs`: Watertight flat-shaded low-poly meshes for *Kāi Chuāng* peeking window discs, chamfered jade cores, octagonal heirloom pendants, and faceted torus jade bangles, replicated deterministically via `RockNetworkState.CraftedForm`.
-- `PlayerVisuals.cs`: Manages local first-person viewmodel (`FPHands`, `ShadowCastingMode.Off`) vs local shadow caster (`ThirdPersonAvatar`, `ShadowCastingMode.ShadowsOnly`) and remote player full visibility (`ShadowCastingMode.On`), driving `PlayerAnimatorController.controller` (`Speed`, `Mining`).
+- `PlayerVisuals.cs`: Manages local first-person viewmodel (`FPHands` with subtle bob, carry brace, and action kick, `ShadowCastingMode.Off`) vs local shadow caster (`ThirdPersonAvatar`, `ShadowCastingMode.ShadowsOnly`) and remote player full visibility (`ShadowCastingMode.On`). Drives `PlayerAnimatorController.controller` (Base Layer 2D locomotion BlendTree + Jump/Fall + AnyState action/emote triggers; Layer 1 `UpperBodyMask` Carrying & Working states), replicates third-person handheld torch beam (`ThirdPersonTorchSpot` + `TorchBeamCone`), and layers `LateUpdate` head/neck pitch plus Wave/Applaud emotes cleanly over Humanoid rigs.
+- `MasterChenAnimator.cs`: Evaluates `TraderAnimatorController.controller` (`Idle`, `Greet`, `Appraise`, `Celebrate`) and applies smooth `LateUpdate` neck/head look-at tracking toward the nearest connected player.
 
 ### 4.5 UI (`GameHUD.cs`, `GameMenuController.cs`), Voice Chat (`ProximityVoiceManager.cs`) & Audio (`BazaarSoundscape.cs`)
-- `GameHUD.cs` builds `GameHUDCanvas` (dynamic/animated panels: prompt bar, typewriter dialogue box, **Lapidary Mini-Game precision gauge**, **VIP Auction Live Ticker Banner**, torch card with origin & UV Pro telemetry, transaction toast) and `GameHUDStaticCanvas` (persistent `CrosshairRing`, `WalletPanel`, `RankBadgePanel`, top-left `SessionBadge`, and `VoiceStatusBadge` pill) in `Awake()` with zero per-frame allocations.
+- `GameHUD.cs` builds `GameHUDCanvas` (dynamic/animated panels: prompt bar, typewriter dialogue box, **Lapidary Mini-Game precision gauge**, **VIP Auction Live Ticker Banner**, **`[G]` Emote Wheel Bar**, torch card with origin & UV Pro telemetry, transaction toast) and `GameHUDStaticCanvas` (persistent `CrosshairRing`, `WalletPanel`, `RankBadgePanel`, top-left `SessionBadge`, and `VoiceStatusBadge` pill) in `Awake()` with zero per-frame allocations.
 - `GameMenuController.cs` provides full-screen cozy uGUI screens (`MainMenu`, `NewGame`, scrollable `LoadGame`, `JoinMultiplayer`, two-column `Settings` with Vivox microphone device/mode/gain/output controls, `ControlsGuide`, and multiplayer-safe `[Esc]` `PauseMenu`) backed by `GameSettingsManager` (`PlayerPrefs`) and `SaveSlotManager` (JSON save slots under `Application.persistentDataPath/Saves`, persisting Host cash, progression stats, unlocked upgrades, and procedural/crafted rocks).
 - `ProximityVoiceManager.cs` (`NetworkBehaviour` on `VoiceChatManager`) manages UGS -> `AuthenticationService` -> `VivoxService` (`16.13.0`) initialization, server-synced 3D positional channels (`ConversationalDistance = 4m`, `AudibleDistance = 24m`, `InverseByDistance`), 10 Hz spatial tracking via `Set3DPosition`, Open Mic `[M]` mute toggle, and optional Push-to-Talk `[V]`.
 - `BazaarSoundscape.cs` plays 2D valley ambience scaled by `GameSettingsManager.AmbientVolume` while 3D spatial `AudioSource`s (`spatialBlend = 1.0`) sit on `CuttingWorkbench`, `WindowGrindingStation`, `CoreDrillingStation`, `CarvingLatheStation`, `BuffingWheelStation`, `UpgradeBenchStation`, `VipAuctionPavilion`, `TraderStall`, `MiningQuarry`, `Campfire_Hearth`, and `Player.prefab`.
@@ -101,5 +104,6 @@ Instead of serializing vertex/triangle arrays over the network, `ProceduralRock`
 - `VisualImprovementsSetup.cs` (`SeekingForJade/Apply Visual Improvements`): Bazaar canopy, dressing props, lighting, and HUD setup.
 - `LapidaryStationsSetup.cs` (`SeekingForJade/Setup Milestone 4 Lapidary Stations`): Builds all 4 Milestone 4 lapidary courtyard stations and triggers audio wiring.
 - `Milestone5Setup.cs` (`SeekingForJade/Setup Milestone 5 (Progression, Upgrades & VIP Auction)`): Configures specialized rock origin presets, updates `Player.prefab`, adds saw `LaserGuideBeam`, and constructs `UpgradeBenchStation` & `VipAuctionPavilion`.
+- `Milestone6AnimationSetup.cs` (`SeekingForJade/Setup Milestone 6 (Multiplayer Animations & Master Chen)`): Generates `UpperBodyMask.mask`, multi-layer `PlayerAnimatorController` & `TraderAnimatorController`, builds `ThirdPersonTorch` (`M_TorchBeamCone.mat` + `TorchBeamConeMesh.asset`) on `Player.prefab`, and wires `MasterChenAnimator` in `SampleScene.unity`.
 - `AudioAssetGenerator.cs` (`SeekingForJade/Audio/Generate & Wire Workshop Audio`): Synthesizes WAV clips, configures `AudioImporter` settings, and wires all scene/prefab audio references.
 - `MaterialURPConverter.cs`: Batch-upgrades legacy Built-in materials to URP Lit / Particles Unlit.

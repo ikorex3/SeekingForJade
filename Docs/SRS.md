@@ -105,6 +105,12 @@ Core design pillars:
   - **Laser-Guided Wire Saw** (`$950`, Cutter+): faster cutting (`2.5s -> 1.35s`), `115%` precision cut value retention (`cutEfficiency = 1.15f`), and live crimson saw laser guide (`LaserGuideBeam`).
   - **Automated Hydraulic Clamps** (`$1,400`, Cutter+): auto-starts & auto-retracts `CuttingSawStation` on clamp and grants `+25%` processing speed + wider sweet spots (`±0.06`) across all Milestone 4 lapidary stations.
 
+### FR-10: Multiplayer Character Animations, Third-Person Torch Beam, Emotes & NPC Life
+- **FR-10.1 Networked Locomotion & Posture (`PlayerVisuals`, `PlayerMovement`, `UpperBodyMask`)**: Remote peers animate continuously via owner-synced 2D directional locomotion (`MoveX`, `MoveZ`, `Speed`, `IsGrounded`, `IsSprinting`), `IsCarrying` / `IsWorking` UpperBody layer overrides, head/neck look-pitch tracking, and one-shot `Mining`, `Throw`, and `Interact` triggers.
+- **FR-10.2 Visible Third-Person Torch Beam**: Non-owner peers display a calibrated handheld flashlight beam (`ThirdPersonTorchSpot` + translucent `TorchBeamCone`) tinted to the active inspection mode (`Warm 3000K`, `Cool 6500K`, `UV 365nm`) and oriented along their aim direction.
+- **FR-10.3 Expressive Co-op Emotes (`[G]` / `[1–4]`)**: Players toggle the bottom Emote Bar (`[G]`) and trigger synchronized social emotes (**Wave**, **Point**, **Applaud**, **Celebrate**) with procedural/keyframed motion, HUD toast notifications, and spatialized SFX (`SFX_EmoteClap`, `SFX_EmoteCheer`).
+- **FR-10.4 Animated Master Chen NPC (`MasterChenAnimator`)**: Master Chen tracks approaching players within `7m` using clamped head/neck look-at rotation and plays synced reactions (`Greet`, `Appraise`, `Celebrate`) during dialogue, boulder purchases, and high-tier scale appraisals (`>= Lavender` or `$800+`).
+
 ---
 
 ## 4. Non-Functional Requirements
