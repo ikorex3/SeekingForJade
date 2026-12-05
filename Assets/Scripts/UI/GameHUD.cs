@@ -211,7 +211,6 @@ namespace SeekingForJade.UI
                 if (auctionBannerRoot != null) auctionBannerRoot.SetActive(false);
                 if (emoteWheelRoot != null) emoteWheelRoot.SetActive(false);
                 if (shopFocusRoot != null) shopFocusRoot.SetActive(false);
-                if (questTrackerRoot != null) questTrackerRoot.SetActive(false);
             }
         }
 

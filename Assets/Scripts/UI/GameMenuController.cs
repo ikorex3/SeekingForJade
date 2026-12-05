@@ -1628,7 +1628,7 @@ namespace SeekingForJade.UI
             for (int i = 0; i < origins.Length; i++)
             {
                 bool found = cm != null && cm.IsOriginDiscovered(origins[i]);
-                string mark = found ? "<color=#6EEB82>[✓]</color>" : "<color=#7A8278>[ ]</color>";
+                string mark = found ? "<color=#6EEB82>[x]</color>" : "<color=#7A8278>[ ]</color>";
                 string label = found ? BoulderOriginUtility.GetDisplayName(origins[i]) : "Undiscovered Origin";
                 if (i > 0) sbOrig.Append('\n');
                 sbOrig.Append(mark).Append(' ').Append(label);
@@ -1641,7 +1641,7 @@ namespace SeekingForJade.UI
             for (int i = 0; i < rarities.Length; i++)
             {
                 bool found = cm != null && cm.IsRarityDiscovered(rarities[i]);
-                string mark = found ? "<color=#6EEB82>[✓]</color>" : "<color=#7A8278>[ ]</color>";
+                string mark = found ? "<color=#6EEB82>[x]</color>" : "<color=#7A8278>[ ]</color>";
                 string label = found ? rarityLabels[i] : "??? (Unappraised Tier)";
                 if (i > 0) sbRar.Append('\n');
                 sbRar.Append(mark).Append(' ').Append(label);
@@ -1654,7 +1654,7 @@ namespace SeekingForJade.UI
             for (int i = 0; i < forms.Length; i++)
             {
                 bool found = cm != null && cm.IsFormDiscovered(forms[i]);
-                string mark = found ? "<color=#6EEB82>[✓]</color>" : "<color=#7A8278>[ ]</color>";
+                string mark = found ? "<color=#6EEB82>[x]</color>" : "<color=#7A8278>[ ]</color>";
                 if (i > 0) sbForm.Append('\n');
                 sbForm.Append(mark).Append(' ').Append(formLabels[i]);
             }

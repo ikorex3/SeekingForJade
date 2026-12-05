@@ -315,7 +315,145 @@ namespace SeekingForJade.Environment
                 Vector3 l1 = p1 - right * halfW + Vector3.up * 0.04f;
                 Vector3 r1 = p1 + right * halfW + Vector3.up * 0.04f;
 
-                AddFlatQuad(vertices, normals, uvs, triangles, l0, r0, r1, l1);
+                AddFlatQuad(vertices, normals, uvs, triangles, l0, l1, r1, r0);
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+
+            return mesh;
+        }
+
+        /// <summary>
+        /// Evaluates deterministic terrain height across the expanded 115m x 115m single-scene Jade Valley:
+        /// flat 14.6m central courtyard, West Hpakant Riverbed channel, North Highland Quarry ramp (+3m plateau),
+        /// East Lao Keng canyon floor, and surrounding low-poly mountain slopes.
+        /// </summary>
+        public static float EvaluateExpandedValleyHeight(float worldX, float worldZ)
+        {
+            float baseHeight = 0f;
+            bool inFlatCorridor = false;
+
+            float radialDist = Mathf.Sqrt(worldX * worldX + worldZ * worldZ);
+            if (radialDist <= 14.6f)
+            {
+                return 0f;
+            }
+
+            if (worldX <= -13.5f && worldX >= -38f && Mathf.Abs(worldZ) <= 10.5f)
+            {
+                inFlatCorridor = true;
+                float riverDist = Mathf.Abs(worldX - (-27.5f));
+                if (riverDist < 3.6f)
+                {
+                    float t = Mathf.Clamp01(1f - riverDist / 3.6f);
+                    baseHeight = -0.45f * (t * t * (3f - 2f * t));
+                }
+            }
+            else if (Mathf.Abs(worldX) <= 11.5f && worldZ >= 13.5f && worldZ <= 38.5f)
+            {
+                inFlatCorridor = true;
+                if (worldZ <= 15.5f)
+                {
+                    baseHeight = 0f;
+                }
+                else if (worldZ <= 24.5f)
+                {
+                    float rampT = Mathf.Clamp01((worldZ - 15.5f) / 9.0f);
+                    baseHeight = 3.0f * (rampT * rampT * (3f - 2f * rampT));
+                }
+                else
+                {
+                    baseHeight = 3.0f;
+                }
+            }
+            else if (worldX >= 13.5f && worldX <= 38f && Mathf.Abs(worldZ) <= 10.5f)
+            {
+                inFlatCorridor = true;
+                baseHeight = 0f;
+            }
+
+            if (inFlatCorridor)
+            {
+                return baseHeight;
+            }
+
+            float edgeDist = radialDist - 14.6f;
+
+            if (worldX < -12f && Mathf.Abs(worldZ) <= 14f)
+            {
+                float d = Mathf.Max(0f, Mathf.Abs(worldZ) - 10.5f);
+                if (worldX < -38f) d = Mathf.Max(d, -38f - worldX);
+                edgeDist = Mathf.Min(edgeDist, d);
+            }
+            else if (Mathf.Abs(worldX) <= 15f && worldZ > 12f)
+            {
+                float d = Mathf.Max(0f, Mathf.Abs(worldX) - 11.5f);
+                if (worldZ > 38.5f) d = Mathf.Max(d, worldZ - 38.5f);
+                edgeDist = Mathf.Min(edgeDist, d);
+            }
+            else if (worldX > 12f && Mathf.Abs(worldZ) <= 14f)
+            {
+                float d = Mathf.Max(0f, Mathf.Abs(worldZ) - 10.5f);
+                if (worldX > 38f) d = Mathf.Max(d, worldX - 38f);
+                edgeDist = Mathf.Min(edgeDist, d);
+            }
+
+            float rimFactor = Mathf.Clamp01(edgeDist / 16f);
+            float perlin = Mathf.PerlinNoise(worldX * 0.085f + 17f, worldZ * 0.085f + 23f);
+            float hill = Mathf.Pow(rimFactor, 1.55f) * (3.2f + perlin * 4.4f);
+
+            if (worldZ > 20f && Mathf.Abs(worldX) > 11.5f)
+            {
+                float shoulderBlend = Mathf.Clamp01((worldZ - 20f) / 10f);
+                hill += shoulderBlend * 2.8f;
+            }
+
+            return hill;
+        }
+
+        /// <summary>
+        /// Generates the Milestone 8 seamless single-scene Jade Valley terrain mesh (~115m x 115m).
+        /// </summary>
+        public static Mesh GenerateExpandedValleyTerrain(int gridSize = 72, float cellSize = 1.6f)
+        {
+            Mesh mesh = new Mesh { name = "ExpandedJadeValleyTerrain" };
+            mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+
+            List<Vector3> vertices = new List<Vector3>();
+            List<Vector3> normals = new List<Vector3>();
+            List<Vector2> uvs = new List<Vector2>();
+            List<int> triangles = new List<int>();
+
+            float halfSize = (gridSize * cellSize) * 0.5f;
+            Vector3[,] grid = new Vector3[gridSize + 1, gridSize + 1];
+
+            for (int x = 0; x <= gridSize; x++)
+            {
+                for (int z = 0; z <= gridSize; z++)
+                {
+                    float wx = x * cellSize - halfSize;
+                    float wz = z * cellSize - halfSize;
+                    float hy = EvaluateExpandedValleyHeight(wx, wz);
+                    grid[x, z] = new Vector3(wx, hy, wz);
+                }
+            }
+
+            for (int x = 0; x < gridSize; x++)
+            {
+                for (int z = 0; z < gridSize; z++)
+                {
+                    Vector3 v00 = grid[x, z];
+                    Vector3 v10 = grid[x + 1, z];
+                    Vector3 v01 = grid[x, z + 1];
+                    Vector3 v11 = grid[x + 1, z + 1];
+
+                    AddFlatTriangle(vertices, normals, uvs, triangles, v00, v01, v11);
+                    AddFlatTriangle(vertices, normals, uvs, triangles, v00, v11, v10);
+                }
             }
 
             mesh.SetVertices(vertices);

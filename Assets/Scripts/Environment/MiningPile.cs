@@ -208,8 +208,8 @@ namespace SeekingForJade.Environment
 
             return ActiveHotspot switch
             {
-                MiningHotspotType.ValueSurge => $"[E] Mine {NodeDisplayName}  ★ RICH VEIN (+35% Value!)",
-                MiningHotspotType.LuckyVein => $"[E] Mine {NodeDisplayName}  ★ LUCKY VEIN (+1 Rarity Tier!)",
+                MiningHotspotType.ValueSurge => $"[E] Mine {NodeDisplayName}  [HOTSPOT: +35% Value!]",
+                MiningHotspotType.LuckyVein => $"[E] Mine {NodeDisplayName}  [HOTSPOT: +1 Rarity Tier!]",
                 _ => $"[E] Mine {NodeDisplayName}"
             };
         }

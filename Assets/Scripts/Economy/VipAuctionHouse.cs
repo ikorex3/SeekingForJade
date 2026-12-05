@@ -264,7 +264,7 @@ namespace SeekingForJade.Economy
             {
                 bool nightActive = DayNightCycleManager.Instance != null && DayNightCycleManager.Instance.IsNightMarketActive;
                 return nightActive
-                    ? "[E] Start NIGHT SHADOW AUCTION  ★  Rare Mystery Lao Keng & Mo-Sha Lots!"
+                    ? "[E] Start NIGHT SHADOW AUCTION  ·  Rare Mystery Lao Keng & Mo-Sha Lots!"
                     : "[E] Start VIP Jade Auction  ·  Rare Old Mine & Mo-Sha Certified Lots";
             }
 
@@ -689,7 +689,7 @@ namespace SeekingForJade.Economy
             string lotName = IsSpawned ? netLotTitle.Value.ToString() : localLotTitle;
             float weightKg = IsSpawned ? netLotWeightKg.Value : localLotWeightKg;
 
-            string baseTitle = IsShadowAuction ? "NIGHT SHADOW AUCTION ★" : "VIP JADE AUCTION";
+            string baseTitle = IsShadowAuction ? "NIGHT SHADOW AUCTION" : "VIP JADE AUCTION";
             string header = s == AuctionState.SoldCooldown
                 ? $"{baseTitle} CLOSED  ·  {BoulderOriginUtility.GetShortTag(origin)}"
                 : $"{baseTitle}  ·  {BoulderOriginUtility.GetShortTag(origin)}";

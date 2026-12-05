@@ -403,7 +403,7 @@ namespace SeekingForJade.Economy
 
             GameObject preview = new GameObject($"TrophyPreview_{slotIndex}");
             preview.transform.SetParent(anchor, false);
-            preview.transform.localPosition = Vector3.up * 0.24f;
+            preview.transform.localPosition = Vector3.up * 0.12f;
             preview.transform.localScale = Vector3.one * 0.85f;
 
             MeshFilter mf = preview.AddComponent<MeshFilter>();

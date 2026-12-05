@@ -47,6 +47,8 @@ namespace SeekingForJade.Editor
             GenerateUpgradeChime($"{AudioFolder}/SFX_UpgradeChime.wav", 0.95f);
             GenerateEmoteClap($"{AudioFolder}/SFX_EmoteClap.wav", 0.95f);
             GenerateEmoteCheer($"{AudioFolder}/SFX_EmoteCheer.wav", 0.85f);
+            GenerateTimeBell($"{AudioFolder}/SFX_TimeBell.wav", 1.85f);
+            GenerateGateUnlock($"{AudioFolder}/SFX_GateUnlock.wav", 1.15f);
 
             AssetDatabase.Refresh();
 
@@ -69,6 +71,8 @@ namespace SeekingForJade.Editor
             ConfigureAudioImporter($"{AudioFolder}/SFX_UpgradeChime.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.8f);
             ConfigureAudioImporter($"{AudioFolder}/SFX_EmoteClap.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.8f);
             ConfigureAudioImporter($"{AudioFolder}/SFX_EmoteCheer.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.8f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_TimeBell.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.82f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_GateUnlock.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.82f);
 
             // 3. Wire clips into scene stations, ambient emitters, and prefabs
             WireSceneAudio();
@@ -143,10 +147,12 @@ namespace SeekingForJade.Editor
                 so.ApplyModifiedProperties();
             }
 
-            // MiningQuarry
-            MiningPile mining = UnityEngine.Object.FindAnyObjectByType<MiningPile>();
-            if (mining != null)
+            // All Mining Quarry Outcrops across Courtyard & Valley Expansions
+            MiningPile[] miningNodes = UnityEngine.Object.FindObjectsByType<MiningPile>();
+            for (int i = 0; i < miningNodes.Length; i++)
             {
+                MiningPile mining = miningNodes[i];
+                if (mining == null) continue;
                 AudioSource mineSource = EnsureAudioSource(mining.gameObject, spatialBlend: 1f, minDistance: 2f, maxDistance: 16f, loop: false, playOnAwake: false, volume: 0.85f);
                 SerializedObject so = new SerializedObject(mining);
                 so.FindProperty("audioSource").objectReferenceValue = mineSource;
@@ -261,6 +267,39 @@ namespace SeekingForJade.Editor
                 SerializedObject so = new SerializedObject(questManager);
                 so.FindProperty("audioSource").objectReferenceValue = questSrc;
                 so.FindProperty("questCompleteSound").objectReferenceValue = upgradeChime;
+                so.ApplyModifiedProperties();
+            }
+
+            AudioClip timeBellClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_TimeBell.wav");
+            AudioClip gateUnlockClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_GateUnlock.wav");
+
+            DayNightCycleManager dayNight = UnityEngine.Object.FindAnyObjectByType<DayNightCycleManager>();
+            if (dayNight != null)
+            {
+                AudioSource bellSrc = EnsureAudioSource(dayNight.gameObject, spatialBlend: 1f, minDistance: 4f, maxDistance: 36f, loop: false, playOnAwake: false, volume: 0.92f);
+                SerializedObject so = new SerializedObject(dayNight);
+                so.FindProperty("audioSource").objectReferenceValue = bellSrc;
+                so.FindProperty("timeBellSound").objectReferenceValue = timeBellClip;
+                so.ApplyModifiedProperties();
+            }
+
+            ValleyZoneManager zoneManager = UnityEngine.Object.FindAnyObjectByType<ValleyZoneManager>();
+            if (zoneManager != null)
+            {
+                AudioSource zoneSrc = EnsureAudioSource(zoneManager.gameObject, spatialBlend: 0f, minDistance: 1f, maxDistance: 500f, loop: false, playOnAwake: false, volume: 0.90f);
+                SerializedObject so = new SerializedObject(zoneManager);
+                so.FindProperty("audioSource").objectReferenceValue = zoneSrc;
+                so.FindProperty("gateUnlockSound").objectReferenceValue = gateUnlockClip;
+                so.ApplyModifiedProperties();
+            }
+
+            TrophyShowcaseStation trophyStand = UnityEngine.Object.FindAnyObjectByType<TrophyShowcaseStation>();
+            if (trophyStand != null)
+            {
+                AudioSource trophySrc = EnsureAudioSource(trophyStand.gameObject, spatialBlend: 1f, minDistance: 2f, maxDistance: 18f, loop: false, playOnAwake: false, volume: 0.85f);
+                SerializedObject so = new SerializedObject(trophyStand);
+                so.FindProperty("audioSource").objectReferenceValue = trophySrc;
+                so.FindProperty("mountSound").objectReferenceValue = upgradeChime;
                 so.ApplyModifiedProperties();
             }
         }
@@ -724,6 +763,40 @@ namespace SeekingForJade.Editor
                     }
                 }
                 samples[i] = Mathf.Clamp(sum, -0.9f, 0.9f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateTimeBell(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float env = Mathf.Exp(-t * 2.1f);
+                float body = Mathf.Sin(2f * Mathf.PI * 293.66f * t) * 0.50f
+                           + Mathf.Sin(2f * Mathf.PI * 440.00f * t) * 0.25f
+                           + Mathf.Sin(2f * Mathf.PI * 587.33f * t) * 0.18f
+                           + Mathf.Sin(2f * Mathf.PI * 880.00f * t) * Mathf.Exp(-t * 7.5f) * 0.22f;
+                samples[i] = Mathf.Clamp(body * env, -0.92f, 0.92f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateGateUnlock(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float latch = t < 0.22f ? Mathf.Sin(2f * Mathf.PI * 110f * t) * Mathf.Exp(-t * 14f) * 0.45f : 0f;
+                float chimeT = Mathf.Max(0f, t - 0.14f);
+                float chime = t >= 0.14f
+                    ? (Mathf.Sin(2f * Mathf.PI * 523.25f * chimeT) * 0.35f + Mathf.Sin(2f * Mathf.PI * 783.99f * chimeT) * 0.30f) * Mathf.Exp(-chimeT * 3.8f)
+                    : 0f;
+                samples[i] = Mathf.Clamp(latch + chime, -0.92f, 0.92f);
             }
             WriteWav(path, samples, 1);
         }
