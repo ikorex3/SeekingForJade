@@ -790,6 +790,10 @@ namespace SeekingForJade.Player
                             currentPrompt = trader.GetGreetingPrompt();
                             if (interactPressed)
                             {
+                                playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                                if (IsSpawned && trader.IsSpawned) trader.RequestGreetReactionServerRpc();
+                                else trader.TriggerGreetReactionLocal();
+
                                 GameHUD hud = GameHUD.EnsureExists();
                                 if (hud.IsDialogueTyping)
                                 {
