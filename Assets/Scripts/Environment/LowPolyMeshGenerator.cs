@@ -328,97 +328,198 @@ namespace SeekingForJade.Environment
         }
 
         /// <summary>
-        /// Evaluates deterministic terrain height across the expanded 115m x 115m single-scene Jade Valley:
-        /// flat 14.6m central courtyard, West Hpakant Riverbed channel, North Highland Quarry ramp (+3m plateau),
-        /// East Lao Keng canyon floor, and surrounding low-poly mountain slopes.
+        /// Generates a clustered flat-shaded low-poly bush for stylized foliage dressing.
+        /// </summary>
+        public static Mesh GenerateLowPolyBush(int seed, float radius = 0.72f)
+        {
+            var rng = new System.Random(seed);
+            Mesh mesh = new Mesh { name = $"LowPolyBush_{seed}" };
+
+            List<Vector3> vertices = new List<Vector3>();
+            List<Vector3> normals = new List<Vector3>();
+            List<Vector2> uvs = new List<Vector2>();
+            List<int> triangles = new List<int>();
+
+            Vector3[] centers =
+            {
+                new Vector3(0f, radius * 0.55f, 0f),
+                new Vector3(radius * 0.55f, radius * 0.38f, radius * 0.25f),
+                new Vector3(-radius * 0.52f, radius * 0.40f, -radius * 0.20f),
+                new Vector3(radius * 0.12f, radius * 0.36f, -radius * 0.55f)
+            };
+            float[] radii = { radius * 0.78f, radius * 0.58f, radius * 0.56f, radius * 0.52f };
+
+            for (int i = 0; i < centers.Length; i++)
+            {
+                AddFacetedSphere(vertices, normals, uvs, triangles, centers[i], radii[i], rng);
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Generates a flat faceted water lily pad disc with a classic V-notch cutout.
+        /// </summary>
+        public static Mesh GenerateLilyPad(int seed, float radius = 0.46f)
+        {
+            Mesh mesh = new Mesh { name = $"LowPolyLilyPad_{seed}" };
+            List<Vector3> vertices = new List<Vector3>();
+            List<Vector3> normals = new List<Vector3>();
+            List<Vector2> uvs = new List<Vector2>();
+            List<int> triangles = new List<int>();
+
+            const int segments = 10;
+            float notchRad = 0.45f;
+            float startAngle = (seed % 7) * 0.85f + notchRad * 0.5f;
+            float sweep = Mathf.PI * 2f - notchRad;
+
+            for (int i = 0; i < segments; i++)
+            {
+                float a0 = startAngle + (sweep * i / segments);
+                float a1 = startAngle + (sweep * (i + 1) / segments);
+                Vector3 c = Vector3.zero;
+                Vector3 p0 = new Vector3(Mathf.Cos(a0) * radius, 0f, Mathf.Sin(a0) * radius);
+                Vector3 p1 = new Vector3(Mathf.Cos(a1) * radius, 0f, Mathf.Sin(a1) * radius);
+                AddFlatTriangle(vertices, normals, uvs, triangles, c, p1, p0);
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Evaluates deterministic terrain height across the enclosed single-scene Jade Valley (~144m x 144m):
+        /// Zone 1: Flat 18.5m central valley ringed by steep impassable mountain walls with 3 carved passes.
+        /// Zone 2 (West): Sunken turquoise Riverbed Archipelago with 3 flat island landmasses.
+        /// Zone 3 (North): Deep rocky chasm separating 3 elevated alpine summit peaks.
+        /// Zone 4 (East): Enclosed subterranean cavern floor ringed by mountain walls.
         /// </summary>
         public static float EvaluateExpandedValleyHeight(float worldX, float worldZ)
         {
-            float baseHeight = 0f;
-            bool inFlatCorridor = false;
-
+            // 1. Central Valley Clearing (flat Y = 0 up to r = 18.5m)
             float radialDist = Mathf.Sqrt(worldX * worldX + worldZ * worldZ);
-            if (radialDist <= 14.6f)
+            if (radialDist <= 18.5f)
             {
                 return 0f;
             }
 
-            if (worldX <= -13.5f && worldX >= -38f && Mathf.Abs(worldZ) <= 10.5f)
+            // 2. Narrow Gorge Exit Passes from Central Courtyard
+            // West Gorge Approach to Broken/Restored River Bridge
+            if (worldX <= -17.0f && worldX >= -24.5f && Mathf.Abs(worldZ) <= 4.2f)
             {
-                inFlatCorridor = true;
-                float riverDist = Mathf.Abs(worldX - (-27.5f));
-                if (riverDist < 3.6f)
+                if (worldX >= -19.8f) return 0f;
+                float dropT = Mathf.Clamp01((-19.8f - worldX) / 4.7f);
+                return Mathf.Lerp(0f, -1.8f, dropT * dropT);
+            }
+
+            // North Mountain Pass Climb to Rockslide Barrier & Peak 1 Ledge
+            if (Mathf.Abs(worldX) <= 3.8f && worldZ >= 17.0f && worldZ <= 26.2f)
+            {
+                if (worldZ <= 18.5f) return 0f;
+                if (worldZ <= 24.5f)
                 {
-                    float t = Mathf.Clamp01(1f - riverDist / 3.6f);
-                    baseHeight = -0.45f * (t * t * (3f - 2f * t));
+                    float rampT = Mathf.Clamp01((worldZ - 18.5f) / 6.0f);
+                    return 2.8f * (rampT * rampT * (3f - 2f * rampT));
                 }
+                return 2.8f;
             }
-            else if (Mathf.Abs(worldX) <= 11.5f && worldZ >= 13.5f && worldZ <= 38.5f)
+
+            // East Tunnel Mouth Entry to Old Mine Lao Keng
+            if (worldX >= 17.0f && worldX <= 22.5f && Mathf.Abs(worldZ) <= 3.6f)
             {
-                inFlatCorridor = true;
-                if (worldZ <= 15.5f)
+                return 0f;
+            }
+
+            // 3. Zone 2 (West): Hpakant Riverbed Archipelago (deep river floor Y=-1.8m, 3 flat islands Y=+0.15m)
+            if (worldX <= -22.5f && worldX >= -55.0f && Mathf.Abs(worldZ) <= 17.5f)
+            {
+                float h = -1.8f;
+                h = Mathf.Max(h, EvaluateFlatMesaHeight(worldX, worldZ, -31.0f, -5.0f, 4.9f, 2.2f, 0.15f, -1.8f));
+                h = Mathf.Max(h, EvaluateFlatMesaHeight(worldX, worldZ, -39.5f, 6.0f, 4.9f, 2.2f, 0.15f, -1.8f));
+                h = Mathf.Max(h, EvaluateFlatMesaHeight(worldX, worldZ, -46.5f, -5.5f, 4.9f, 2.2f, 0.15f, -1.8f));
+
+                // Steep canyon rim beyond West/North/South river edges
+                float rimX = worldX < -51.5f ? (-51.5f - worldX) : 0f;
+                float rimZ = Mathf.Abs(worldZ) > 14.0f ? (Mathf.Abs(worldZ) - 14.0f) : 0f;
+                float canyonEdge = Mathf.Max(rimX, rimZ);
+                if (canyonEdge > 0f)
                 {
-                    baseHeight = 0f;
+                    float wallT = Mathf.Clamp01(canyonEdge / 3.5f);
+                    h = Mathf.Max(h, Mathf.Lerp(-1.8f, 11.5f, wallT));
                 }
-                else if (worldZ <= 24.5f)
+                return h;
+            }
+
+            // 4. Zone 3 (North): Snowy Highland Peaks & Deep Chasm (chasm Y=-5.5m, 3 towering flat peaks)
+            if (Mathf.Abs(worldX) <= 21.0f && worldZ >= 25.5f && worldZ <= 58.0f)
+            {
+                float h = -5.5f;
+                h = Mathf.Max(h, EvaluateFlatMesaHeight(worldX, worldZ, 0.0f, 25.2f, 3.8f, 2.2f, 2.8f, -5.5f)); // Pass landing apron
+                h = Mathf.Max(h, EvaluateFlatMesaHeight(worldX, worldZ, -8.5f, 34.5f, 4.7f, 2.8f, 3.6f, -5.5f));
+                h = Mathf.Max(h, EvaluateFlatMesaHeight(worldX, worldZ, 8.5f, 40.5f, 4.7f, 2.8f, 4.4f, -5.5f));
+                h = Mathf.Max(h, EvaluateFlatMesaHeight(worldX, worldZ, -1.0f, 50.0f, 5.1f, 3.0f, 5.2f, -5.5f));
+
+                float wallX = Mathf.Abs(worldX) > 16.5f ? (Mathf.Abs(worldX) - 16.5f) : 0f;
+                float wallZ = worldZ > 54.5f ? (worldZ - 54.5f) : 0f;
+                float chasmWall = Mathf.Max(wallX, wallZ);
+                if (chasmWall > 0f)
                 {
-                    float rampT = Mathf.Clamp01((worldZ - 15.5f) / 9.0f);
-                    baseHeight = 3.0f * (rampT * rampT * (3f - 2f * rampT));
+                    float wt = Mathf.Clamp01(chasmWall / 4.0f);
+                    h = Mathf.Max(h, Mathf.Lerp(-5.5f, 15.0f, wt));
                 }
-                else
+                return h;
+            }
+
+            // 5. Zone 4 (East): Subterranean Old Mine Cavern Floor (Y=0f inside [21..49, -11..+11])
+            if (worldX >= 21.0f && worldX <= 51.0f && Mathf.Abs(worldZ) <= 12.5f)
+            {
+                float wallX = worldX > 48.0f ? (worldX - 48.0f) : 0f;
+                float wallZ = Mathf.Abs(worldZ) > 10.2f ? (Mathf.Abs(worldZ) - 10.2f) : 0f;
+                float edge = Mathf.Max(wallX, wallZ);
+                if (edge > 0f)
                 {
-                    baseHeight = 3.0f;
+                    return Mathf.Clamp01(edge / 2.2f) * 12.0f;
                 }
-            }
-            else if (worldX >= 13.5f && worldX <= 38f && Mathf.Abs(worldZ) <= 10.5f)
-            {
-                inFlatCorridor = true;
-                baseHeight = 0f;
+                return 0f;
             }
 
-            if (inFlatCorridor)
-            {
-                return baseHeight;
-            }
+            // 6. Impassable Surrounding Mountain Ring around Central Courtyard & All Passes
+            float distOutsideCourtyard = radialDist - 18.5f;
+            float climbFactor = Mathf.Clamp01(distOutsideCourtyard / 3.8f); // >70 degree impassable mountain wall!
+            float noise = Mathf.PerlinNoise(worldX * 0.09f + 13f, worldZ * 0.09f + 29f);
+            float mountainBase = Mathf.Lerp(0f, 11.2f, climbFactor * (2f - climbFactor));
+            float outerRidge = Mathf.Clamp01((distOutsideCourtyard - 3.8f) / 18f) * (2.5f + noise * 5.2f);
+            return mountainBase + outerRidge;
+        }
 
-            float edgeDist = radialDist - 14.6f;
-
-            if (worldX < -12f && Mathf.Abs(worldZ) <= 14f)
-            {
-                float d = Mathf.Max(0f, Mathf.Abs(worldZ) - 10.5f);
-                if (worldX < -38f) d = Mathf.Max(d, -38f - worldX);
-                edgeDist = Mathf.Min(edgeDist, d);
-            }
-            else if (Mathf.Abs(worldX) <= 15f && worldZ > 12f)
-            {
-                float d = Mathf.Max(0f, Mathf.Abs(worldX) - 11.5f);
-                if (worldZ > 38.5f) d = Mathf.Max(d, worldZ - 38.5f);
-                edgeDist = Mathf.Min(edgeDist, d);
-            }
-            else if (worldX > 12f && Mathf.Abs(worldZ) <= 14f)
-            {
-                float d = Mathf.Max(0f, Mathf.Abs(worldZ) - 10.5f);
-                if (worldX > 38f) d = Mathf.Max(d, worldX - 38f);
-                edgeDist = Mathf.Min(edgeDist, d);
-            }
-
-            float rimFactor = Mathf.Clamp01(edgeDist / 16f);
-            float perlin = Mathf.PerlinNoise(worldX * 0.085f + 17f, worldZ * 0.085f + 23f);
-            float hill = Mathf.Pow(rimFactor, 1.55f) * (3.2f + perlin * 4.4f);
-
-            if (worldZ > 20f && Mathf.Abs(worldX) > 11.5f)
-            {
-                float shoulderBlend = Mathf.Clamp01((worldZ - 20f) / 10f);
-                hill += shoulderBlend * 2.8f;
-            }
-
-            return hill;
+        private static float EvaluateFlatMesaHeight(
+            float wx, float wz,
+            float cx, float cz,
+            float flatRadius,
+            float slopeWidth,
+            float topHeight,
+            float floorHeight)
+        {
+            float d = Mathf.Sqrt((wx - cx) * (wx - cx) + (wz - cz) * (wz - cz));
+            if (d <= flatRadius) return topHeight;
+            if (d >= flatRadius + slopeWidth) return floorHeight;
+            float t = Mathf.Clamp01(1f - (d - flatRadius) / slopeWidth);
+            return Mathf.Lerp(floorHeight, topHeight, t * t * (3f - 2f * t));
         }
 
         /// <summary>
-        /// Generates the Milestone 8 seamless single-scene Jade Valley terrain mesh (~115m x 115m).
+        /// Generates the Milestone 8 impassable-mountain single-scene Jade Valley terrain mesh (~144m x 144m).
         /// </summary>
-        public static Mesh GenerateExpandedValleyTerrain(int gridSize = 72, float cellSize = 1.6f)
+        public static Mesh GenerateExpandedValleyTerrain(int gridSize = 90, float cellSize = 1.6f)
         {
             Mesh mesh = new Mesh { name = "ExpandedJadeValleyTerrain" };
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
