@@ -111,6 +111,14 @@ Core design pillars:
 - **FR-10.3 Expressive Co-op Emotes (`[G]` / `[1–4]`)**: Players toggle the bottom Emote Bar (`[G]`) and trigger synchronized social emotes (**Wave**, **Point**, **Applaud**, **Celebrate**) with procedural/keyframed motion, HUD toast notifications, and spatialized SFX (`SFX_EmoteClap`, `SFX_EmoteCheer`).
 - **FR-10.4 Animated Master Chen NPC (`MasterChenAnimator`)**: Master Chen tracks approaching players within `7m` using clamped head/neck look-at rotation and plays synced reactions (`Greet`, `Appraise`, `Celebrate`) during dialogue, boulder purchases, and high-tier scale appraisals (`>= Lavender` or `$800+`).
 
+### FR-11: Interactive Shop Focus Camera, Merchant Bargaining & Networked Quest System
+- **FR-11.1 Cinematic Shop Focus Camera (`ShopCameraController`)**: Interacting (`[E]`) with Master Chen's display boulders or `UpgradeBenchStation` transitions the player's camera into a close-up inspection view anchored to the courtyard customer arc without pausing live multiplayer. Supports `[A]`/`[D]`/scroll lot switching, `[L-Click]` drag `360°` boulder rotation, `[F]`/`[T]` direct torch inspection, `[E]`/`[B]` purchase, and automatic lot shifting if a remote peer claims the viewed boulder mid-browsing.
+- **FR-11.2 Rank-Scaled Merchant Bargaining (`[H]`, `JadeTraderNPC`)**: Players may haggle once per display rock (`RequestHaggleDisplayRockServerRpc`) for a `-10%` to `-15%` price reduction (`Apprentice 45%/10%`, `Cutter 60%/12%`, `Master Appraiser 75%/14%`, `Jade Tycoon 85%/15%`) with server-authoritative tracking (`haggledRocksServer`), synced `MarketPrice`, Master Chen reaction animations, and stacked HUD dialogue feedback.
+- **FR-11.3 Two-Tier Guild Quest Board (`QuestManager`, `QuestBoardStation`)**:
+  - **Anti-RNG Promotion Exams**: Three sequential skill/process exams (**Exam I: Cutter `+$250`**, **Exam II: Master Appraiser `+$600`**, **Exam III: Jade Tycoon `+$1,500`**) tracking grinding, saw cuts, scale sales, cores, mirror polish, upgrades, VIP auction bids, and carved jewelry across the workshop.
+  - **Shared Co-op Collector Orders**: Deterministic room-wide buyer contracts (*Baron Wu*, *Lady Lin*, *Collector Zhao*, etc.) granting `+30%–50%` sale value + flat bonus cash upon matching scale delivery, manually refreshable (`[R]` at board, `12s` cooldown) and persisted in `SaveSlotManager`.
+- **FR-11.4 Quest Tracker HUD (`[J]`)**: Toggleable top-left `QuestTrackerPanel` on `GameHUD` showing active Promotion Exam steps, current Co-op Collector Order terms, and completion celebrations.
+
 ---
 
 ## 4. Non-Functional Requirements

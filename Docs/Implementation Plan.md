@@ -62,19 +62,19 @@
 - [x] **Animated Master Chen NPC (`MasterChenAnimator.cs`, `TraderAnimatorController.controller`, `JadeTraderNPC.cs`)**:
   - Nearest-player head/neck look-at tracking behind the bazaar counter plus synced dialogue greeting gestures, purchase welcomes, scale appraisal reactions, and excited `Celebrate` animations on high-tier (`>= Lavender` / `$800+`) jade sales.
 
-## Milestone 7: Interactive Shop Camera, Bargaining & Quest System ⏳
+## Milestone 7: Interactive Shop Camera, Bargaining & Quest System ✅
 > **Goal**: Make shop browsing tactile and cinematic while guiding progression through structured promotion exams and shared co-op collector orders.
 
-- [ ] **Cinematic Shop Focus Camera (`ShopCameraController`)**:
+- [x] **Cinematic Shop Focus Camera (`ShopCameraController`)**:
   - Pressing `[E]` at Master Chen's display table or `UpgradeBenchStation` smoothly transitions the camera into close-up focus on the active item without freezing multiplayer gameplay.
   - Support `[A]`/`[D]` or mouse wheel to glide smoothly between stall boulders / bench upgrades, Left-Mouse drag to rotate the candidate boulder `360°`, and `[F]`/`[T]` to shine the inspection torch directly in close-up inspection mode.
   - Handle live multiplayer state gracefully: remote peers see the browsing player inspecting the stall; if another player buys the focused boulder mid-inspection, the camera smoothly shifts to an adjacent slot with a clear toast.
-- [ ] **Merchant Bargaining / Haggle Mechanic (`JadeTraderNPC.cs`)**:
+- [x] **Merchant Bargaining / Haggle Mechanic (`JadeTraderNPC.cs`)**:
   - Allow one negotiation attempt per display boulder (`[H]` or UI action in close-up shop mode) to ask Master Chen for a `-10%` to `-15%` discount, with success odds and counter-offers influenced by the player's `LapidaryRank` and server-authoritative negotiated pricing.
-- [ ] **Two-Tier Quest & Commission System (`QuestManager` `NetworkBehaviour`)**:
+- [x] **Two-Tier Quest & Commission System (`QuestManager` `NetworkBehaviour`)**:
   - **Fixed Promotion Exams (Skill & Process Progression, Anti-RNG)**: Structured milestone tasks assigned by Master Chen (e.g., clean saw cut, *Kāi Chuāng* window exposure, crafted core/pendant/bangle, VIP auction participation) that verify core mastery rather than pure luck and act as prerequisites for rank promotions and valley zone unlocks.
   - **Shared Co-op Collector Orders Board**: Repeatable room-wide contracts from NPC buyers (*Baron Wu*, *Lady Lin*, *Collector Zhao*) requesting specific rarity tiers, carved forms, or mirror polish for `+30%–50%` payout bonuses where teammates can collaborate on different crafting steps.
-- [ ] **Quest Tracker HUD & JSON Persistence**:
+- [x] **Quest Tracker HUD & JSON Persistence**:
   - Add a compact, toggleable Quest Tracker widget to `GameHUD` (`GameHUDCanvas`) with live objective counters, completion toasts, and full server-authoritative save/restore integration in `SaveSlotManager.cs`.
 
 ## Milestone 8: Expanding Valley Locations, Trophy Showcase & Day/Night Bazaar ⏳
