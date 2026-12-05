@@ -5,6 +5,7 @@ using System.IO;
 using SeekingForJade.Economy;
 using SeekingForJade.Environment;
 using SeekingForJade.Jade;
+using SeekingForJade.Player;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -158,7 +159,11 @@ namespace SeekingForJade.Core
             public int compendiumHighestSale;
             public int compendiumTotalTrophies;
             public float timeOfDay01 = 0.36f;
+            public int curiositiesUnlockedMask;
+            public int fireworkCharges;
+            public int hostEquippedCostume;
             public List<SavedTrophySlot> trophySlots = new List<SavedTrophySlot>();
+            public List<SavedRockRecord> handcartRocks = new List<SavedRockRecord>();
             public List<SavedRockRecord> rocks = new List<SavedRockRecord>();
         }
 
@@ -352,6 +357,55 @@ namespace SeekingForJade.Core
                 DayNightCycleManager.Instance.CaptureSaveData(out ActiveSave.timeOfDay01);
             }
 
+            if (CuriositiesShop.Instance != null)
+            {
+                CuriositiesShop.Instance.CaptureSaveData(out ActiveSave.curiositiesUnlockedMask, out ActiveSave.fireworkCharges);
+            }
+
+            if (PlayerToysController.LocalInstance != null)
+            {
+                ActiveSave.hostEquippedCostume = (int)PlayerToysController.LocalInstance.EquippedCostume;
+            }
+
+            if (ActiveSave.handcartRocks == null) ActiveSave.handcartRocks = new List<SavedRockRecord>();
+            else ActiveSave.handcartRocks.Clear();
+            if (BazaarHandcart.Instance != null)
+            {
+                List<RockNetworkState> cartStates = BazaarHandcart.Instance.CaptureSaveRocks();
+                for (int c = 0; c < cartStates.Count; c++)
+                {
+                    RockNetworkState s = cartStates[c];
+                    ActiveSave.handcartRocks.Add(new SavedRockRecord
+                    {
+                        rockSeed = s.RockSeed,
+                        rockDataName = s.RockDataName.ToString(),
+                        weightKg = s.WeightKg,
+                        rarity = s.Rarity,
+                        translucency = s.Translucency,
+                        purity = s.Purity,
+                        crackSeverity = s.CrackSeverity,
+                        primaryColor = s.PrimaryColor,
+                        veinColor = s.VeinColor,
+                        basePricePerKg = s.BasePricePerKg,
+                        isSliced = s.IsSliced,
+                        isTapeWrapped = s.IsTapeWrapped,
+                        cutMethod = s.CutMethod,
+                        cutEfficiency = s.CutEfficiency,
+                        sliceLocalPoint = s.SliceLocalPoint,
+                        sliceLocalNormal = s.SliceLocalNormal,
+                        isPositiveSide = s.IsPositiveSide,
+                        hasWindow = s.HasWindow,
+                        windowQuality = s.WindowQuality,
+                        polishLevel = s.PolishLevel,
+                        craftedForm = s.CraftedForm,
+                        craftQuality = s.CraftQuality,
+                        hasCoreDrilled = s.HasCoreDrilled,
+                        boulderOrigin = s.Origin,
+                        originValueMultiplier = s.OriginValueMultiplier > 0.01f ? s.OriginValueMultiplier : 1.0f
+                    });
+                }
+            }
+
             if (ActiveSave.trophySlots == null) ActiveSave.trophySlots = new List<SavedTrophySlot>();
             else ActiveSave.trophySlots.Clear();
 
@@ -491,6 +545,36 @@ namespace SeekingForJade.Core
             if (DayNightCycleManager.Instance != null && ActiveSave.timeOfDay01 > 0.001f)
             {
                 DayNightCycleManager.Instance.ServerRestoreState(ActiveSave.timeOfDay01);
+            }
+
+            if (CuriositiesShop.Instance != null)
+            {
+                CuriositiesShop.Instance.ServerRestoreState(ActiveSave.curiositiesUnlockedMask, ActiveSave.fireworkCharges);
+            }
+
+            if (PlayerToysController.LocalInstance != null && ActiveSave.hostEquippedCostume > 0)
+            {
+                ArtisanCostumeType savedCostume = (ArtisanCostumeType)ActiveSave.hostEquippedCostume;
+                if (CuriositiesShop.IsCostumeUnlocked(savedCostume))
+                {
+                    PlayerToysController.LocalInstance.SetCostumeLocal(savedCostume);
+                }
+            }
+
+            if (BazaarHandcart.Instance != null)
+            {
+                List<RockNetworkState> restoredCart = new List<RockNetworkState>(BazaarHandcart.MaxCapacity);
+                if (ActiveSave.handcartRocks != null)
+                {
+                    for (int c = 0; c < ActiveSave.handcartRocks.Count && c < BazaarHandcart.MaxCapacity; c++)
+                    {
+                        if (ActiveSave.handcartRocks[c] != null)
+                        {
+                            restoredCart.Add(ActiveSave.handcartRocks[c].ToNetworkState());
+                        }
+                    }
+                }
+                BazaarHandcart.Instance.ServerRestoreRocks(restoredCart);
             }
 
             if (TrophyShowcaseStation.Instance != null)

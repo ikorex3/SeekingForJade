@@ -112,6 +112,7 @@ namespace SeekingForJade.Player
         private Animator avatarAnimator;
         private PlayerMovement playerMovement;
         private PlayerInteraction playerInteraction;
+        private PlayerToysController toysController;
 
         // Cached humanoid bones for procedural LateUpdate pitch & emote overlays
         private Transform neckBone;
@@ -169,10 +170,19 @@ namespace SeekingForJade.Player
             }
         }
 
+        public bool IsEmoteWheelOpen => emoteWheelOpen;
+
+        public void RefreshAvatarVisibility()
+        {
+            if (IsSpawned) ApplyVisibility();
+            else ApplyLocalOwnerVisibility();
+        }
+
         private void Awake()
         {
             playerMovement = GetComponent<PlayerMovement>();
             playerInteraction = GetComponent<PlayerInteraction>();
+            TryGetComponent(out toysController);
             if (emoteAudioSource == null)
             {
                 emoteAudioSource = GetComponent<AudioSource>();
@@ -697,7 +707,9 @@ namespace SeekingForJade.Player
                     proceduralEmoteTimer = 2.0f;
                     if (emoteAudioSource != null && clapSound != null)
                     {
+                        emoteAudioSource.pitch = toysController != null ? toysController.AudioPitchMultiplier : 1f;
                         emoteAudioSource.PlayOneShot(clapSound, 0.8f);
+                        emoteAudioSource.pitch = 1f;
                     }
                     emoteWord = "applauds!";
                     break;
@@ -705,7 +717,9 @@ namespace SeekingForJade.Player
                     avatarAnimator?.SetTrigger(EmoteCelebrateTriggerHash);
                     if (emoteAudioSource != null && cheerSound != null)
                     {
+                        emoteAudioSource.pitch = toysController != null ? toysController.AudioPitchMultiplier : 1f;
                         emoteAudioSource.PlayOneShot(cheerSound, 0.85f);
+                        emoteAudioSource.pitch = 1f;
                     }
                     emoteWord = "celebrates!";
                     break;

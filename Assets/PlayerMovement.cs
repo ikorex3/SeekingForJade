@@ -20,10 +20,12 @@ public class PlayerMovement : NetworkBehaviour
 
     private CharacterController controller;
     private Camera cachedPlayerCamera;
+    private SeekingForJade.Player.PlayerToysController toysController;
     private bool invertY = false;
     private float xRotation = 0f;
     private Vector3 verticalVelocity;
     private float jumpCooldownTimer = 0f;
+    private float footstepDistanceAccumulator = 0f;
 
     public float LocalMoveX { get; private set; }
     public float LocalMoveZ { get; private set; }
@@ -35,6 +37,7 @@ public class PlayerMovement : NetworkBehaviour
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        TryGetComponent(out toysController);
         if (playerCamera != null)
         {
             cachedPlayerCamera = playerCamera.GetComponent<Camera>();
@@ -125,6 +128,8 @@ public class PlayerMovement : NetworkBehaviour
             jumpCooldownTimer -= Time.deltaTime;
         }
 
+        bool isRidingCart = toysController != null && toysController.IsRidingHandcart;
+
         var mouse = Mouse.current;
         if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
         {
@@ -142,6 +147,17 @@ public class PlayerMovement : NetworkBehaviour
             }
         }
 
+        if (isRidingCart)
+        {
+            LocalMoveX = 0f;
+            LocalMoveZ = 0f;
+            HorizontalSpeed = 0f;
+            IsSprinting = false;
+            IsGrounded = true;
+            verticalVelocity.y = 0f;
+            return;
+        }
+
         if (keyboard != null)
         {
             bool isGrounded = controller.isGrounded;
@@ -151,8 +167,11 @@ public class PlayerMovement : NetworkBehaviour
                 verticalVelocity.y = -2f;
             }
 
+            float speedScale = toysController != null ? toysController.MoveSpeedMultiplier : 1f;
+            float jumpScale = toysController != null ? toysController.JumpHeightMultiplier : 1f;
+
             bool isSprinting = keyboard.leftShiftKey.isPressed;
-            float currentSpeed = isSprinting ? sprintSpeed : walkSpeed;
+            float currentSpeed = (isSprinting ? sprintSpeed : walkSpeed) * speedScale;
 
             float x = 0f;
             float z = 0f;
@@ -164,7 +183,7 @@ public class PlayerMovement : NetworkBehaviour
             Vector3 moveDirection = (transform.forward * z + transform.right * x).normalized;
             if (keyboard.spaceKey.wasPressedThisFrame && isGrounded && jumpCooldownTimer <= 0f)
             {
-                verticalVelocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                verticalVelocity.y = Mathf.Sqrt((jumpHeight * jumpScale) * -2f * gravity);
                 jumpCooldownTimer = 0.2f;
             }
 
@@ -179,6 +198,21 @@ public class PlayerMovement : NetworkBehaviour
             HorizontalSpeed = moveDirection.sqrMagnitude > 0.001f ? currentSpeed : 0f;
             IsGrounded = isGrounded;
             IsSprinting = isSprinting && moveDirection.sqrMagnitude > 0.001f;
+
+            if (isGrounded && moveDirection.sqrMagnitude > 0.001f && toysController != null)
+            {
+                float strideLength = Mathf.Clamp(1.85f * toysController.CurrentScale, 0.85f, 2.75f);
+                footstepDistanceAccumulator += currentSpeed * Time.deltaTime;
+                if (footstepDistanceAccumulator >= strideLength)
+                {
+                    footstepDistanceAccumulator -= strideLength;
+                    toysController.PlayFootstepSound();
+                }
+            }
+            else
+            {
+                footstepDistanceAccumulator = 0f;
+            }
         }
         else
         {

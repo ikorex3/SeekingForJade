@@ -7,6 +7,7 @@ using SeekingForJade.Environment;
 using SeekingForJade.Jade;
 using SeekingForJade.Player;
 using SeekingForJade.Tools;
+using SeekingForJade.VFX;
 using SeekingForJade.Workstations;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -49,6 +50,11 @@ namespace SeekingForJade.Editor
             GenerateEmoteCheer($"{AudioFolder}/SFX_EmoteCheer.wav", 0.85f);
             GenerateTimeBell($"{AudioFolder}/SFX_TimeBell.wav", 1.85f);
             GenerateGateUnlock($"{AudioFolder}/SFX_GateUnlock.wav", 1.15f);
+            GenerateElixirDrink($"{AudioFolder}/SFX_ElixirDrink.wav", 0.55f);
+            GenerateMegaphoneClick($"{AudioFolder}/SFX_MegaphoneClick.wav", 0.22f);
+            GenerateFireworkLaunch($"{AudioFolder}/SFX_FireworkLaunch.wav", 0.90f);
+            GenerateFireworkBoom($"{AudioFolder}/SFX_FireworkBoom.wav", 1.25f);
+            GenerateFootstep($"{AudioFolder}/SFX_Footstep.wav", 0.14f);
 
             AssetDatabase.Refresh();
 
@@ -73,6 +79,11 @@ namespace SeekingForJade.Editor
             ConfigureAudioImporter($"{AudioFolder}/SFX_EmoteCheer.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.8f);
             ConfigureAudioImporter($"{AudioFolder}/SFX_TimeBell.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.82f);
             ConfigureAudioImporter($"{AudioFolder}/SFX_GateUnlock.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.82f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_ElixirDrink.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.80f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_MegaphoneClick.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.80f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_FireworkLaunch.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.80f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_FireworkBoom.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.85f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_Footstep.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.78f);
 
             // 3. Wire clips into scene stations, ambient emitters, and prefabs
             WireSceneAudio();
@@ -302,6 +313,37 @@ namespace SeekingForJade.Editor
                 so.FindProperty("mountSound").objectReferenceValue = upgradeChime;
                 so.ApplyModifiedProperties();
             }
+
+            CuriositiesShop curiositiesShop = UnityEngine.Object.FindAnyObjectByType<CuriositiesShop>();
+            if (curiositiesShop != null)
+            {
+                AudioSource curioSrc = EnsureAudioSource(curiositiesShop.gameObject, spatialBlend: 1f, minDistance: 2.2f, maxDistance: 20f, loop: false, playOnAwake: false, volume: 0.85f);
+                SerializedObject so = new SerializedObject(curiositiesShop);
+                so.FindProperty("audioSource").objectReferenceValue = curioSrc;
+                so.FindProperty("purchaseChimeSound").objectReferenceValue = upgradeChime;
+                so.ApplyModifiedProperties();
+            }
+
+            AudioClip fwLaunchClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_FireworkLaunch.wav");
+            AudioClip fwBoomClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_FireworkBoom.wav");
+            JadeFireworkLauncher fwLauncher = UnityEngine.Object.FindAnyObjectByType<JadeFireworkLauncher>();
+            if (fwLauncher != null)
+            {
+                SerializedObject so = new SerializedObject(fwLauncher);
+                so.FindProperty("launchWhistleSound").objectReferenceValue = fwLaunchClip;
+                so.FindProperty("explosionBoomSound").objectReferenceValue = fwBoomClip;
+                so.ApplyModifiedProperties();
+            }
+
+            BazaarHandcart handcart = UnityEngine.Object.FindAnyObjectByType<BazaarHandcart>();
+            if (handcart != null)
+            {
+                AudioSource cartSrc = EnsureAudioSource(handcart.gameObject, spatialBlend: 1f, minDistance: 1.8f, maxDistance: 18f, loop: false, playOnAwake: false, volume: 0.80f);
+                SerializedObject so = new SerializedObject(handcart);
+                so.FindProperty("audioSource").objectReferenceValue = cartSrc;
+                so.FindProperty("loadSound").objectReferenceValue = pickupDrop;
+                so.ApplyModifiedProperties();
+            }
         }
 
         private static void WirePlayerPrefabAudio()
@@ -338,6 +380,20 @@ namespace SeekingForJade.Editor
             if (playerRoot.GetComponent<PlayerWallet>() == null)
             {
                 playerRoot.AddComponent<PlayerWallet>();
+            }
+
+            AudioClip elixirClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_ElixirDrink.wav");
+            AudioClip hornClickClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_MegaphoneClick.wav");
+            AudioClip footstepClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_Footstep.wav");
+            PlayerToysController toysCtrl = playerRoot.GetComponent<PlayerToysController>();
+            if (toysCtrl != null)
+            {
+                SerializedObject soToys = new SerializedObject(toysCtrl);
+                soToys.FindProperty("audioSource").objectReferenceValue = rootAudio;
+                soToys.FindProperty("elixirSound").objectReferenceValue = elixirClip;
+                soToys.FindProperty("megaphoneClickSound").objectReferenceValue = hornClickClip;
+                soToys.FindProperty("footstepSound").objectReferenceValue = footstepClip;
+                soToys.ApplyModifiedProperties();
             }
 
             InspectionFlashlight torch = playerRoot.GetComponentInChildren<InspectionFlashlight>(true);
@@ -797,6 +853,82 @@ namespace SeekingForJade.Editor
                     ? (Mathf.Sin(2f * Mathf.PI * 523.25f * chimeT) * 0.35f + Mathf.Sin(2f * Mathf.PI * 783.99f * chimeT) * 0.30f) * Mathf.Exp(-chimeT * 3.8f)
                     : 0f;
                 samples[i] = Mathf.Clamp(latch + chime, -0.92f, 0.92f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateElixirDrink(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float freq = Mathf.Lerp(320f, 880f, t / durationSec) + Mathf.Sin(t * 42f) * 65f;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / durationSec)) * Mathf.Exp(-t * 2.2f);
+                samples[i] = Mathf.Clamp(Mathf.Sin(2f * Mathf.PI * freq * t) * env * 0.65f, -0.90f, 0.90f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateMegaphoneClick(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float click = Mathf.Sin(2f * Mathf.PI * 1450f * t) * Mathf.Exp(-t * 36f) * 0.55f;
+                float ring = Mathf.Sin(2f * Mathf.PI * 620f * t) * Mathf.Exp(-t * 18f) * 0.30f;
+                samples[i] = Mathf.Clamp(click + ring, -0.90f, 0.90f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateFireworkLaunch(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            System.Random rng = new System.Random(901);
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float p = Mathf.Clamp01(t / durationSec);
+                float whistle = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(540f, 1680f, p) * t) * 0.28f;
+                float hiss = ((float)rng.NextDouble() * 2f - 1f) * 0.16f;
+                float env = Mathf.Sin(Mathf.PI * p);
+                samples[i] = Mathf.Clamp((whistle + hiss) * env, -0.90f, 0.90f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateFireworkBoom(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            System.Random rng = new System.Random(902);
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float bass = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(115f, 38f, Mathf.Clamp01(t * 2.5f)) * t) * Mathf.Exp(-t * 6.0f) * 0.65f;
+                float crackle = ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 3.8f) * 0.45f;
+                float sparkle = t > 0.12f ? Mathf.Sin(2f * Mathf.PI * 1920f * t) * Mathf.Sin(t * 38f) * Mathf.Exp(-t * 4.5f) * 0.12f : 0f;
+                samples[i] = Mathf.Clamp(bass + crackle + sparkle, -0.92f, 0.92f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateFootstep(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            System.Random rng = new System.Random(903);
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float thud = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(140f, 65f, t / durationSec) * t) * Mathf.Exp(-t * 28f) * 0.55f;
+                float grit = ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 34f) * 0.28f;
+                samples[i] = Mathf.Clamp(thud + grit, -0.90f, 0.90f);
             }
             WriteWav(path, samples, 1);
         }

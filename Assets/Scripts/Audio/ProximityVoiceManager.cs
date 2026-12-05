@@ -41,6 +41,8 @@ namespace SeekingForJade.Audio
         [Header("3D Proximity Attenuation")]
         [SerializeField] private int conversationalDistance = 4;
         [SerializeField] private int audibleDistance = 24;
+        [SerializeField] private int megaphoneConversationalDistance = 18;
+        [SerializeField] private int megaphoneAudibleDistance = 85;
         [SerializeField] private float audioFadeIntensityByDistance = 1.0f;
         [SerializeField] private AudioFadeModel audioFadeModel = AudioFadeModel.InverseByDistance;
         [SerializeField] private float positionUpdateInterval = 0.1f;
@@ -55,18 +57,20 @@ namespace SeekingForJade.Audio
 
         public bool IsVoiceReady { get; private set; }
         public bool IsInChannel { get; private set; }
+        public bool IsMegaphoneActive { get; private set; }
         public bool IsSpeaking => localParticipant != null && localParticipant.SpeechDetected && !IsMuted;
         public bool IsMuted => isUserMuted || (IsPushToTalkEnabled && !isPttHeld);
         public bool IsPushToTalkEnabled => GameSettingsManager.HasVoicePushToTalkOverride ? GameSettingsManager.VoicePushToTalk : defaultUsePushToTalk;
         public string StatusSummary { get; private set; } = "Initializing";
-        public int ConversationalDistance => conversationalDistance;
-        public int AudibleDistance => audibleDistance;
+        public int ConversationalDistance => IsMegaphoneActive ? megaphoneConversationalDistance : conversationalDistance;
+        public int AudibleDistance => IsMegaphoneActive ? megaphoneAudibleDistance : audibleDistance;
 
         private Task<bool> initTask;
         private bool eventsSubscribed = false;
         private bool isUserMuted = false;
         private bool isPttHeld = false;
         private bool isConnectingOrJoining = false;
+        private bool isRefreshingRange = false;
         private string activeTargetChannel = "";
         private string joinedChannelName = "";
 
@@ -83,6 +87,7 @@ namespace SeekingForJade.Audio
 
         private static readonly Color ColorLive = new Color(0.320f, 0.850f, 0.560f, 1.00f);
         private static readonly Color ColorSpeaking = new Color(0.430f, 0.920f, 0.510f, 1.00f);
+        private static readonly Color ColorMegaphone = new Color(0.920f, 0.760f, 0.280f, 1.00f);
         private static readonly Color ColorMuted = new Color(0.960f, 0.420f, 0.280f, 1.00f);
         private static readonly Color ColorIdle = new Color(0.760f, 0.780f, 0.730f, 1.00f);
 
@@ -365,14 +370,14 @@ namespace SeekingForJade.Audio
                 }
 
                 Channel3DProperties props = new Channel3DProperties(
-                    audibleDistance,
-                    conversationalDistance,
+                    AudibleDistance,
+                    ConversationalDistance,
                     audioFadeIntensityByDistance,
                     audioFadeModel
                 );
 
                 await VivoxService.Instance.JoinPositionalChannelAsync(channelName, ChatCapability.AudioOnly, props);
-                Debug.Log($"<color=#52D98F>[ProximityVoice]</color> Requested 3D channel '{channelName}' (conv={conversationalDistance}m, max={audibleDistance}m).");
+                Debug.Log($"<color=#52D98F>[ProximityVoice]</color> Requested 3D channel '{channelName}' (conv={ConversationalDistance}m, max={AudibleDistance}m).");
             }
             catch (Exception ex)
             {
@@ -509,11 +514,64 @@ namespace SeekingForJade.Audio
                 return;
             }
 
-            VivoxService.Instance.SetInputDeviceVolume(GameSettingsManager.ToVivoxVolumeDb(GameSettingsManager.VoiceInputVolume));
+            int inputDb = GameSettingsManager.ToVivoxVolumeDb(GameSettingsManager.VoiceInputVolume);
+            if (IsMegaphoneActive)
+            {
+                inputDb = Mathf.Clamp(inputDb + 6, -50, 25);
+            }
+
+            VivoxService.Instance.SetInputDeviceVolume(inputDb);
             VivoxService.Instance.SetOutputDeviceVolume(GameSettingsManager.ToVivoxVolumeDb(GameSettingsManager.VoiceOutputVolume));
 
             ApplyPreferredInputDeviceAsync();
             ApplyMicMuteState();
+        }
+
+        public void SetMegaphoneActive(bool active)
+        {
+            if (IsMegaphoneActive == active) return;
+
+            IsMegaphoneActive = active;
+            ApplyVoiceSettings();
+            UpdateHudVoiceIndicator(false);
+            OnVoiceStateChanged?.Invoke();
+
+            if (IsSpawned && IsInChannel && !string.IsNullOrEmpty(joinedChannelName) && !isRefreshingRange && !isConnectingOrJoining)
+            {
+                RefreshPositionalChannelRangeAsync();
+            }
+        }
+
+        private async void RefreshPositionalChannelRangeAsync()
+        {
+            if (VivoxService.Instance == null || !VivoxService.Instance.IsLoggedIn || string.IsNullOrEmpty(joinedChannelName))
+            {
+                return;
+            }
+
+            isRefreshingRange = true;
+            string channel = joinedChannelName;
+            try
+            {
+                await VivoxService.Instance.LeaveChannelAsync(channel);
+                if (!IsSpawned) return;
+
+                Channel3DProperties props = new Channel3DProperties(
+                    AudibleDistance,
+                    ConversationalDistance,
+                    audioFadeIntensityByDistance,
+                    audioFadeModel
+                );
+                await VivoxService.Instance.JoinPositionalChannelAsync(channel, ChatCapability.AudioOnly, props);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[ProximityVoice] Megaphone range refresh warning: {ex.Message}");
+            }
+            finally
+            {
+                isRefreshingRange = false;
+            }
         }
 
         public IReadOnlyList<VivoxInputDevice> GetAvailableInputDevices()
@@ -644,6 +702,12 @@ namespace SeekingForJade.Audio
                 visible = true;
                 label = "MIC MUTED  [M]";
                 accent = ColorMuted;
+            }
+            else if (IsMegaphoneActive && !isUserMuted)
+            {
+                visible = true;
+                label = $"MEGAPHONE {megaphoneAudibleDistance}m  [N]";
+                accent = ColorMegaphone;
             }
             else if (IsPushToTalkEnabled)
             {

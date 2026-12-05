@@ -132,6 +132,10 @@ namespace SeekingForJade.UI
         private TextMeshProUGUI questOrderHeaderText;
         private TextMeshProUGUI questOrderBodyText;
 
+        // Compact Bazaar Toys & Costumes Strip ([X] / [N] / [K] / [U])
+        private GameObject toysStatusRoot;
+        private TextMeshProUGUI toysStatusText;
+
         public bool IsDialogueTyping => dialogueRoot != null && dialogueRoot.activeSelf && dialogueRevealChars < dialogueFullText.Length;
 
         public static GameHUD EnsureExists()
@@ -211,6 +215,7 @@ namespace SeekingForJade.UI
                 if (auctionBannerRoot != null) auctionBannerRoot.SetActive(false);
                 if (emoteWheelRoot != null) emoteWheelRoot.SetActive(false);
                 if (shopFocusRoot != null) shopFocusRoot.SetActive(false);
+                if (toysStatusRoot != null) toysStatusRoot.SetActive(false);
             }
         }
 
@@ -715,6 +720,22 @@ namespace SeekingForJade.UI
             if (questOrderBodyText != null) questOrderBodyText.text = orderBody ?? "";
         }
 
+        public void SetToysStatus(string statusLine, bool visible)
+        {
+            InitializeIfNeeded();
+            if (toysStatusRoot == null || toysStatusText == null) return;
+
+            bool show = visible && isHudVisible && !string.IsNullOrEmpty(statusLine);
+            if (toysStatusRoot.activeSelf != show)
+            {
+                toysStatusRoot.SetActive(show);
+            }
+            if (show)
+            {
+                toysStatusText.text = FormatKeyBadges(statusLine);
+            }
+        }
+
         private static string FormatKeyBadges(string input)
         {
             return input
@@ -727,6 +748,10 @@ namespace SeekingForJade.UI
                 .Replace("[R]", "<color=#F2CB63><b>[R]</b></color>")
                 .Replace("[H]", "<color=#F2CB63><b>[H]</b></color>")
                 .Replace("[J]", "<color=#F2CB63><b>[J]</b></color>")
+                .Replace("[X]", "<color=#F2CB63><b>[X]</b></color>")
+                .Replace("[N]", "<color=#F2CB63><b>[N]</b></color>")
+                .Replace("[K]", "<color=#F2CB63><b>[K]</b></color>")
+                .Replace("[U]", "<color=#F2CB63><b>[U]</b></color>")
                 .Replace("[A]", "<color=#F2CB63><b>[A]</b></color>")
                 .Replace("[D]", "<color=#F2CB63><b>[D]</b></color>")
                 .Replace("[G]", "<color=#F2CB63><b>[G]</b></color>")
@@ -755,6 +780,7 @@ namespace SeekingForJade.UI
             BuildEmoteWheelPanel(hudCanvas.transform);
             BuildShopFocusPanel(hudCanvas.transform);
             BuildQuestTrackerPanel(hudCanvas.transform);
+            BuildToysStatusPanel(hudCanvas.transform);
             BuildWalletPanel(staticHudCanvas.transform, hudCanvas.transform);
         }
 
@@ -1609,6 +1635,42 @@ namespace SeekingForJade.UI
             toggleHint.richText = true;
 
             questTrackerRoot.SetActive(false);
+        }
+
+        private void BuildToysStatusPanel(Transform parent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, "ToysStatusPanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.72f), 1.5f);
+            toysStatusRoot = borderObj;
+
+            borderRt.anchorMin = new Vector2(0f, 0f);
+            borderRt.anchorMax = new Vector2(0f, 0f);
+            borderRt.pivot = new Vector2(0f, 0f);
+            borderRt.anchoredPosition = new Vector2(24f, 24f);
+            borderRt.sizeDelta = new Vector2(360f, 36f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.ContentSizeFitter fitter = borderObj.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            fitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            UnityEngine.UI.VerticalLayoutGroup innerVlg = innerRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            innerVlg.padding = new RectOffset(14, 14, 7, 7);
+            innerVlg.childControlWidth = true;
+            innerVlg.childControlHeight = true;
+            innerVlg.childForceExpandWidth = false;
+            innerVlg.childForceExpandHeight = false;
+
+            toysStatusText = CreateTMPText(innerRt, "ToysStatusText", "", 13.5f, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Left);
+            toysStatusText.richText = true;
+            toysStatusText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            toysStatusRoot.SetActive(false);
         }
 
         private GameObject CreateFramedPanel(Transform parent, string name, out RectTransform outerRt, out RectTransform innerRt, Color bgColor, Color borderColor, float borderPx)
