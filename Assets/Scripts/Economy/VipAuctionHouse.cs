@@ -420,6 +420,7 @@ namespace SeekingForJade.Economy
             }
 
             npcBidTimer = UnityEngine.Random.Range(2.4f, 4.3f);
+            QuestManager.Instance?.ServerNotifyAuctionBidPlaced();
 
             if (isNetworked)
             {

@@ -375,6 +375,7 @@ namespace SeekingForJade.Workstations
                 if (mountedRock.TryGetComponent<Collider>(out var col)) col.enabled = true;
                 if (mountedRock.TryGetComponent<NetworkTransform>(out var nt)) nt.enabled = true;
                 mountedRock = null;
+                QuestManager.Instance?.ServerNotifyCoreDrilled();
             }
 
             if (IsSpawned)

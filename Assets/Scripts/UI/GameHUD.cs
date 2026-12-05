@@ -115,11 +115,18 @@ namespace SeekingForJade.UI
         // Expressive Emote Wheel Bar ([G])
         private GameObject emoteWheelRoot;
 
-        // Cinematic Shop Focus Bar
+        // Shop Focus Bar
         private GameObject shopFocusRoot;
         private TextMeshProUGUI shopFocusTitleText;
         private TextMeshProUGUI shopFocusSubText;
         private TextMeshProUGUI shopFocusHintText;
+
+        // Compact Co-op Quest & Collector Order Tracker ([J])
+        private GameObject questTrackerRoot;
+        private TextMeshProUGUI questExamHeaderText;
+        private TextMeshProUGUI questExamBodyText;
+        private TextMeshProUGUI questOrderHeaderText;
+        private TextMeshProUGUI questOrderBodyText;
 
         public bool IsDialogueTyping => dialogueRoot != null && dialogueRoot.activeSelf && dialogueRevealChars < dialogueFullText.Length;
 
@@ -200,6 +207,7 @@ namespace SeekingForJade.UI
                 if (auctionBannerRoot != null) auctionBannerRoot.SetActive(false);
                 if (emoteWheelRoot != null) emoteWheelRoot.SetActive(false);
                 if (shopFocusRoot != null) shopFocusRoot.SetActive(false);
+                if (questTrackerRoot != null) questTrackerRoot.SetActive(false);
             }
         }
 
@@ -665,6 +673,28 @@ namespace SeekingForJade.UI
             if (shopFocusHintText != null) shopFocusHintText.text = FormatKeyBadges(controlsHint ?? "");
         }
 
+        public void SetQuestTracker(bool visible, string examHeader, string examBody, string orderHeader, string orderBody)
+        {
+            InitializeIfNeeded();
+            if (questTrackerRoot == null) return;
+
+            if (!visible)
+            {
+                questTrackerRoot.SetActive(false);
+                return;
+            }
+
+            if (!questTrackerRoot.activeSelf)
+            {
+                questTrackerRoot.SetActive(true);
+            }
+
+            if (questExamHeaderText != null) questExamHeaderText.text = examHeader ?? "";
+            if (questExamBodyText != null) questExamBodyText.text = examBody ?? "";
+            if (questOrderHeaderText != null) questOrderHeaderText.text = orderHeader ?? "";
+            if (questOrderBodyText != null) questOrderBodyText.text = orderBody ?? "";
+        }
+
         private static string FormatKeyBadges(string input)
         {
             return input
@@ -704,6 +734,7 @@ namespace SeekingForJade.UI
             BuildAuctionBannerPanel(hudCanvas.transform);
             BuildEmoteWheelPanel(hudCanvas.transform);
             BuildShopFocusPanel(hudCanvas.transform);
+            BuildQuestTrackerPanel(hudCanvas.transform);
             BuildWalletPanel(staticHudCanvas.transform, hudCanvas.transform);
         }
 
@@ -1474,6 +1505,64 @@ namespace SeekingForJade.UI
             shopFocusHintText.textWrappingMode = TextWrappingModes.NoWrap;
 
             shopFocusRoot.SetActive(false);
+        }
+
+        private void BuildQuestTrackerPanel(Transform parent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, "QuestTrackerPanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.72f), 1.5f);
+            questTrackerRoot = borderObj;
+
+            borderRt.anchorMin = new Vector2(0f, 1f);
+            borderRt.anchorMax = new Vector2(0f, 1f);
+            borderRt.pivot = new Vector2(0f, 1f);
+            borderRt.anchoredPosition = new Vector2(24f, -108f);
+            borderRt.sizeDelta = new Vector2(340f, 120f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.ContentSizeFitter fitter = borderObj.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            fitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            UnityEngine.UI.VerticalLayoutGroup innerVlg = innerRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            innerVlg.padding = new RectOffset(14, 14, 10, 10);
+            innerVlg.spacing = 4f;
+            innerVlg.childControlWidth = true;
+            innerVlg.childControlHeight = true;
+            innerVlg.childForceExpandWidth = true;
+            innerVlg.childForceExpandHeight = false;
+
+            questExamHeaderText = CreateTMPText(innerRt, "ExamHeader", "PROMOTION EXAM", 13.5f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            questExamBodyText = CreateTMPText(innerRt, "ExamBody", "", 13f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            questExamBodyText.richText = true;
+            questExamBodyText.lineSpacing = 3f;
+            questExamBodyText.textWrappingMode = TextWrappingModes.Normal;
+
+            GameObject sepObj = new GameObject("QuestDivider");
+            sepObj.transform.SetParent(innerRt, false);
+            UnityEngine.UI.Image sepImg = sepObj.AddComponent<UnityEngine.UI.Image>();
+            sepImg.sprite = roundedPanelSprite;
+            sepImg.color = new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.35f);
+            sepImg.raycastTarget = false;
+            UnityEngine.UI.LayoutElement sepLe = sepObj.AddComponent<UnityEngine.UI.LayoutElement>();
+            sepLe.minHeight = 2f;
+            sepLe.preferredHeight = 2f;
+
+            questOrderHeaderText = CreateTMPText(innerRt, "OrderHeader", "CO-OP ORDER", 13f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Left);
+            questOrderBodyText = CreateTMPText(innerRt, "OrderBody", "", 12.8f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Left);
+            questOrderBodyText.richText = true;
+            questOrderBodyText.textWrappingMode = TextWrappingModes.Normal;
+
+            TextMeshProUGUI toggleHint = CreateTMPText(innerRt, "QuestHint", "[J] Hide Quest Tracker", 11.5f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Right);
+            toggleHint.text = FormatKeyBadges("[J] Hide Tracker");
+            toggleHint.richText = true;
+
+            questTrackerRoot.SetActive(false);
         }
 
         private GameObject CreateFramedPanel(Transform parent, string name, out RectTransform outerRt, out RectTransform innerRt, Color bgColor, Color borderColor, float borderPx)

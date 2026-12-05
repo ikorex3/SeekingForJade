@@ -312,6 +312,7 @@ namespace SeekingForJade.Economy
             }
 
             RefreshBenchVisuals();
+            QuestManager.Instance?.ServerNotifyUpgradePurchased();
 
             if (isNetworked)
             {

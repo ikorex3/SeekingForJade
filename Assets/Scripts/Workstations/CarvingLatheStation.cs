@@ -321,6 +321,7 @@ namespace SeekingForJade.Workstations
                 CraftedForm targetForm = Recipe == LatheRecipe.Bangle ? CraftedForm.CarvedBangle : CraftedForm.CarvedPendant;
                 mountedRock.ServerApplyCarvedForm(targetForm, localAverageQuality);
                 PlayerProgression.GetForClient(clientId)?.ServerRecordCraftedPiece();
+                QuestManager.Instance?.ServerNotifyJewelryCarved();
 
                 if (IsSpawned)
                 {

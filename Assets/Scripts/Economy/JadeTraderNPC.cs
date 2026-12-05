@@ -496,6 +496,7 @@ namespace SeekingForJade.Economy
             if (IsSpawned && !IsServer) return false;
 
             CollectScaleRocks(scaleRockBuffer);
+            QuestManager.Instance?.ServerEvaluateScaleSale(scaleRockBuffer, sellerClientId);
 
             int rawSubtotal = 0;
             foreach (var rock in scaleRockBuffer)

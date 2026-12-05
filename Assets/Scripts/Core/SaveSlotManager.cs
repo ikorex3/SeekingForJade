@@ -134,6 +134,13 @@ namespace SeekingForJade.Core
             public bool hasUvTorchUpgrade;
             public bool hasLaserWireSaw;
             public bool hasHydraulicClamps;
+            public int questExamIndex;
+            public bool questStep0;
+            public bool questStep1;
+            public bool questStep2;
+            public bool questAllExamsCompleted;
+            public int questOrdersCompleted;
+            public int questActiveOrderSeed;
             public List<SavedRockRecord> rocks = new List<SavedRockRecord>();
         }
 
@@ -289,6 +296,19 @@ namespace SeekingForJade.Core
                 ActiveSave.hasHydraulicClamps = WorkshopUpgradeStation.Instance.IsHydraulicClampsUnlocked;
             }
 
+            if (QuestManager.Instance != null)
+            {
+                QuestManager.Instance.CaptureSaveData(
+                    out ActiveSave.questExamIndex,
+                    out ActiveSave.questStep0,
+                    out ActiveSave.questStep1,
+                    out ActiveSave.questStep2,
+                    out ActiveSave.questAllExamsCompleted,
+                    out ActiveSave.questOrdersCompleted,
+                    out ActiveSave.questActiveOrderSeed
+                );
+            }
+
             if (ActiveSave.rocks == null)
             {
                 ActiveSave.rocks = new List<SavedRockRecord>();
@@ -344,6 +364,19 @@ namespace SeekingForJade.Core
                     ActiveSave.hasUvTorchUpgrade,
                     ActiveSave.hasLaserWireSaw,
                     ActiveSave.hasHydraulicClamps
+                );
+            }
+
+            if (QuestManager.Instance != null)
+            {
+                QuestManager.Instance.ServerRestoreState(
+                    ActiveSave.questExamIndex,
+                    ActiveSave.questStep0,
+                    ActiveSave.questStep1,
+                    ActiveSave.questStep2,
+                    ActiveSave.questAllExamsCompleted,
+                    ActiveSave.questOrdersCompleted,
+                    ActiveSave.questActiveOrderSeed
                 );
             }
 

@@ -416,6 +416,7 @@ namespace SeekingForJade.Workstations
                 EnableSlicedPiecePhysics(pieceA);
                 EnableSlicedPiecePhysics(pieceB);
 
+                QuestManager.Instance?.ServerNotifySawCut();
                 OnRockSliced?.Invoke(pieceA, pieceB);
             }
 

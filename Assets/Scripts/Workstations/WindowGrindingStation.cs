@@ -347,6 +347,7 @@ namespace SeekingForJade.Workstations
             if (mountedRock != null)
             {
                 mountedRock.ServerApplyWindow(localQuality);
+                QuestManager.Instance?.ServerNotifyWindowGround();
             }
 
             if (IsSpawned)

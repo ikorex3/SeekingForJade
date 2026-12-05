@@ -707,6 +707,24 @@ namespace SeekingForJade.Player
                         }
                     }
 
+                    // Check Bazaar Quest & Order Board
+                    QuestManager questBoard = hit.collider.GetComponentInParent<QuestManager>();
+                    if (questBoard != null)
+                    {
+                        currentPrompt = questBoard.GetBoardInteractionPrompt();
+                        if (keyboard.rKey.wasPressedThisFrame)
+                        {
+                            questBoard.RequestRefreshOrderLocal();
+                            return;
+                        }
+                        if (interactPressed)
+                        {
+                            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                            questBoard.ShowDetailedBoardDialogue();
+                            return;
+                        }
+                    }
+
                     // Check VIP Auction Pavilion
                     VipAuctionHouse auctionHouse = hit.collider.GetComponentInParent<VipAuctionHouse>();
                     if (auctionHouse != null)
