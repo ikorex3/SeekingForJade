@@ -144,6 +144,41 @@ namespace SeekingForJade.Economy
             selectedIndex = (selectedIndex + 1) % 3;
         }
 
+        public void SelectUpgradeIndexLocal(int index)
+        {
+            selectedIndex = ((index % 3) + 3) % 3;
+        }
+
+        public Vector3 GetExhibitWorldPosition(WorkshopUpgradeType upgradeType)
+        {
+            switch (upgradeType)
+            {
+                case WorkshopUpgradeType.HighPowerUvTorch:
+                    return uvIndicatorVisual != null
+                        ? uvIndicatorVisual.transform.position
+                        : transform.TransformPoint(new Vector3(-0.62f, 1.05f, 0.02f));
+                case WorkshopUpgradeType.LaserWireSaw:
+                    return laserIndicatorVisual != null
+                        ? laserIndicatorVisual.transform.position
+                        : transform.TransformPoint(new Vector3(0f, 1.08f, 0.02f));
+                default:
+                    return hydraulicIndicatorVisual != null
+                        ? hydraulicIndicatorVisual.transform.position
+                        : transform.TransformPoint(new Vector3(0.62f, 1.08f, 0.02f));
+            }
+        }
+
+        public static string GetDescription(WorkshopUpgradeType upgradeType)
+        {
+            return upgradeType switch
+            {
+                WorkshopUpgradeType.HighPowerUvTorch => "4.5m UV Pro beam, deep clarity/fissure readout & partial tape penetration.",
+                WorkshopUpgradeType.LaserWireSaw => "1.35s laser-guided precision cuts yielding 115% (+15%) slab value.",
+                WorkshopUpgradeType.HydraulicClamps => "Auto-starts drop saw and grants +25% speed + wider sweet spots on all benches.",
+                _ => "Co-op workshop equipment upgrade."
+            };
+        }
+
         public bool IsOwned(WorkshopUpgradeType upgradeType)
         {
             return upgradeType switch
