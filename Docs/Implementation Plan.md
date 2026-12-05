@@ -98,8 +98,8 @@
 ## Milestone 9: Bazaar Toys, Cosmetics & Co-op Fun (Gold Sinks) ✅
 > **Goal**: Give high-rank players joyful, social ways to spend surplus currency in multiplayer co-op sessions.
 
-- [x] **Curiosities & Novelty Stall (`CuriositiesShop.cs`)**:
-  - Built `CuriositiesStall` (`(4.2, 0, 12.6)`) offering `9` NGO-synchronized gadgets, consumables, and cosmetics (`ShrinkElixir $350`, `GiantElixir $550`, `BrassMegaphone $650`, `JadeFireworkPack $200 / +5 charges`, `HandcartUnlock $450`, `CostumeSilkCap $300`, `CostumeMinerHelmet $450`, `CostumeAppraiserLoupe $600`, `CostumeTycoonRobe $1200`), with `[R]` catalogue cycling, server-authoritative wallet deduction, instant equip/use/recall, and full JSON save persistence.
+- [x] **Curiosities & Novelty Stall (`CuriositiesShop.cs`, `ShopCameraController.cs`)**:
+  - Built `CuriositiesStall` (`(4.2, 0, 12.6)`) with close-up Shop Focus Camera framing (`EnterCuriositiesFocus`: `[A]`/`[D]`/scroll cycling across tabletop props, `[E]`/`[B]` purchase/equip, `[Q]`/`[Esc]` exit) offering `9` NGO-synchronized gadgets, consumables, and cosmetics (`ShrinkElixir $350`, `GiantElixir $550`, `BrassMegaphone $650`, `JadeFireworkPack $200 / +5 charges`, `HandcartUnlock $450`, `CostumeSilkCap $300`, `CostumeMinerHelmet $450`, `CostumeAppraiserLoupe $600`, `CostumeTycoonRobe $1200`), server-authoritative wallet deduction, instant equip/use/recall, and full JSON save persistence.
 - [x] **Size Elixirs (`PlayerToysController.cs`, `PlayerMovement.cs`, `PlayerVisuals.cs`)**:
   - Foot-anchored `NetworkVariable<float> netTargetScale` (`0.45x` tiny artisan / `1.65x` towering tycoon) cycled via `[X]`, scaling `ThirdPersonAvatar`, `CharacterController` (`height`, `radius`, bottom-anchored `center.y`), camera eye height (`-1.0 + 1.60 * scale`), movement stride/jump height, and dynamic footstep/emote pitch.
 - [x] **Vivox Proximity Megaphone (`ProximityVoiceManager.cs`, `PlayerToysController.cs`)**:

@@ -821,7 +821,8 @@ namespace SeekingForJade.Player
                     if (curiosities != null)
                     {
                         int playerCash = PlayerWallet.LocalInstance != null ? PlayerWallet.LocalInstance.Cash : 0;
-                        currentPrompt = curiosities.GetInteractionPrompt(playerCash);
+                        string basePrompt = curiosities.GetInteractionPrompt(playerCash).Replace("[E] ", "");
+                        currentPrompt = $"[E] Inspect Curiosities Stall  |  {basePrompt}";
                         if (keyboard.rKey.wasPressedThisFrame)
                         {
                             curiosities.CycleSelectionLocal();
@@ -829,8 +830,15 @@ namespace SeekingForJade.Player
                         }
                         if (interactPressed)
                         {
-                            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
-                            curiosities.RequestPurchaseOrUseLocal(toysController);
+                            if (TryGetComponent<ShopCameraController>(out var shopCam))
+                            {
+                                shopCam.EnterCuriositiesFocus(curiosities);
+                            }
+                            else
+                            {
+                                playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                                curiosities.RequestPurchaseOrUseLocal(toysController);
+                            }
                             return;
                         }
                     }

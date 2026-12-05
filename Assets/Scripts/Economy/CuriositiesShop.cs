@@ -197,6 +197,45 @@ namespace SeekingForJade.Economy
             };
         }
 
+        public static string GetDescription(CuriosityItemType item)
+        {
+            return item switch
+            {
+                CuriosityItemType.ShrinkElixir => "Shrinks to 0.45x scale with pitched voice & lets you ride inside the Handcart ([X]).",
+                CuriosityItemType.GiantElixir => "Towers at 1.65x scale with deeper stride pitch & heroic reach ([X]).",
+                CuriosityItemType.BrassMegaphone => "Boosts Vivox 3D proximity voice range from 24m to 85m across the valley ([N]).",
+                CuriosityItemType.JadeFireworkPack => "Adds +5 co-op sky rockets with emerald/gold URP bursts & spatial boom ([K]).",
+                CuriosityItemType.HandcartUnlock => "Unlocks pushable 5-boulder wooden handcart in the SW courtyard ([E]/[R]).",
+                CuriosityItemType.CostumeSilkCap => "Embroidered emerald silk pillbox cap worn across multiplayer ([U]).",
+                CuriosityItemType.CostumeMinerHelmet => "Hard-hat with active cave headlamp light for Lao Keng tunnels ([U]).",
+                CuriosityItemType.CostumeAppraiserLoupe => "Brass jeweler headband with glowing cyan-jade inspection lens ([U]).",
+                CuriosityItemType.CostumeTycoonRobe => "Ceremonial emerald crown & gold-trimmed shoulder mantle ([U]).",
+                _ => "Bazaar novelty & co-op gold sink."
+            };
+        }
+
+        public static Vector3 GetExhibitLocalPosition(CuriosityItemType item)
+        {
+            return item switch
+            {
+                CuriosityItemType.ShrinkElixir => new Vector3(-0.92f, 1.12f, -0.10f),
+                CuriosityItemType.GiantElixir => new Vector3(-0.56f, 1.16f, -0.12f),
+                CuriosityItemType.BrassMegaphone => new Vector3(-0.14f, 1.12f, -0.12f),
+                CuriosityItemType.JadeFireworkPack => new Vector3(0.36f, 1.15f, -0.10f),
+                CuriosityItemType.HandcartUnlock => new Vector3(0.00f, 1.10f, -0.10f),
+                CuriosityItemType.CostumeSilkCap => new Vector3(0.72f, 1.09f, -0.10f),
+                CuriosityItemType.CostumeMinerHelmet => new Vector3(1.02f, 1.09f, -0.10f),
+                CuriosityItemType.CostumeAppraiserLoupe => new Vector3(0.86f, 1.06f, -0.32f),
+                CuriosityItemType.CostumeTycoonRobe => new Vector3(0.72f, 1.12f, -0.10f),
+                _ => new Vector3(0f, 1.10f, -0.10f)
+            };
+        }
+
+        public Vector3 GetExhibitWorldPosition(CuriosityItemType item)
+        {
+            return transform.TransformPoint(GetExhibitLocalPosition(item));
+        }
+
         public void CycleSelectionLocal()
         {
             selectedIndex = (selectedIndex + 1) % ItemCount;
@@ -428,8 +467,7 @@ namespace SeekingForJade.Economy
         {
             if (selectionHighlightMarker == null) return;
 
-            // Keep display marker neatly centered over the stall item shelf corresponding to selected item
-            float localX = Mathf.Lerp(-0.92f, 0.92f, (selectedIndex % ItemCount) / (float)(ItemCount - 1));
+            float localX = GetExhibitLocalPosition(SelectedItem).x;
             Vector3 lp = selectionHighlightMarker.localPosition;
             selectionHighlightMarker.localPosition = new Vector3(localX, lp.y, lp.z);
         }

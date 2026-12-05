@@ -4,8 +4,8 @@ All changes made to the codebase are tracked here in chronological order:
 
 ### [2026-12-05] - Milestone 9: Bazaar Toys, Cosmetics & Co-op Fun (Gold Sinks)
 **Branch**: `fannulain-branch`
-- **Curiosities & Novelty Stall (`CuriositiesShop.cs`, `Milestone9Setup.cs`, `SaveSlotManager.cs`)**:
-  - Built `CuriositiesStall` (`(4.2, 0, 12.6)`) with server-authoritative purchasing/equipping across `9` gold sinks (`ShrinkElixir $350`, `GiantElixir $550`, `BrassMegaphone $650`, repeatable `JadeFireworkPack $200` for `+5` rockets, `HandcartUnlock $450`, and `4` Artisan Costumes `$300–$1,200`) plus full JSON save persistence.
+- **Curiosities & Novelty Stall (`CuriositiesShop.cs`, `ShopCameraController.cs`, `Milestone9Setup.cs`, `SaveSlotManager.cs`)**:
+  - Built `CuriositiesStall` (`(4.2, 0, 12.6)`) with close-up Shop Focus Camera browsing (`EnterCuriositiesFocus`: `[A]`/`[D]`/scroll cycling across tabletop exhibits with gold selection marker, `[E]`/`[B]` purchase/equip/recall, auto-hiding FP megaphone during focus) across `9` gold sinks (`ShrinkElixir $350`, `GiantElixir $550`, `BrassMegaphone $650`, repeatable `JadeFireworkPack $200` for `+5` rockets, `HandcartUnlock $450`, and `4` Artisan Costumes `$300–$1,200`) plus full JSON save persistence.
 - **Size Elixirs & Synchronized Artisan Costumes (`PlayerToysController.cs`, `PlayerMovement.cs`, `PlayerVisuals.cs`, `GameHUD.cs`)**:
   - Added foot-anchored owner-replicated scaling (`0.45x` tiny artisan / `1.65x` towering tycoon on `[X]`), dynamically scaling `CharacterController` bounds, camera eye-height, movement stride/jump height, and footstep/emote audio pitch.
   - Added `[U]`-cycled Humanoid-bone-attached URP outfits (`SilkCap`, `MinerHelmet` with headlamp light, `AppraiserLoupe`, and ceremonial `TycoonRobe` + crown) synced to remote peers and tracked cleanly on bottom-left `ToysStatusPanel`.

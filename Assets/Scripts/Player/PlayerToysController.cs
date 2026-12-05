@@ -240,6 +240,15 @@ namespace SeekingForJade.Player
 
             if (!isLocal) return;
 
+            if (firstPersonMegaphoneRoot != null)
+            {
+                bool shouldShowFpHorn = IsMegaphoneActive && !ShopCameraController.IsInShopFocus && !GameMenuController.IsGameplayBlocked;
+                if (firstPersonMegaphoneRoot.activeSelf != shouldShowFpHorn)
+                {
+                    firstPersonMegaphoneRoot.SetActive(shouldShowFpHorn);
+                }
+            }
+
             if (!GameMenuController.IsGameplayBlocked &&
                 !ShopCameraController.IsInShopFocus &&
                 (playerVisuals == null || !playerVisuals.IsEmoteWheelOpen))
@@ -520,7 +529,7 @@ namespace SeekingForJade.Player
             if (firstPersonMegaphoneRoot != null)
             {
                 bool isLocal = !IsSpawned || IsOwner;
-                firstPersonMegaphoneRoot.SetActive(isLocal && active);
+                firstPersonMegaphoneRoot.SetActive(isLocal && active && !ShopCameraController.IsInShopFocus && !GameMenuController.IsGameplayBlocked);
             }
             playerVisuals?.RefreshAvatarVisibility();
         }
