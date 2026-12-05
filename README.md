@@ -40,7 +40,7 @@
 | **Milestone 6** | ✅ Complete | Multiplayer-Synced Character & NPC Animations, Visible Torch Beams & `[G]` Co-op Emotes |
 | **Milestone 7** | ✅ Complete | Cinematic Shop Focus Camera, Haggle System & Two-Tier Quests / Co-op Orders |
 | **Milestone 8** | ✅ Complete | Seamless Valley Expansion (Impassable Mountains, Diegetic Barriers & 4 Stylized Biomes), Clear Ring Road Paths, Hotspots, Trophy Showcase Beside Master Chen & `$400` Paid Day/Night Time Bell |
-| **Milestone 9** | ⏳ Planned | Co-op Gold Sinks: Size Pills, Vivox Megaphone, Artisan Costumes, Fireworks & Handcart |
+| **Milestone 9** | ✅ Complete | Bazaar Toys, Cosmetics & Co-op Gold Sinks: `CuriositiesStall`, Size Elixirs (`0.45x`/`1.65x`), `85m` Vivox Megaphone, Artisan Costumes, Jade Fireworks & 5-Boulder Handcart |
 
 ---
 
@@ -60,6 +60,8 @@
 | **`[R]`** (or **`[Space]`** on Lathe) | Talk to Master Chen (`[R]`) / Strike Carving Lathe chisel pass (`[Space]`) / Switch Bangle vs Pendant recipe (`[R]`) / **Cycle Upgrade Catalogue or Refresh Quest Board Contract (`[R]`)** |
 | **`[H]` / `[J]`** | **Haggle** with Master Chen in Close-Up Shop Focus (`[H]`) / Toggle **Quest & Co-op Order Tracker** (`[J]`) |
 | **`[G]` / `[1–4]` / `[C]`** | Open Co-op Emote Bar (`[G]`) and trigger Wave, Point, Applaud, or Celebrate / **Open Collector's Jade Compendium (`[C]`)** |
+| **`[X]` / `[N]` / `[K]` / `[U]`** | **Curiosities Toys & Cosmetics**: Cycle Size Elixirs (`[X]`), Toggle `85m` Vivox Megaphone (`[N]`), Launch Jade Firework (`[K]`), Cycle Artisan Costume (`[U]`) |
+| **`[E]` / `[R]` / `[B]` (Handcart)** | Load Boulder / Push Cart (`[E]`), Unload Top Boulder (`[R]`), Hop In/Out when Shrunken `0.45x` (`[B]`) |
 | **`[M]`** | Mute / Unmute Vivox microphone (Open Mic default) |
 | **`[V]`** | Hold to transmit in Push-to-Talk voice mode (when enabled in Settings or Inspector) |
 | **`[B]`** | Quick Buy at Master Chen's stall / **Place Jump Bid at VIP Auction Pavilion** |

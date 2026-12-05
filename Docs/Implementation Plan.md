@@ -95,17 +95,17 @@
   - Smooth 8-minute cycle (`5m` day / `3m` dusk+night) driving sun/moon directional angle, ambient/sky tint, `TimeBadgePanel` clock in `GameHUD`, automatic courtyard lantern intensity modulation, and a courtyard `TimeBellStation` (`[E] — $400`) backed by server-authoritative `PlayerWallet` deduction to advance between Day and Night Market without breaking time pacing.
   - Night Lantern Shadow Auctions (`20:00+`) automatically favor `OldMineLaoKeng`/`MoSha` lots with heightened rare/mystery rolls and bonus prestige multiplier.
 
-## Milestone 9: Bazaar Toys, Cosmetics & Co-op Fun (Gold Sinks) ⏳
+## Milestone 9: Bazaar Toys, Cosmetics & Co-op Fun (Gold Sinks) ✅
 > **Goal**: Give high-rank players joyful, social ways to spend surplus currency in multiplayer co-op sessions.
 
-- [ ] **Curiosities & Novelty Stall (`CuriositiesShop`)**:
-  - New bazaar vendor / stall offering purchasable co-op gadgets, consumables, and cosmetics synchronized across NGO peers.
-- [ ] **Size Elixirs (Shrink & Giant Pills)**:
-  - Consumable/toggle pills mutating a synced `NetworkVariable<float>` player scale (`0.45x` tiny artisan / `1.65x` towering tycoon), adjusting camera eye-height, footstep pitch/stride speed, and collider clearance cleanly.
-- [ ] **Vivox Proximity Megaphone (`ProximityVoiceManager.cs` Integration)**:
-  - Equipable brass bullhorn that broadcasts audio click/resonance and temporarily expands Vivox 3D audible range (`24m -> 80m+`) so players can call out rare finds or hype live VIP auctions across the entire valley.
-- [ ] **Synchronized Artisan Costumes & Headwear (`PlayerVisuals.cs`)**:
-  - Persistent unlockable hats & outfits rendered on `ThirdPersonAvatar` for all peers (Jade Merchant silk cap, Miner's headlamp helmet, Master Appraiser loupe visor, Jade Tycoon embroidered robe).
-- [ ] **Celebration Jade Fireworks & Multi-Boulder Handcart**:
-  - Launchable courtyard fireworks (`ParticleSystem` burst + spatial boom) to celebrate *Imperial Glass* discoveries or auction victories.
-  - Pushable low-poly wooden handcart capable of hauling `4–5` boulders back from the Riverbed or Highland Quarry in one trip (and giving shrunken teammates a ride).
+- [x] **Curiosities & Novelty Stall (`CuriositiesShop.cs`)**:
+  - Built `CuriositiesStall` (`(4.2, 0, 12.6)`) offering `9` NGO-synchronized gadgets, consumables, and cosmetics (`ShrinkElixir $350`, `GiantElixir $550`, `BrassMegaphone $650`, `JadeFireworkPack $200 / +5 charges`, `HandcartUnlock $450`, `CostumeSilkCap $300`, `CostumeMinerHelmet $450`, `CostumeAppraiserLoupe $600`, `CostumeTycoonRobe $1200`), with `[R]` catalogue cycling, server-authoritative wallet deduction, instant equip/use/recall, and full JSON save persistence.
+- [x] **Size Elixirs (`PlayerToysController.cs`, `PlayerMovement.cs`, `PlayerVisuals.cs`)**:
+  - Foot-anchored `NetworkVariable<float> netTargetScale` (`0.45x` tiny artisan / `1.65x` towering tycoon) cycled via `[X]`, scaling `ThirdPersonAvatar`, `CharacterController` (`height`, `radius`, bottom-anchored `center.y`), camera eye height (`-1.0 + 1.60 * scale`), movement stride/jump height, and dynamic footstep/emote pitch.
+- [x] **Vivox Proximity Megaphone (`ProximityVoiceManager.cs`, `PlayerToysController.cs`)**:
+  - Brass bullhorn (`[N]`) worn on the left hand and bottom-left FP view that boosts Vivox 3D positional range (`24m / 4m` -> `85m / 18m`) with `+6 dB` mic gain compensation and gold `MEGAPHONE 85m [N]` HUD indicator.
+- [x] **Synchronized Artisan Costumes (`PlayerToysController.cs`)**:
+  - Procedural URP Lit hats & garments (`SilkCap`, `MinerHelmet` with soft cave headlamp `Point` light, `AppraiserLoupe`, and ceremonial `TycoonRobe` + crown) attached to Humanoid rig bones, cycled via `[U]` and persisted in `SaveSlotManager.cs`.
+- [x] **Celebration Jade Fireworks (`JadeFireworkLauncher.cs`) & Multi-Boulder Handcart (`BazaarHandcart.cs`)**:
+  - Launchable sky fireworks (`[K]`) broadcasting ascending comet trails, glowing faceted low-poly emerald/lavender/gold `ParticleSystem` bursts, flash lighting, and spatial whistle/boom SFX across all connected peers.
+  - Pushable `5`-slot wooden `BazaarHandcart` (`(-7.2, 0, -7.8)`) with terrain-following `NetworkTransform` movement, spinning spoked wheels, `[E]` load/push, `[R]` unload, and `[B]` tiny-passenger ride when shrunk (`0.45x`).

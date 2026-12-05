@@ -2,6 +2,19 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-05] - Milestone 9: Bazaar Toys, Cosmetics & Co-op Fun (Gold Sinks)
+**Branch**: `fannulain-branch`
+- **Curiosities & Novelty Stall (`CuriositiesShop.cs`, `Milestone9Setup.cs`, `SaveSlotManager.cs`)**:
+  - Built `CuriositiesStall` (`(4.2, 0, 12.6)`) with server-authoritative purchasing/equipping across `9` gold sinks (`ShrinkElixir $350`, `GiantElixir $550`, `BrassMegaphone $650`, repeatable `JadeFireworkPack $200` for `+5` rockets, `HandcartUnlock $450`, and `4` Artisan Costumes `$300–$1,200`) plus full JSON save persistence.
+- **Size Elixirs & Synchronized Artisan Costumes (`PlayerToysController.cs`, `PlayerMovement.cs`, `PlayerVisuals.cs`, `GameHUD.cs`)**:
+  - Added foot-anchored owner-replicated scaling (`0.45x` tiny artisan / `1.65x` towering tycoon on `[X]`), dynamically scaling `CharacterController` bounds, camera eye-height, movement stride/jump height, and footstep/emote audio pitch.
+  - Added `[U]`-cycled Humanoid-bone-attached URP outfits (`SilkCap`, `MinerHelmet` with headlamp light, `AppraiserLoupe`, and ceremonial `TycoonRobe` + crown) synced to remote peers and tracked cleanly on bottom-left `ToysStatusPanel`.
+- **Vivox Proximity Megaphone (`ProximityVoiceManager.cs`)**:
+  - Added `[N]` toggleable Brass Megaphone prop (3rd-person left hand + sleek FP corner bullhorn) boosting microphone gain (`+6 dB`) and dynamically switching Vivox 3D positional range from `24m / 4m` to `85m / 18m` with gold `MEGAPHONE 85m [N]` HUD indicator.
+- **Celebration Jade Fireworks & Multi-Boulder Handcart (`JadeFireworkLauncher.cs`, `BazaarHandcart.cs`, `ValleyHazardRespawn.cs`, `PlayerInteraction.cs`, `AudioAssetGenerator.cs`, `GameMenuController.cs`)**:
+  - Implemented `[K]` server-synced sky rockets with ascending spark trails, faceted low-poly URP emerald/lavender/gold `ParticleSystem` bursts, flash point lighting, and synthesized `SFX_FireworkLaunch.wav` / `SFX_FireworkBoom.wav`.
+  - Built pushable `5`-boulder wooden `BazaarHandcart` (`(-7.2, 0, -7.8)`) with terrain-hugging `NetworkTransform` sync, spinning spoked wheels, `[E]` load/push, `[R]` unload (fixing duplicate spawn checks on `ProceduralRockGenerator`), `[B]` shrunken (`0.45x`) teammate ride seat, hazard respawn recall, plus `SFX_ElixirDrink.wav`, `SFX_MegaphoneClick.wav`, and `SFX_Footstep.wav`.
+
 ### [2026-12-05] - Milestone 8 (Rework): Impassable Mountain Valley, Stylized Biomes, Clear Paths & Paid Time Bell
 **Branch**: `fannulain-branch`
 - **Paid Courtyard Time Bell (`DayNightCycleManager.cs`, `PlayerWallet.cs`)**:
