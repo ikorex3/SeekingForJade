@@ -160,7 +160,7 @@ namespace SeekingForJade.Player
                 netCameraPitch.Value = pitch;
             }
 
-            if (GameMenuController.IsGameplayBlocked)
+            if (GameMenuController.IsGameplayBlocked || ShopCameraController.IsInShopFocus)
             {
                 ReleaseActiveHoldStations();
                 GameHUD.Instance?.SetPrompt("");
@@ -686,7 +686,8 @@ namespace SeekingForJade.Player
                         LapidaryRank playerRank = localProg != null ? localProg.Rank : LapidaryRank.Apprentice;
                         int playerCash = localWallet != null ? localWallet.Cash : 0;
 
-                        currentPrompt = upgradeBench.GetInteractionPrompt(playerRank, playerCash);
+                        string basePrompt = upgradeBench.GetInteractionPrompt(playerRank, playerCash);
+                        currentPrompt = $"[E] Inspect Upgrade Bench  |  {basePrompt}";
                         if (keyboard.rKey.wasPressedThisFrame)
                         {
                             upgradeBench.CycleSelectionLocal();
@@ -694,7 +695,14 @@ namespace SeekingForJade.Player
                         }
                         if (interactPressed)
                         {
-                            upgradeBench.RequestPurchaseSelectedLocal();
+                            if (TryGetComponent<ShopCameraController>(out var shopCam))
+                            {
+                                shopCam.EnterUpgradeBenchFocus(upgradeBench);
+                            }
+                            else
+                            {
+                                upgradeBench.RequestPurchaseSelectedLocal();
+                            }
                             return;
                         }
                     }
@@ -846,8 +854,17 @@ namespace SeekingForJade.Player
                                 return;
                             }
 
-                            currentPrompt = $"[E] or [B] Buy {rock.Data?.rockName ?? "Boulder"} (${rock.MarketPrice}) | [F] Inspect with Torch";
-                            if (interactPressed || buyPressed)
+                            currentPrompt = $"[E] Inspect Close-Up (360° / Haggle)  |  [B] Quick Buy {rock.Data?.rockName ?? "Boulder"} (${rock.MarketPrice})  |  [F] Torch";
+                            if (interactPressed)
+                            {
+                                JadeTraderNPC traderNpc = Object.FindAnyObjectByType<JadeTraderNPC>();
+                                if (traderNpc != null && TryGetComponent<ShopCameraController>(out var shopCam))
+                                {
+                                    shopCam.EnterTraderFocus(traderNpc, rock);
+                                    return;
+                                }
+                            }
+                            if (buyPressed || interactPressed)
                             {
                                 JadeTraderNPC traderNpc = Object.FindAnyObjectByType<JadeTraderNPC>();
                                 if (traderNpc != null)
@@ -944,6 +961,11 @@ namespace SeekingForJade.Player
             }
 
             return true;
+        }
+
+        public void PickUpPurchasedOffline(ProceduralRock rock)
+        {
+            if (!IsSpawned) PickUpRock(rock);
         }
 
         private void PickUpRock(ProceduralRock rock)

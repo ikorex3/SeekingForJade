@@ -537,6 +537,11 @@ namespace SeekingForJade.UI
             switch (CurrentState)
             {
                 case MenuState.InGame:
+                    if (SeekingForJade.Player.ShopCameraController.IsInShopFocus)
+                    {
+                        SeekingForJade.Player.ShopCameraController.LocalInstance.ExitShopFocus();
+                        return;
+                    }
                     SetMenuState(MenuState.PauseMenu);
                     break;
                 case MenuState.PauseMenu:
@@ -1113,9 +1118,10 @@ namespace SeekingForJade.UI
                 "<color=#F2CB63><b>[L-Click]</b></color>  Throw & Crude Smash\n" +
                 "<color=#F2CB63><b>[F]</b></color>  Toggle Inspection Torch\n" +
                 "<color=#F2CB63><b>[T]</b></color>  Switch Torch Spectrum (3000K / 6500K / UV)\n" +
-                "<color=#F2CB63><b>[B]</b></color>  Quick Buy Boulder at Master Chen\n" +
-                "<color=#F2CB63><b>[R]</b></color>  Switch Lathe Recipe (Pendant / Bangle)\n" +
-                "<color=#F2CB63><b>[G] / [1–4]</b></color>  Emotes (Wave, Point, Applaud, Celebrate)\n" +
+                "<color=#F2CB63><b>[B]</b></color>  Quick Buy Boulder / Jump Bid\n" +
+                "<color=#F2CB63><b>[H]</b></color>  Haggle Price (in Shop Close-Up)\n" +
+                "<color=#F2CB63><b>[R]</b></color>  Switch Lathe Recipe / Refresh Order\n" +
+                "<color=#F2CB63><b>[G] / [1–4]</b></color>  Emotes   ·   <color=#F2CB63><b>[J]</b></color>  Quest Tracker\n" +
                 "<color=#F2CB63><b>[M]</b></color>  Mute / Unmute Mic   ·   <color=#F2CB63><b>[V]</b></color>  Push-to-Talk\n" +
                 "<color=#F2CB63><b>[Esc]</b></color>  Pause Menu   ·   <color=#F2CB63><b>[F9]</b></color>  HUD Diagnostics",
                 15.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);

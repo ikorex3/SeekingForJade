@@ -115,6 +115,12 @@ namespace SeekingForJade.UI
         // Expressive Emote Wheel Bar ([G])
         private GameObject emoteWheelRoot;
 
+        // Cinematic Shop Focus Bar
+        private GameObject shopFocusRoot;
+        private TextMeshProUGUI shopFocusTitleText;
+        private TextMeshProUGUI shopFocusSubText;
+        private TextMeshProUGUI shopFocusHintText;
+
         public bool IsDialogueTyping => dialogueRoot != null && dialogueRoot.activeSelf && dialogueRevealChars < dialogueFullText.Length;
 
         public static GameHUD EnsureExists()
@@ -193,6 +199,7 @@ namespace SeekingForJade.UI
                 if (miniGameRoot != null) miniGameRoot.SetActive(false);
                 if (auctionBannerRoot != null) auctionBannerRoot.SetActive(false);
                 if (emoteWheelRoot != null) emoteWheelRoot.SetActive(false);
+                if (shopFocusRoot != null) shopFocusRoot.SetActive(false);
             }
         }
 
@@ -637,6 +644,27 @@ namespace SeekingForJade.UI
             }
         }
 
+        public void SetShopFocusBar(bool visible, string titleLine, string subLine, string controlsHint)
+        {
+            InitializeIfNeeded();
+            if (shopFocusRoot == null) return;
+
+            if (!visible)
+            {
+                shopFocusRoot.SetActive(false);
+                return;
+            }
+
+            if (!shopFocusRoot.activeSelf)
+            {
+                shopFocusRoot.SetActive(true);
+            }
+
+            if (shopFocusTitleText != null) shopFocusTitleText.text = titleLine ?? "";
+            if (shopFocusSubText != null) shopFocusSubText.text = subLine ?? "";
+            if (shopFocusHintText != null) shopFocusHintText.text = FormatKeyBadges(controlsHint ?? "");
+        }
+
         private static string FormatKeyBadges(string input)
         {
             return input
@@ -647,6 +675,11 @@ namespace SeekingForJade.UI
                 .Replace("[T]", "<color=#F2CB63><b>[T]</b></color>")
                 .Replace("[Q]", "<color=#F2CB63><b>[Q]</b></color>")
                 .Replace("[R]", "<color=#F2CB63><b>[R]</b></color>")
+                .Replace("[H]", "<color=#F2CB63><b>[H]</b></color>")
+                .Replace("[J]", "<color=#F2CB63><b>[J]</b></color>")
+                .Replace("[A]", "<color=#F2CB63><b>[A]</b></color>")
+                .Replace("[D]", "<color=#F2CB63><b>[D]</b></color>")
+                .Replace("[G]", "<color=#F2CB63><b>[G]</b></color>")
                 .Replace("[M]", "<color=#F2CB63><b>[M]</b></color>")
                 .Replace("[V]", "<color=#F2CB63><b>[V]</b></color>")
                 .Replace("[Hold V]", "<color=#F2CB63><b>[Hold V]</b></color>")
@@ -670,6 +703,7 @@ namespace SeekingForJade.UI
             BuildTorchInspectionPanel(hudCanvas.transform);
             BuildAuctionBannerPanel(hudCanvas.transform);
             BuildEmoteWheelPanel(hudCanvas.transform);
+            BuildShopFocusPanel(hudCanvas.transform);
             BuildWalletPanel(staticHudCanvas.transform, hudCanvas.transform);
         }
 
@@ -1398,6 +1432,48 @@ namespace SeekingForJade.UI
             emoteText.textWrappingMode = TextWrappingModes.NoWrap;
 
             emoteWheelRoot.SetActive(false);
+        }
+
+        private void BuildShopFocusPanel(Transform parent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, "ShopFocusPanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgDeepColor, GoldBorderColor, 2f);
+            shopFocusRoot = borderObj;
+
+            borderRt.anchorMin = new Vector2(0.5f, 0f);
+            borderRt.anchorMax = new Vector2(0.5f, 0f);
+            borderRt.pivot = new Vector2(0.5f, 0f);
+            borderRt.anchoredPosition = new Vector2(0f, 26f);
+            borderRt.sizeDelta = new Vector2(820f, 92f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.ContentSizeFitter fitter = borderObj.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            fitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            UnityEngine.UI.VerticalLayoutGroup innerVlg = innerRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            innerVlg.padding = new RectOffset(22, 22, 10, 10);
+            innerVlg.spacing = 4f;
+            innerVlg.childControlWidth = true;
+            innerVlg.childControlHeight = true;
+
+            shopFocusTitleText = CreateTMPText(innerRt, "ShopFocusTitle", "BOULDER INSPECTION", 18f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Center);
+            shopFocusTitleText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            shopFocusSubText = CreateTMPText(innerRt, "ShopFocusSub", "", 15.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Center);
+            shopFocusSubText.richText = true;
+            shopFocusSubText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            shopFocusHintText = CreateTMPText(innerRt, "ShopFocusHint", "", 14.5f, FontStyles.Bold, MutedTextColor, TextAlignmentOptions.Center);
+            shopFocusHintText.richText = true;
+            shopFocusHintText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            shopFocusRoot.SetActive(false);
         }
 
         private GameObject CreateFramedPanel(Transform parent, string name, out RectTransform outerRt, out RectTransform innerRt, Color bgColor, Color borderColor, float borderPx)

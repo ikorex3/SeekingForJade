@@ -107,7 +107,8 @@ public class PlayerMovement : NetworkBehaviour
     private void Update()
     {
         if (!IsOwner) return;
-        if (SeekingForJade.UI.GameMenuController.IsGameplayBlocked)
+        if (SeekingForJade.UI.GameMenuController.IsGameplayBlocked ||
+            SeekingForJade.Player.ShopCameraController.IsInShopFocus)
         {
             LocalMoveX = 0f;
             LocalMoveZ = 0f;
