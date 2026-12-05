@@ -45,6 +45,8 @@ namespace SeekingForJade.Editor
             GenerateBuffingWheelLoop($"{AudioFolder}/SFX_BuffingWheel_Loop.wav", 2.0f);
             GenerateAuctionGavel($"{AudioFolder}/SFX_AuctionGavel.wav", 0.75f);
             GenerateUpgradeChime($"{AudioFolder}/SFX_UpgradeChime.wav", 0.95f);
+            GenerateEmoteClap($"{AudioFolder}/SFX_EmoteClap.wav", 0.95f);
+            GenerateEmoteCheer($"{AudioFolder}/SFX_EmoteCheer.wav", 0.85f);
 
             AssetDatabase.Refresh();
 
@@ -65,6 +67,8 @@ namespace SeekingForJade.Editor
             ConfigureAudioImporter($"{AudioFolder}/SFX_BuffingWheel_Loop.wav", forceToMono: true, AudioClipLoadType.CompressedInMemory, 0.7f);
             ConfigureAudioImporter($"{AudioFolder}/SFX_AuctionGavel.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.8f);
             ConfigureAudioImporter($"{AudioFolder}/SFX_UpgradeChime.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.8f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_EmoteClap.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.8f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_EmoteCheer.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.8f);
 
             // 3. Wire clips into scene stations, ambient emitters, and prefabs
             WireSceneAudio();
@@ -261,13 +265,25 @@ namespace SeekingForJade.Editor
             AudioClip pickupClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_RockPickupDrop.wav");
 
             PlayerInteraction interaction = playerRoot.GetComponent<PlayerInteraction>();
+            AudioSource rootAudio = EnsureAudioSource(playerRoot, spatialBlend: 1f, minDistance: 1.5f, maxDistance: 12f, loop: false, playOnAwake: false, volume: 0.8f);
             if (interaction != null)
             {
-                AudioSource rootAudio = EnsureAudioSource(playerRoot, spatialBlend: 1f, minDistance: 1.5f, maxDistance: 12f, loop: false, playOnAwake: false, volume: 0.8f);
                 SerializedObject soInt = new SerializedObject(interaction);
                 soInt.FindProperty("audioSource").objectReferenceValue = rootAudio;
                 soInt.FindProperty("pickupDropSound").objectReferenceValue = pickupClip;
                 soInt.ApplyModifiedProperties();
+            }
+
+            AudioClip clapClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_EmoteClap.wav");
+            AudioClip cheerClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_EmoteCheer.wav");
+            PlayerVisuals visuals = playerRoot.GetComponent<PlayerVisuals>();
+            if (visuals != null)
+            {
+                SerializedObject soVis = new SerializedObject(visuals);
+                soVis.FindProperty("emoteAudioSource").objectReferenceValue = rootAudio;
+                soVis.FindProperty("clapSound").objectReferenceValue = clapClip;
+                soVis.FindProperty("cheerSound").objectReferenceValue = cheerClip;
+                soVis.ApplyModifiedProperties();
             }
 
             if (playerRoot.GetComponent<PlayerWallet>() == null)
@@ -643,6 +659,58 @@ namespace SeekingForJade.Editor
                     {
                         float dt = t - offset;
                         sum += Mathf.Sin(2f * Mathf.PI * freqs[n] * dt) * Mathf.Exp(-dt * 4.5f) * (0.34f - n * 0.04f);
+                    }
+                }
+                samples[i] = Mathf.Clamp(sum, -0.9f, 0.9f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateEmoteClap(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            var rng = new System.Random(1313);
+            float lp = 0f;
+            float[] hits = { 0.04f, 0.30f, 0.56f };
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float n = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += 0.45f * (n - lp);
+                float body = n - lp * 0.4f;
+                float sum = 0f;
+                for (int h = 0; h < hits.Length; h++)
+                {
+                    float dt = t - hits[h];
+                    if (dt >= 0f)
+                    {
+                        float env = Mathf.Exp(-dt * 28f);
+                        float thump = Mathf.Sin(2f * Mathf.PI * 240f * dt) * 0.22f * Mathf.Exp(-dt * 42f);
+                        sum += (body * 0.55f * env) + thump;
+                    }
+                }
+                samples[i] = Mathf.Clamp(sum, -0.9f, 0.9f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateEmoteCheer(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            float[] freqs = { 523.25f, 659.25f, 783.99f, 1046.50f }; // C5-E5-G5-C6 joyful arpeggio
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float sum = 0f;
+                for (int n = 0; n < freqs.Length; n++)
+                {
+                    float onset = n * 0.06f;
+                    if (t >= onset)
+                    {
+                        float dt = t - onset;
+                        sum += Mathf.Sin(2f * Mathf.PI * freqs[n] * dt) * Mathf.Exp(-dt * 5.2f) * (0.28f - n * 0.02f);
                     }
                 }
                 samples[i] = Mathf.Clamp(sum, -0.9f, 0.9f);

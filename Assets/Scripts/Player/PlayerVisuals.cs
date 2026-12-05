@@ -327,20 +327,30 @@ namespace SeekingForJade.Player
                     ApplyProceduralApplaud(elapsed, weight);
                 }
             }
+
+            // 3. Orient visible third-person beam along the player's look direction
+            if (lastTorchVisible)
+            {
+                Vector3 aimDir = (Quaternion.AngleAxis(smoothedPitch, transform.right) * transform.forward).normalized;
+                Quaternion aimRot = Quaternion.LookRotation(aimDir, Vector3.up);
+                if (thirdPersonTorchLight != null) thirdPersonTorchLight.transform.rotation = aimRot;
+                if (thirdPersonTorchConeRenderer != null) thirdPersonTorchConeRenderer.transform.rotation = aimRot;
+            }
         }
 
         private void ApplyProceduralWave(float elapsed, float weight)
         {
             if (rightUpperArmBone != null)
             {
-                // Raise right arm outward & up relative to character forward axis
-                float liftDeg = -118f * weight;
-                rightUpperArmBone.rotation = Quaternion.AngleAxis(liftDeg, transform.forward) * rightUpperArmBone.rotation;
+                // Raise right arm outward (+X in character space) & forward into greeting wave angle
+                rightUpperArmBone.rotation = Quaternion.AngleAxis(115f * weight, transform.forward)
+                                           * Quaternion.AngleAxis(-24f * weight, transform.right)
+                                           * rightUpperArmBone.rotation;
             }
             if (rightLowerArmBone != null)
             {
                 float waveOsc = Mathf.Sin(elapsed * 9.5f) * 26f * weight;
-                rightLowerArmBone.rotation = Quaternion.AngleAxis(waveOsc, transform.forward) * rightLowerArmBone.rotation;
+                rightLowerArmBone.rotation = Quaternion.AngleAxis(30f * weight + waveOsc, transform.forward) * rightLowerArmBone.rotation;
             }
         }
 
@@ -534,7 +544,7 @@ namespace SeekingForJade.Player
                     if (visible && torchConeBlock != null)
                     {
                         thirdPersonTorchConeRenderer.GetPropertyBlock(torchConeBlock);
-                        torchConeBlock.SetColor("_BaseColor", new Color(c.r, c.g, c.b, 0.24f));
+                        torchConeBlock.SetColor("_BaseColor", new Color(c.r, c.g, c.b, 0.14f));
                         thirdPersonTorchConeRenderer.SetPropertyBlock(torchConeBlock);
                     }
                 }

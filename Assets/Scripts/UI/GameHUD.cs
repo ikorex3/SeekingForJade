@@ -1367,7 +1367,7 @@ namespace SeekingForJade.UI
             borderRt.anchorMax = new Vector2(0.5f, 0f);
             borderRt.pivot = new Vector2(0.5f, 0f);
             borderRt.anchoredPosition = new Vector2(0f, 26f);
-            borderRt.sizeDelta = new Vector2(640f, 54f);
+            borderRt.sizeDelta = new Vector2(720f, 54f);
 
             UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
             borderVlg.padding = new RectOffset(2, 2, 2, 2);
@@ -1376,8 +1376,12 @@ namespace SeekingForJade.UI
             borderVlg.childForceExpandWidth = true;
             borderVlg.childForceExpandHeight = true;
 
+            UnityEngine.UI.ContentSizeFitter fitter = borderObj.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            fitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
             UnityEngine.UI.VerticalLayoutGroup innerVlg = innerRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-            innerVlg.padding = new RectOffset(18, 18, 10, 10);
+            innerVlg.padding = new RectOffset(24, 24, 10, 10);
             innerVlg.childControlWidth = true;
             innerVlg.childControlHeight = true;
 
