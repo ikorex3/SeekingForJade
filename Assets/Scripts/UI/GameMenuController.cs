@@ -1113,14 +1113,14 @@ namespace SeekingForJade.UI
             TextMeshProUGUI keysBody = CreateTMPText(leftInner, "KeysBody",
                 "<color=#F2CB63><b>[WASD]</b></color>  Move   ·   <color=#F2CB63><b>[Shift]</b></color>  Sprint\n" +
                 "<color=#F2CB63><b>[Space]</b></color>  Jump\n" +
-                "<color=#F2CB63><b>[E]</b></color>  Pick Up / Talk / Load & Use Station\n" +
+                "<color=#F2CB63><b>[E]</b></color>  Pick Up / Browse Shop / Use Station\n" +
                 "<color=#F2CB63><b>[Q] / [R-Click]</b></color>  Drop Carried Stone\n" +
                 "<color=#F2CB63><b>[L-Click]</b></color>  Throw & Crude Smash\n" +
                 "<color=#F2CB63><b>[F]</b></color>  Toggle Inspection Torch\n" +
                 "<color=#F2CB63><b>[T]</b></color>  Switch Torch Spectrum (3000K / 6500K / UV)\n" +
-                "<color=#F2CB63><b>[B]</b></color>  Quick Buy Boulder / Jump Bid\n" +
+                "<color=#F2CB63><b>[B]</b></color>  Buy Display Boulder / Jump Bid\n" +
                 "<color=#F2CB63><b>[H]</b></color>  Haggle Price (in Shop Close-Up)\n" +
-                "<color=#F2CB63><b>[R]</b></color>  Switch Lathe Recipe / Refresh Order\n" +
+                "<color=#F2CB63><b>[R]</b></color>  Talk to Chen / Switch Recipe / Refresh Order\n" +
                 "<color=#F2CB63><b>[G] / [1–4]</b></color>  Emotes   ·   <color=#F2CB63><b>[J]</b></color>  Quest Tracker\n" +
                 "<color=#F2CB63><b>[M]</b></color>  Mute / Unmute Mic   ·   <color=#F2CB63><b>[V]</b></color>  Push-to-Talk\n" +
                 "<color=#F2CB63><b>[Esc]</b></color>  Pause Menu   ·   <color=#F2CB63><b>[F9]</b></color>  HUD Diagnostics",

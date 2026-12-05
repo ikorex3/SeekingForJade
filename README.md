@@ -56,8 +56,8 @@
 | **`[W] [A] [S] [D]`** | Move |
 | **`[Space]` / `[Shift]`** | Jump / Sprint |
 | **`[E]` / `[Hold E]`** | Interact / Open Close-Up Shop Camera (Stall & Upgrade Bench) / Mount & Collect at Stations / **Hold `[E]`** to Grind, Drill, or Buff / Bid in VIP Auction / **Hand Off or Swap rock with another player** |
-| **`[A]`/`[D]` / `[L-Click]` / `[Q]`** | Inside Close-Up Shop Focus: Switch Lot (`[A]`/`[D]`/Scroll), Rotate Boulder `360°` (`[L-Click]` drag), Haggle Price (`[H]`), Buy (`[E]`/`[B]`), Exit Focus (`[Q]`/`[R-Click]`/`[Esc]`) |
-| **`[R]`** (or **`[Space]`** on Lathe) | Strike Carving Lathe chisel pass (`[Space]`) / Switch Bangle vs Pendant recipe (`[R]`) / **Cycle Upgrade Catalogue or Refresh Quest Board Contract (`[R]`)** |
+| **`[A]`/`[D]` / `[L-Click]` / `[Q]`** | Inside Close-Up Shop Focus: Switch Lot (`[A]`/`[D]`/Scroll), Rotate Boulder `360°` (`[L-Click]` drag), Haggle Price (`[H]`), Buy Boulder (`[B]`), Exit Focus (`[Q]`/`[R-Click]`/`[Esc]`) |
+| **`[R]`** (or **`[Space]`** on Lathe) | Talk to Master Chen (`[R]`) / Strike Carving Lathe chisel pass (`[Space]`) / Switch Bangle vs Pendant recipe (`[R]`) / **Cycle Upgrade Catalogue or Refresh Quest Board Contract (`[R]`)** |
 | **`[H]` / `[J]`** | **Haggle** with Master Chen in Close-Up Shop Focus (`[H]`) / Toggle **Quest & Co-op Order Tracker** (`[J]`) |
 | **`[G]` / `[1–4]`** | Open Co-op Emote Bar (`[G]`) and trigger Wave, Point, Applaud, or Celebrate |
 | **`[M]`** | Mute / Unmute Vivox microphone (Open Mic default) |

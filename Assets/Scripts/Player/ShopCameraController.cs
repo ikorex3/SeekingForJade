@@ -55,8 +55,10 @@ namespace SeekingForJade.Player
         private bool hasSavedRockRot;
         private Vector3 customerApproachDir = Vector3.back;
 
-        // Dirty-check HUD cache (prevents per-frame string allocations)
+        // Dirty-check HUD cache & focus entry input-bleed guards
         private int lastHudHash;
+        private int enteredFocusFrame = -1;
+        private float enteredFocusTime = -10f;
 
         public ShopFocusMode Mode => mode;
         public ProceduralRock FocusedRock => mode == ShopFocusMode.TraderStall ? focusedRock : null;
@@ -123,6 +125,8 @@ namespace SeekingForJade.Player
             activeTrader = trader;
             activeBench = null;
             mode = ShopFocusMode.TraderStall;
+            enteredFocusFrame = Time.frameCount;
+            enteredFocusTime = Time.unscaledTime;
 
             Vector3 customerNormal = -trader.transform.forward;
             customerNormal.y = 0f;
@@ -160,6 +164,8 @@ namespace SeekingForJade.Player
             focusedRock = null;
             hasSavedRockRot = false;
             mode = ShopFocusMode.UpgradeBench;
+            enteredFocusFrame = Time.frameCount;
+            enteredFocusTime = Time.unscaledTime;
 
             Vector3 flatApproach = transform.position - bench.transform.position;
             flatApproach.y = 0f;
@@ -221,6 +227,12 @@ namespace SeekingForJade.Player
             if (GameMenuController.IsGameplayBlocked)
             {
                 ExitShopFocus(restoreImmediate: true);
+                return;
+            }
+
+            if (Time.frameCount == enteredFocusFrame)
+            {
+                PushFocusHud();
                 return;
             }
 
@@ -335,7 +347,7 @@ namespace SeekingForJade.Player
                 lastHudHash = 0;
             }
 
-            if ((kb.eKey.wasPressedThisFrame || kb.bKey.wasPressedThisFrame) && focusedRock != null)
+            if (kb.bKey.wasPressedThisFrame && Time.unscaledTime - enteredFocusTime >= 0.12f && focusedRock != null)
             {
                 ProceduralRock target = focusedRock;
                 JadeTraderNPC trader = activeTrader;
@@ -383,7 +395,7 @@ namespace SeekingForJade.Player
                 lastHudHash = 0;
             }
 
-            if (kb.eKey.wasPressedThisFrame || kb.bKey.wasPressedThisFrame)
+            if ((kb.eKey.wasPressedThisFrame || kb.bKey.wasPressedThisFrame) && Time.unscaledTime - enteredFocusTime >= 0.18f)
             {
                 activeBench.RequestPurchaseSelectedLocal();
                 lastHudHash = 0;
@@ -451,7 +463,7 @@ namespace SeekingForJade.Player
                 string haggleState = haggled ? "<color=#C2C7BA>Final Price</color>" : "<color=#6EEB82>Negotiable</color>";
                 string sub = $"Origin: <color=#88D9AA>{originTag}</color>  ·  {focusedRock.WeightKg:F1} kg  ·  Price: <color=#F2CB63><b>${price:N0}</b></color> ({haggleState})";
                 string haggleKey = haggled ? "" : "[H] Haggle  ·  ";
-                string hint = $"[A]/[D] Next Lot  ·  [L-Click] Rotate 360°  ·  [F]/[T] Torch  ·  {haggleKey}[E]/[B] Buy  ·  [Q]/[Esc] Exit";
+                string hint = $"[A]/[D] Next Lot  ·  [L-Click] Rotate 360°  ·  [F]/[T] Torch  ·  {haggleKey}[B] Buy  ·  [Q]/[Esc] Exit";
 
                 GameHUD.EnsureExists().SetShopFocusBar(true, title, sub, hint);
             }

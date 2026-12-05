@@ -652,12 +652,12 @@ namespace SeekingForJade.Economy
             "\"Beware the yellow tape, traveler! Shrewd sellers wrap cracked stones in tape to blind your flashlight. High risk, high reward!\"",
             "\"Never smash a fine stone on the ground! Crude breaks lose 60% of their value in shattered cracks. Use the workshop saw!\"",
             "\"Mo-Sha black stones look dark as coal outside, but inside hides glassy emperor green. Inspect closely!\"",
-            "\"Look at any stone on my table and press [E] or [B] to buy it. Place cut slabs on my scale to cash out!\""
+            "\"Look at any stone on my table and press [E] to inspect it up close, [H] to haggle, or [B] to buy. Place cut slabs on my scale to cash out!\""
         };
 
         public string GetGreetingPrompt()
         {
-            return $"Master Chen: [E] Talk / Advice  |  [B] Quick Buy (${GetFirstAvailablePrice()})  |  [F] Torch Stones";
+            return $"Master Chen: [E] Browse Shop  |  [R] Talk / Advice  |  [B] Quick Buy (${GetFirstAvailablePrice()})";
         }
 
         public string SpeakNextAdvice()

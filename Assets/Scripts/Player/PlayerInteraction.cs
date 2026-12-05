@@ -816,6 +816,14 @@ namespace SeekingForJade.Player
                             currentPrompt = trader.GetGreetingPrompt();
                             if (interactPressed)
                             {
+                                if (TryGetComponent<ShopCameraController>(out var shopCam))
+                                {
+                                    shopCam.EnterTraderFocus(trader, null);
+                                    return;
+                                }
+                            }
+                            if (keyboard.rKey.wasPressedThisFrame)
+                            {
                                 playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
                                 if (IsSpawned && trader.IsSpawned) trader.RequestGreetReactionServerRpc();
                                 else trader.TriggerGreetReactionLocal();
@@ -872,17 +880,17 @@ namespace SeekingForJade.Player
                                 return;
                             }
 
-                            currentPrompt = $"[E] Inspect Close-Up (360° / Haggle)  |  [B] Quick Buy {rock.Data?.rockName ?? "Boulder"} (${rock.MarketPrice})  |  [F] Torch";
+                            currentPrompt = $"[E] Browse Close-Up (360° / Haggle)  |  [B] Quick Buy {rock.Data?.rockName ?? "Boulder"} (${rock.MarketPrice})  |  [F] Torch";
                             if (interactPressed)
                             {
                                 JadeTraderNPC traderNpc = Object.FindAnyObjectByType<JadeTraderNPC>();
                                 if (traderNpc != null && TryGetComponent<ShopCameraController>(out var shopCam))
                                 {
                                     shopCam.EnterTraderFocus(traderNpc, rock);
-                                    return;
                                 }
+                                return;
                             }
-                            if (buyPressed || interactPressed)
+                            if (buyPressed)
                             {
                                 JadeTraderNPC traderNpc = Object.FindAnyObjectByType<JadeTraderNPC>();
                                 if (traderNpc != null)
