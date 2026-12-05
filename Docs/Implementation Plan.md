@@ -49,18 +49,18 @@
 
 ## Future Roadmap (Milestones 6–9)
 
-## Milestone 6: Character Animations, Multiplayer Sync & Expressive Bazaar ⏳
+## Milestone 6: Character Animations, Multiplayer Sync & Expressive Bazaar ✅
 > **Goal**: Replace static/local-only player visuals with full server/owner-replicated animations across NGO peers, visible third-person flashlight aim, player emotes, and a living animated Master Chen NPC.
 
-- [ ] **Networked Locomotion & Posture Sync (`PlayerVisuals.cs`)**:
-  - Replace local-only `CharacterController.velocity` speed estimation with synchronized NGO locomotion state (`NetworkVariable` movement speed, grounded/airborne jump state, sprint blend, and camera pitch head/upper-body tilt) so all remote peers animate smoothly instead of sliding.
-- [ ] **Full Action & Crafting Animations Across Peers**:
-  - Replicate action triggers and sustained poses via NGO `NetworkVariable` / `ClientRpc`: two-handed boulder carry pose, throw & smash wind-up, mining quarry pickaxe swing, precision station working poses (sawing, window grinding, core drilling, lathe chiseling, buffing), and player-to-player rock handoff/swap.
-  - Sync third-person inspection flashlight beam/cone toggle & spectrum color (`Warm` / `Cool` / `UV`) so co-op friends can watch each other inspect boulders in real time.
-- [ ] **Expressive Co-op Emotes (`[G]` Radial / Hotkey Wheel)**:
-  - Add synchronized social emotes (Wave, Point toward boulder/station, Applaud at VIP Auction gavel win, Celebrate rare *Imperial Glass* / *Lavender* discovery) replicated via NGO `ClientRpc` alongside 3D Vivox proximity chat.
-- [ ] **Animated Master Chen NPC (`JadeTraderNPC.cs` + `Trader_Character`)**:
-  - Animate Master Chen behind the bazaar stall with idle breathing/weight-shift, welcoming greeting gesture, attentive lean during dialogue, brass-scale weighing inspection gesture, and delighted reaction to high-tier jade appraisals.
+- [x] **Networked Locomotion & Posture Sync (`PlayerVisuals.cs`, `PlayerMovement.cs`, `PlayerAnimatorController.controller`)**:
+  - Replace local-only `CharacterController.velocity` speed estimation with synchronized NGO locomotion state (`netMoveX`, `netMoveZ`, `netSpeed`, `netIsGrounded`, `netIsSprinting`, `netLookPitch`) driving a 2D directional locomotion BlendTree (`Idle`, `RunForward`, `Sprint`, `RunBackward`, `StrafeLeft`, `StrafeRight`), `JumpStart`/`Falling`, and procedural head/neck look-pitch across remote peers.
+- [x] **Full Action & Crafting Animations Across Peers (`UpperBodyMask.mask`)**:
+  - Replicate action triggers (`Mining`, `Throw`, `Interact`) via `[Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]` -> `[ClientRpc]` and sustained UpperBody override poses (`IsCarrying`, `IsWorking`) across connected clients, alongside subtle first-person `FPHands` locomotion bob, carry brace, and action recoil.
+  - Sync third-person inspection flashlight power & spectrum color (`Warm` / `Cool` / `UV`) via `netTorchOn`/`netTorchMode`, projecting a visible `ThirdPersonTorch` spotlight + translucent `TorchBeamCone` aligned to the remote player's gaze.
+- [x] **Expressive Co-op Emotes (`[G]` / `[1–4]` Emote Bar)**:
+  - Synchronized social emotes (`Wave`, `Point`, `Applaud`, `Celebrate`) with `GameHUD` `EmoteWheelPanel`, procedural Wave/Applaud overlays, Animator triggers, and synthesized spatial SFX (`SFX_EmoteClap.wav`, `SFX_EmoteCheer.wav`).
+- [x] **Animated Master Chen NPC (`MasterChenAnimator.cs`, `TraderAnimatorController.controller`, `JadeTraderNPC.cs`)**:
+  - Nearest-player head/neck look-at tracking behind the bazaar counter plus synced dialogue greeting gestures, purchase welcomes, scale appraisal reactions, and excited `Celebrate` animations on high-tier (`>= Lavender` / `$800+`) jade sales.
 
 ## Milestone 7: Interactive Shop Camera, Bargaining & Quest System ⏳
 > **Goal**: Make shop browsing tactile and cinematic while guiding progression through structured promotion exams and shared co-op collector orders.
