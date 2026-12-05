@@ -77,20 +77,23 @@
 - [x] **Quest Tracker HUD & JSON Persistence**:
   - Add a compact, toggleable Quest Tracker widget to `GameHUD` (`GameHUDCanvas`) with live objective counters, completion toasts, and full server-authoritative save/restore integration in `SaveSlotManager.cs`.
 
-## Milestone 8: Expanding Valley Locations, Trophy Showcase & Day/Night Bazaar ⏳
-> **Goal**: Seamlessly expand the single-scene valley as players earn higher ranks, let players curate their greatest jade masterpieces, and introduce an atmospheric Day/Night cycle tailored for subsurface torch play.
+## Milestone 8: Expanding Valley Locations, Trophy Showcase & Day/Night Bazaar ✅
+> **Goal**: Seamlessly expand the single-scene valley as players earn higher ranks, re-layout the courtyard for comfortable movement with rotating multi-node Quarry Hotspots, let players curate jade masterpieces, and introduce an 8-minute Day/Night cycle tailored for subsurface torch play.
 
-- [ ] **Seamless Single-Scene Valley Expansion (Rank-Gated Zones)**:
-  - Expand `SampleScene.unity` seamlessly without loading screens so NGO peers retain full movement freedom and uninterrupted 3D Vivox proximity voice across zones; physical barriers (locked wooden bridge, cliff quarry gate, ancient mine seal) unlock server-authoritatively for the workshop upon completing Promotion Quests and persist in `SaveSlotManager.cs`:
-    - **Hpakant Riverbed** (*Cutter* exam unlock): Shallow river bend for foraging/panning smooth alluvial `RiverGravel` cobbles.
-    - **Highland Mountain Quarry** (*Master Appraiser* exam unlock): Elevated terraced cliffside yielding heavy high-weight `MountainQuarry` boulders with winch/cart drop-offs.
-    - **Old Mine *Lao Keng* Vault** (*Jade Tycoon* exam unlock): Secluded ancient seam outcrop and exclusive high-roller collector chamber.
-- [ ] **Masterpiece Trophy Showcase & Collector's Jade Compendium**:
-  - Add velvet Trophy Pedestals in the workshop where players can permanently mount favorite carved bangles, pendants, or legendary cut slabs (synchronized over NGO, saved in JSON saves, visible to visiting players, and granting a small passive prestige bonus to Master Chen's appraisals).
-  - Add a Collector's Jade Compendium panel accessible from the workshop / Pause Menu recording discovered `BoulderOrigin` types, `JadeRarity` tiers, `CraftedForm`s, and all-time highest single sale.
-- [ ] **Dynamic Day/Night Cycle & Night Lantern Shadow Market**:
-  - Smooth directional sun/moon lighting, sky tint, and automatic courtyard paper-lantern activation in dusk/night so flashlight subsurface jade translucency reads dramatically during evening inspections.
-  - Periodically host a time-limited **Night Lantern Shadow Auction** at `VipAuctionPavilion` with heightened rare/mystery lot frequency.
+- [x] **Spacious Courtyard Re-Layout & Multi-Node Mining Hotspots (`Milestone8Setup.cs`, `MiningPile.cs`, `MiningHotspotManager.cs`)**:
+  - Re-organized the central clearing (`14.6m` radius, `3.5–4.5m` wide lanes): **Craft Hub + Trophies** grouped along the North arc, **Market Plaza (`TraderStall`, `UpgradeBenchStation`, `QuestBoardStation`, `TimeBellStation`)** grouped along the East side, standalone **VIP Auction Terrace** on the South side, and **3 Starter Quarry outcrops** along the West edge.
+  - Added rotating **Value Surge (`+35% Value`)** and **Lucky Vein (`+1 Rarity Tier`)** glowing crystal Hotspots per zone so miners move across outcrops rather than camping one node.
+- [x] **Seamless Single-Scene Valley Expansion (Exam / Rank-Gated Zones — `ValleyZoneManager.cs`, `ValleyZoneGate.cs`)**:
+  - Expanded `SampleScene.unity` seamlessly (`~115m x 115m` via `ExpandedValleyTerrain.asset`) without loading screens so NGO peers retain uninterrupted movement and 3D Vivox proximity voice across zones; physical barriers unlock server-authoritatively when either the matching Promotion Exam completes OR a player reaches the matching Rank, and persist in `SaveSlotManager.cs`:
+    - **Hpakant Riverbed** (*Exam I / Cutter* unlock): Timber bridge over turquoise water and `3` alluvial `RiverGravel` outcrops.
+    - **Highland Mountain Quarry** (*Exam II / Master Appraiser* unlock): Smooth ramp up to `+3.0m` terraced cliff plateau yielding `3` heavy `MountainQuarry` outcrops.
+    - **Old Mine *Lao Keng* Vault** (*Exam III / Jade Tycoon* unlock): Ancient sliding stone seal guarding `3` deep `OldMineLaoKeng` & `MoSha` seam outcrops.
+- [x] **Masterpiece Trophy Showcase & Collector's Jade Compendium (`TrophyShowcaseStation.cs`, `JadeCompendiumManager.cs`)**:
+  - Built 3-pedestal velvet `TrophyShowcaseStand` where players mount/retrieve favorite exposed or crafted jade pieces (`+2%` to `+4%` per pedestal, up to `+12%` Master Chen appraisal prestige bonus, synced over NGO and saved in JSON).
+  - Added `[C]` / Pause Menu **Collector's Jade Compendium** modal (`GameMenuController`) logging discovered `BoulderOrigin`s, `JadeRarity` tiers, `CraftedForm`s, highest single sale, and active prestige.
+- [x] **Dynamic Day/Night Cycle, Time Bell & Night Lantern Shadow Market (`DayNightCycleManager.cs`, `VipAuctionHouse.cs`)**:
+  - Smooth 8-minute cycle (`5m` day / `3m` dusk+night) driving sun/moon directional angle, ambient/sky tint, `TimeBadgePanel` clock in `GameHUD`, automatic courtyard lantern intensity modulation, and a courtyard `TimeBellStation` (`[E]`) to advance between Day and Night Market.
+  - Night Lantern Shadow Auctions (`20:00+`) automatically favor `OldMineLaoKeng`/`MoSha` lots with heightened rare/mystery rolls and bonus prestige multiplier.
 
 ## Milestone 9: Bazaar Toys, Cosmetics & Co-op Fun (Gold Sinks) ⏳
 > **Goal**: Give high-rank players joyful, social ways to spend surplus currency in multiplayer co-op sessions.

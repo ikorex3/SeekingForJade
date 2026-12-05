@@ -39,7 +39,7 @@
 | **Milestone 5** | ✅ Complete | Economy Progression Ranks, VIP Auction Pavilion, Specialized Origins & Tool Upgrades |
 | **Milestone 6** | ✅ Complete | Multiplayer-Synced Character & NPC Animations, Visible Torch Beams & `[G]` Co-op Emotes |
 | **Milestone 7** | ✅ Complete | Cinematic Shop Focus Camera, Haggle System & Two-Tier Quests / Co-op Orders |
-| **Milestone 8** | ⏳ Planned | Seamless Valley Expansion (Riverbed, Quarry, Lao Keng Vault), Trophy Showcase & Day/Night Market |
+| **Milestone 8** | ✅ Complete | Seamless Valley Expansion (Riverbed, Quarry, Lao Keng Vault), Spacious Courtyard, Mining Hotspots, Trophy Showcase & Day/Night Market |
 | **Milestone 9** | ⏳ Planned | Co-op Gold Sinks: Size Pills, Vivox Megaphone, Artisan Costumes, Fireworks & Handcart |
 
 ---
@@ -48,8 +48,8 @@
 
 1. Open **Unity 6 (`6000.6.0f1`)** and load `Assets/Scenes/SampleScene.unity`.
 2. Press **Play** to enter the **Main Menu**: click **New Game** (or **Continue** / **Load Game** to resume a saved workshop), **Join Multiplayer** to connect to a host IP/port, or **Settings** / **Controls & Guide**.
-3. Visit **Master Chen's Trader Stall** to the right of the central workshop shelter (`X = 3.8, Z = 2.5`) or forage free stones at the **Mining Quarry** (`X = -3.8, Z = 2.5`).
-4. Process stones at the **4 Lapidary Crafting Stations** in the front courtyard (`WindowGrindingStation`, `BuffingWheelStation`, `CoreDrillingStation`, `CarvingLatheStation`).
+3. Visit **Master Chen's Market Plaza** on the East side of the spacious courtyard (`X = 8.4, Z = 1.4` beside `UpgradeBenchStation`, `QuestBoardStation`, and `TimeBellStation`) or forage stones across the **3 Starter Quarry outcrops** on the West edge (following glowing Hotspot crystals) — then unlock **Hpakant Riverbed** (West), **Highland Mountain Quarry** (North), and **Old Mine *Lao Keng* Vault** (East).
+4. Process stones at the **5 Lapidary Stations** along the North Craft Arc (`BuffingWheelStation`, `WindowGrindingStation`, `CuttingWorkbench`, `CoreDrillingStation`, `CarvingLatheStation`) and showcase masterpieces on **`TrophyShowcaseStand`**.
 
 | Input | Action |
 | :--- | :--- |
@@ -59,7 +59,7 @@
 | **`[A]`/`[D]` / `[L-Click]` / `[Q]`** | Inside Close-Up Shop Focus: Switch Lot (`[A]`/`[D]`/Scroll), Rotate Boulder `360°` (`[L-Click]` drag), Haggle Price (`[H]`), Buy Boulder (`[B]`), Exit Focus (`[Q]`/`[R-Click]`/`[Esc]`) |
 | **`[R]`** (or **`[Space]`** on Lathe) | Talk to Master Chen (`[R]`) / Strike Carving Lathe chisel pass (`[Space]`) / Switch Bangle vs Pendant recipe (`[R]`) / **Cycle Upgrade Catalogue or Refresh Quest Board Contract (`[R]`)** |
 | **`[H]` / `[J]`** | **Haggle** with Master Chen in Close-Up Shop Focus (`[H]`) / Toggle **Quest & Co-op Order Tracker** (`[J]`) |
-| **`[G]` / `[1–4]`** | Open Co-op Emote Bar (`[G]`) and trigger Wave, Point, Applaud, or Celebrate |
+| **`[G]` / `[1–4]` / `[C]`** | Open Co-op Emote Bar (`[G]`) and trigger Wave, Point, Applaud, or Celebrate / **Open Collector's Jade Compendium (`[C]`)** |
 | **`[M]`** | Mute / Unmute Vivox microphone (Open Mic default) |
 | **`[V]`** | Hold to transmit in Push-to-Talk voice mode (when enabled in Settings or Inspector) |
 | **`[B]`** | Quick Buy at Master Chen's stall / **Place Jump Bid at VIP Auction Pavilion** |

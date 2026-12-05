@@ -119,6 +119,14 @@ Core design pillars:
   - **Shared Co-op Collector Orders**: Deterministic room-wide buyer contracts (*Baron Wu*, *Lady Lin*, *Collector Zhao*, etc.) granting `+30%–50%` sale value + flat bonus cash upon matching scale delivery, manually refreshable (`[R]` at board, `12s` cooldown) and persisted in `SaveSlotManager`.
 - **FR-11.4 Quest Tracker HUD (`[J]`)**: Toggleable top-left `QuestTrackerPanel` on `GameHUD` showing active Promotion Exam steps, current Co-op Collector Order terms, and completion celebrations.
 
+### FR-12: Expanded Valley Locations, Mining Hotspots, Trophy Showcase & Day/Night Bazaar
+- **FR-12.1 Seamless Expanded Valley & Courtyard Grouping (`ValleyZoneManager`, `ValleyZoneGate`, `Milestone8Setup`)**:
+  - Single-scene `115m x 115m` Jade Valley keeping NGO movement and 3D Vivox proximity voice continuous without loading screens; spacious central clearing groups Craft Hub + Trophies (North), Market/Upgrades/Quests/TimeBell (East), standalone VIP Auction Terrace (South), and 3 Starter Quarries (West).
+  - Three expansion zones (**Hpakant Riverbed**, **Highland Mountain Quarry**, **Old Mine *Lao Keng* Vault**) stay sealed until the corresponding Promotion Exam completes OR a player achieves the matching `LapidaryRank` (`Cutter` / `MasterAppraiser` / `JadeTycoon`), unlocking permanently in `SaveSlotManager`.
+- **FR-12.2 Multi-Node Quarry Hotspots (`MiningHotspotManager`, `MiningPile`)**: Three outcrops per zone rotate glowing `ValueSurge (+35% Value)` and `LuckyVein (+1 Rarity Tier)` bonuses after 2 extractions or `55s`.
+- **FR-12.3 Masterpiece Trophy Showcase & Compendium (`TrophyShowcaseStation`, `JadeCompendiumManager`, `[C]`)**: Players mount/retrieve up to `3` exposed or crafted jade pieces on `TrophyShowcaseStand` (synchronized `3D` spinning previews, `+2%–4%` per pedestal up to `+12%` Master Chen appraisal bonus). `[C]` / Pause Menu opens the Collector's Jade Compendium tracking discovered origins, rarities, forms, and highest single sale.
+- **FR-12.4 Dynamic Day/Night Cycle & Night Shadow Auctions (`DayNightCycleManager`, `VipAuctionHouse`)**: Continuous `8`-minute cycle (`5m` day / `3m` dusk+night) modulating directional lighting, sky/ambient color, courtyard lanterns, `TimeBadgePanel` HUD clock, courtyard `TimeBellStation` (`[E]` skip), and boosted `OldMineLaoKeng`/`MoSha` Night Shadow Auctions.
+
 ---
 
 ## 4. Non-Functional Requirements

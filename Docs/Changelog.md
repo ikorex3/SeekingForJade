@@ -2,6 +2,19 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-05] - Milestone 8: Expanding Valley Locations, Trophy Showcase & Day/Night Bazaar
+**Branch**: `fannulain-branch`
+- **Spacious Courtyard Re-Layout & Rotating Mining Hotspots (`Milestone8Setup.cs`, `MiningPile.cs`, `MiningHotspotManager.cs`, `ProceduralRock.cs`)**:
+  - Re-arranged the central courtyard with generous `3.5–4.5m` walkable aisles: grouped Craft Hub + Trophies along the North arc, Master Chen's Stall + Upgrade Bench + Quest Board + Time Bell along the East Market Plaza, standalone VIP Auction Terrace to the South, and 3 Starter Quarry outcrops along the West edge.
+  - Added server-authoritative `MiningHotspotManager` rotating `ValueSurge (+35% Value)` and `LuckyVein (+1 Rarity Tier)` crystal beacons across outcrops in every zone (`ProceduralRock.ServerApplyHotspotBonus`).
+- **Seamless Valley Expansions (`LowPolyMeshGenerator.cs`, `ValleyZoneManager.cs`, `ValleyZoneGate.cs`, `QuestManager.cs`, `PlayerProgression.cs`)**:
+  - Expanded terrain into a single-scene `~115m x 115m` valley (`ExpandedValleyTerrain.asset`) with 3 seamless gated expansion regions unlocking on Exam completion OR matching `LapidaryRank`: **Hpakant Riverbed** (West, timber bridge & turquoise water + `3` outcrops), **Highland Mountain Quarry** (North, climbable ramp to `+3.0m` cliff plateau + `3` outcrops), and **Old Mine *Lao Keng* Vault** (East, lowering carved stone seal, glowing seam crystals + `3` high-tier outcrops); fixed `GeneratePathRibbon` quad winding so dirt walkways render crisply from above.
+- **Trophy Showcase Stand & Collector's Jade Compendium (`TrophyShowcaseStation.cs`, `JadeCompendiumManager.cs`, `GameMenuController.cs`, `JadeTraderNPC.cs`)**:
+  - Built 3-pedestal velvet `TrophyShowcaseStand` with NGO-synced rotating 3D preview meshes and up to `+12%` appraisal prestige bonus on scale sales (`[+X% Trophy]`).
+  - Added Collector's Jade Compendium (`[C]` hotkey + Pause Menu button) tracking discovered origins, rarities, crafted forms, highest single sale, unlocked valley zones, and trophy prestige.
+- **Dynamic Day/Night Cycle & Night Shadow Auctions (`DayNightCycleManager.cs`, `VipAuctionHouse.cs`, `GameHUD.cs`, `SaveSlotManager.cs`, `AudioAssetGenerator.cs`)**:
+  - Added 8-minute synchronized Day/Night cycle (`5m` day / `3m` dusk+night) with courtyard `TimeBellStation` (`[E]` to advance day/night), top-right `TimeBadgePanel`, automatic lantern glow ramping, Night Shadow Auctions at `VipAuctionPavilion`, synthesized `SFX_TimeBell.wav` & `SFX_GateUnlock.wav`, and full JSON persistence in `SaveSlotManager.cs`.
+
 ### [2026-12-05] - Milestone 7: Interactive Shop Camera, Bargaining & Quest System
 **Branch**: `fannulain-branch`
 - **Rank-Scaled Merchant Bargaining (`JadeTraderNPC.cs`)**:
