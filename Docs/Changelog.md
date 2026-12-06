@@ -2,6 +2,11 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-06] - Planning Update: Milestones 10–14 Roadmap Defined
+**Branch**: `fannulain-branch`
+- **Detailed Polish, Depth & Optimization Roadmap (`Docs/Implementation Plan.md`, `README.md`)**:
+  - Structured next-phase improvements into 5 cohesive milestones: **Milestone 10** (map QA, Zone 3 bridges, tree colliders, biome micro-dressing, dedicated Master Chen appraisal counter), **Milestone 11** (expanded unified Carving Workshop + flawed outcomes + rich modifiers + *Relics of the Jade Deity*), **Milestone 12** (rarer/tiered timed hotspots, wandering motherlodes, elemental world events, charms & Night Auction exclusives), **Milestone 13** (exam-only zone locks, `1–3` shared co-op contracts & `[J]` Quest Journal, Bestiary + `RenderTexture` photo gallery Compendium Book, dressing mirror, stone basketball court & bench sitting), and **Milestone 14** (Unity 6 / URP / NGO optimization pass).
+
 ### [2026-12-05] - Milestone 9: Bazaar Toys, Cosmetics & Co-op Fun (Gold Sinks)
 **Branch**: `fannulain-branch`
 - **Curiosities & Novelty Stall (`CuriositiesShop.cs`, `ShopCameraController.cs`, `Milestone9Setup.cs`, `SaveSlotManager.cs`)**:

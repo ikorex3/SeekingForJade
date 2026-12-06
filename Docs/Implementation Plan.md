@@ -109,3 +109,76 @@
 - [x] **Celebration Jade Fireworks (`JadeFireworkLauncher.cs`) & Multi-Boulder Handcart (`BazaarHandcart.cs`)**:
   - Launchable sky fireworks (`[K]`) broadcasting ascending comet trails, glowing faceted low-poly emerald/lavender/gold `ParticleSystem` bursts, flash lighting, and spatial whistle/boom SFX across all connected peers.
   - Pushable `5`-slot wooden `BazaarHandcart` (`(-7.2, 0, -7.8)`) with terrain-following `NetworkTransform` movement, spinning spoked wheels, `[E]` load/push, `[R]` unload, and `[B]` tiny-passenger ride when shrunk (`0.45x`).
+
+---
+
+## Milestone 10: Valley QA, Deeper Biome Stylization & Dedicated Appraisal Counter ⏳
+> **Goal**: Polish existing world geometry, colliders, materials, and visual richness across all 4 zones, and cleanly separate Master Chen's weighing scale onto its own dedicated appraisal table.
+
+- [ ] **Map Geometry, Collider & Texture Audit (`Milestone8Setup.cs`, `LowPolyMeshGenerator.cs`)**:
+  - Audit intersections, seams, floating props, and material UVs/albedos across Zones 1–4.
+  - Fix overlapping suspension bridge endpoints and guard rails on Zone 3 (*Snowy Highland Peaks*) so players traverse peaks cleanly without catching on geometry.
+  - Add properly sized trunk/canopy colliders to all courtyard and perimeter trees (`Environment_Vegetation`) so trees feel physically grounded.
+- [ ] **Deeper Per-Biome Micro-Dressing & Atmospheric Storytelling**:
+  - **Zone 1 (Central Courtyard)**: Cobble/flagstone hub accents around stations, hanging lantern garlands, tea table props, and wooden cargo crates/baskets.
+  - **Zone 2 (Hpakant Riverbed Archipelago)**: Riverside reeds, bamboo wharf lanterns, mooring posts, wooden dock crates, and richer shore blending.
+  - **Zone 3 (Snowy Highland Peaks)**: Stacked alpine stone cairns, fluttering mountain prayer flags, snow drift banks, and weathered timber trail signs.
+  - **Zone 4 (Subterranean Old Mine *Lao Keng*)**: Mine shaft warning placards, ore wheelbarrows, tool racks, stacked mine timbers, and glistening damp crystal clusters.
+- [ ] **Dedicated Appraisal Side-Counter for Master Chen (`JadeTraderNPC.cs`)**:
+  - Move the selling scale off Master Chen's main boulder shop counter onto a dedicated, clearly labeled **Appraisal Side-Table** beside him, preventing shop-browsing vs scale-selling overlap.
+  - Build a stylized two-pan brass balance scale with subtle animation/tilt on weighing, a velvet inspection tray, and an isolated `[E]` interaction trigger while keeping Master Chen's animated appraisal reactions, banter, and Trophy Prestige payouts intact.
+
+## Milestone 11: Master Lapidary Forms, Rich Jade Taxonomy & Relics of the Jade Deity ⏳
+> **Goal**: Deepen crafting mastery and gemological discovery with richer final forms, meaningful mini-game consequences, stackable jade modifiers, and mythic Relics.
+
+- [ ] **Expanded Master Carving Workshop (`CarvingLatheStation.cs`, `LapidaryMeshGenerator.cs`)**:
+  - Expand the existing Carving Lathe into a unified **Master Carving Workshop** (avoiding extra courtyard station clutter) supporting selectable final form blueprints: **Pendant**, **Bangle/Bracelet**, **Signet Ring**, **Jade Chain/Necklace**, **Jade Figurine/Statuette**, and **Ceremonial Jade Hat**.
+  - Author watertight faceted low-poly procedural meshes (`LapidaryMeshGenerator`) and distinct value multipliers (`3x–14x`) for every crafted form replicated via `RockNetworkState.CraftedForm`.
+- [ ] **Mini-Game Failure Outcome (`FlawedCarving`)**:
+  - Failing precision chisel passes below the quality threshold (`< 40%`) chips the workpiece into an asymmetric, humorous **Flawed / Abstract Carving** (`CraftedForm.FlawedCarving`, `0.60x–0.85x` value multiplier) with bespoke Master Chen commentary instead of awarding a high-multiplier heirloom.
+- [ ] **Expanded Origins, Rarities, Stackable Modifiers & Gemological Lore (`RockData.cs`, `JadeQuality.cs`)**:
+  - Add new origins, rarity tiers, and stackable **Jade Modifiers** (`Starlight-Flecked`, `Dragon-Vein`, `Frost-Core`, `Thunder-Charged`, `Ancient-Moss`, `Moonlit`) with descriptive lore cards, custom shader/MaterialPropertyBlock accents, and multiplicative valuation synergies.
+- [ ] **Relics of the Jade Deity (`ProceduralRock.cs`, `TrophyShowcaseStation.cs`)**:
+  - Introduce ultra-rare mythic discoveries (`~0.5%–1.5%` drop chance, e.g., *Jade Dragon Seal*, *Celestial Lotus Orb*, *Emperor's Phoenix Fan*) featuring unique ceremonial meshes and massive base value (`$6,000+`).
+  - Give players a strategic co-op choice: sell a Relic for huge instant cash OR mount it on `TrophyShowcaseStand` to grant powerful team-wide passive auras (`+20%` Appraisal Value, `+15%` Rare Modifier Luck, `+25%` World Event Frequency).
+
+## Milestone 12: Living Valley Events, Tiered Hotspots & Strategic Gold Sinks ⏳
+> **Goal**: Turn the valley into an unpredictable, living world with rare timed opportunities, dramatic elemental events, and impactful long-term economic investments.
+
+- [ ] **Rarer, Timed & Rarity-Tiered Mining Hotspots (`MiningHotspotManager.cs`, `MiningPile.cs`)**:
+  - Rebalance quarry hotspots to spawn infrequently (`2–4 min` intervals) and expire after a strict window (`45–75s` with pulsing visual countdown/beacon fade).
+  - Add hotspot rarity tiers (**Common Glow**, **Rare Surge**, **Mythic Leyline**) directly scaling extraction value, rarity odds, and modifier chances.
+- [ ] **Temporary Ephemeral Outcrop ("Wandering Motherlode")**:
+  - Periodically (`6–10 min`) spawn a glowing high-yield temporary outcrop inside pre-validated clear spawn zones in each location (safe from stalls/paths) lasting `1.5–2 min`, complete with sky beacon, sound cue, and server-wide announcement.
+- [ ] **Rare Elemental Valley World Events (`ValleyWorldEventManager.cs`)**:
+  - **Lightning Strike**: Strikes a zone outcrop with VFX bolt & thunderclap, infusing boulders mined there for `90s` with the exclusive **`Thunder-Charged`** modifier.
+  - **Valley Tremor / Earthquake**: Brief rumble + dust VFX shaking loose deep high-rarity strata and boosting Relic discovery odds across the affected zone.
+  - **Moonlit Jade Mist**: Rare nocturnal weather event wrapping a zone in luminous mist that raises **`Moonlit`** / **`Frost-Core`** modifier probabilities.
+- [ ] **Workshop Talismans/Charms & Night Auction Exclusives (`WorkshopUpgradeStation.cs`, `VipAuctionHouse.cs`)**:
+  - Add purchasable passive Charms/Talismans that increase gemological luck, scale appraisal payout, world event frequency, and rare modifier roll odds.
+  - Stock **Night Shadow Auctions (`20:00+`)** with a chance to feature exclusive rare Charms & Deity Artifacts unavailable in daytime shops, turning high-end gold into a race for night-market exclusives.
+
+## Milestone 13: Quest Board & Journal Overhaul, Illustrated Compendium Book & Courtyard Hangouts ⏳
+> **Goal**: Elevate progression readability, turn the Compendium into an heirloom keepsake, lock expansion zones strictly behind exams, and add playful co-op social hangouts.
+
+- [ ] **Exam-Gated Progression Only (`ValleyZoneManager.cs`, `QuestManager.cs`)**:
+  - Remove standalone `LapidaryRank` gate bypasses so expansion zones (Riverbed, Snowy Peaks, Old Mine *Lao Keng*) unlock strictly upon completing their respective **Promotion Exam**, incorporating rank thresholds as an explicit step within each exam.
+- [ ] **Multi-Contract Co-op Quest Board & `[J]` Quest Journal Window (`QuestManager.cs`, `GameHUD.cs`, `GameMenuController.cs`)**:
+  - Interacting (`[E]`) with `QuestBoardStation` opens a cozy modal presenting `4–5` room-wide contracts spanning **Timed Rush Contracts**, **Quantitative / Rare Modifier Contracts**, and **Multi-Stage Chain Quests**; the co-op room can accept **`1–3` active contracts simultaneously**.
+  - Pressing **`[J]`** opens a full **Co-op Quest Journal Window** detailing active contracts, live countdown timers, chain stage progress, rewards, and pin/abandon controls (complementing a compact HUD pinned tracker).
+- [ ] **Illustrated Collector's Jade Compendium Book (`JadeCompendiumManager.cs`, `[C]`)**:
+  - Transform `CompendiumPanel` into a two-section hardcover book: **Page 1 (Field Bestiary)** displaying an interactive completion matrix of Origins × Rarities × Modifiers × Relics, and **Pages 2+ (3D Photo Gallery)** capturing lightweight `256×256` `RenderTexture` PNG snapshots (capped at ~30 featured entries per save slot) of sold & showcased masterpieces with origin, form, modifiers, and sale price.
+- [ ] **Courtyard Social Hangouts (`BazaarMirror.cs`, `StoneBasketballCourt.cs`, `CourtyardBenchSeat.cs`)**:
+  - **Proximity Dressing Mirror** beside `CuriositiesStall` powered by a `RenderTexture` mirror camera that renders strictly when a player is within `4.5m` (`0` FPS cost while exploring elsewhere).
+  - **Stone Basketball Hoop Court** in an open courtyard pocket with backboard, brass rim trigger, synced NGO scoreboard, emerald mini-firework celebration VFX on basket, and non-shattering throw rules inside the court zone.
+  - **Campfire Bench Sitting**: Press `[E]` on `CourtyardSeating` benches around `Campfire_Hearth` to sit smoothly with free camera look and synced seated avatar posture (`[Space]`/`[E]` to stand).
+
+## Milestone 14: Performance Profiling & Unity 6 / URP / NGO Optimization Pass ⏳
+> **Goal**: Maximize frame pacing, GPU batching efficiency, and network bandwidth cleanliness across the completed valley.
+
+- [ ] **Static Batching & Environmental Mesh Combining**:
+  - Mark all non-moving courtyard/biome props, buildings, flagstones, and cliff rocks for static batching or combine static sub-meshes per biome chunk to cut draw calls.
+- [ ] **Lighting, Shadow & Camera Culling Audit**:
+  - Audit real-time shadow casters across Zones 1–4 (disable shadows on small foliage, lily pads, crystals, and distant mountain trees) and add distance culling/activation for underground Mine and Zone lanterns + `RenderTexture` mirrors.
+- [ ] **Zero-GC Update Loops & NGO Bandwidth Audit**:
+  - Profile CPU scripts in Play Mode to eliminate residual allocations in `Update()`/`LateUpdate()`, verify `MaterialPropertyBlock` & cached material usage, and tune `NetworkTransform` send rates and `NetworkVariable` dirty thresholds under multi-client load.
