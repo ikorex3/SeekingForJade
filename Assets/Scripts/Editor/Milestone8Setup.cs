@@ -74,8 +74,8 @@ namespace SeekingForJade.Editor
             RepositionUnobstructedCourtyard(woodMat, stoneMat);
             SetupStarterQuarryNodes(dirtMat, metalMat, lanternMat, riverData, whiteSaltData);
 
-            // TrophyShowcaseStand placed directly beside Master Chen's TraderStall on East Plaza
-            Vector3 trophyPos = new Vector3(8.6f, 0f, 9.2f);
+            // TrophyShowcaseStand placed beside Master Chen's TraderStall & dedicated AppraisalSideCounter on East Plaza
+            Vector3 trophyPos = new Vector3(7.4f, 0f, 10.1f);
             BuildTrophyShowcaseStand(
                 trophyPos,
                 FaceCourtyardCenter(trophyPos, frontIsNegativeZ: true),
@@ -542,11 +542,12 @@ namespace SeekingForJade.Editor
             // Broken/Restored River Entry Bridge (-19.2 -> -27.2 along Z=0)
             BuildBrokenBridgeBarrier(zone.transform, new Vector3(-23.2f, 0f, 0f), woodMat, darkWoodMat, brassMat, lanternMat);
 
-            // Connecting Bridges linking the 3 Riverbed Islands (and Bridge from Entry to Island 1)
-            BuildTimberBridge(zone.transform, "Bridge_EntryToIsland1", new Vector3(-27.0f, 0.14f, 0f), new Vector3(-31.0f, 0.22f, -5.0f), 2.4f, woodMat, darkWoodMat, brassMat);
-            BuildTimberBridge(zone.transform, "Bridge_Island1ToIsland2", new Vector3(-31.0f, 0.22f, -5.0f), new Vector3(-39.5f, 0.22f, 6.0f), 2.4f, woodMat, darkWoodMat, brassMat);
-            BuildTimberBridge(zone.transform, "Bridge_Island2ToIsland3", new Vector3(-39.5f, 0.22f, 6.0f), new Vector3(-46.5f, 0.22f, -5.5f), 2.4f, woodMat, darkWoodMat, brassMat);
-            BuildTimberBridge(zone.transform, "Bridge_Island1ToIsland3", new Vector3(-31.0f, 0.22f, -5.0f), new Vector3(-46.5f, 0.22f, -5.5f), 2.2f, woodMat, darkWoodMat, brassMat);
+            // Restored West Landing Apron meeting Gorge Bridge smoothly + connecting shore-to-shore Island Bridges
+            CreatePart(PrimitiveType.Cube, "RiverLandingDeck", zone.transform, new Vector3(-27.2f, 0.14f, 0f), Quaternion.identity, new Vector3(2.8f, 0.18f, 2.8f), woodMat, removeCollider: false);
+            BuildTrimmedTimberBridge(zone.transform, "Bridge_EntryToIsland1", new Vector3(-27.2f, 0.14f, 0f), new Vector3(-31.0f, 0.22f, -5.0f), 0.8f, 4.25f, 2.4f, woodMat, darkWoodMat, brassMat);
+            BuildTrimmedTimberBridge(zone.transform, "Bridge_Island1ToIsland2", new Vector3(-31.0f, 0.22f, -5.0f), new Vector3(-39.5f, 0.22f, 6.0f), 4.25f, 4.25f, 2.4f, woodMat, darkWoodMat, brassMat);
+            BuildTrimmedTimberBridge(zone.transform, "Bridge_Island2ToIsland3", new Vector3(-39.5f, 0.22f, 6.0f), new Vector3(-46.5f, 0.22f, -5.5f), 4.25f, 4.25f, 2.4f, woodMat, darkWoodMat, brassMat);
+            BuildTrimmedTimberBridge(zone.transform, "Bridge_Island1ToIsland3", new Vector3(-31.0f, 0.22f, -5.0f), new Vector3(-46.5f, 0.22f, -5.5f), 4.25f, 4.25f, 2.2f, woodMat, darkWoodMat, brassMat);
 
             // Hanging Vine Arches & Riverside Trees with Scalloped Vines
             AddVineArch(zone.transform, "VineArch_Island1", new Vector3(-35.2f, 0f, 0.5f), Quaternion.Euler(0f, -52f, 0f), woodMat, vineMat, lanternMat);
@@ -682,13 +683,13 @@ namespace SeekingForJade.Editor
             // Rockslide Barrier blocking North Mountain Pass at Z=23.2
             BuildRockslideBarrier(zone.transform, new Vector3(0f, 2.3f, 23.2f), woodMat, stoneMat, snowMat);
 
-            // 3 High-Altitude Hanging Rope Suspension Bridges connecting the 3 Rocky Peaks
+            // 3 High-Altitude Rim-to-Rim Hanging Rope Suspension Bridges connecting the 3 Rocky Peaks
             CreatePart(PrimitiveType.Cylinder, "PassLandingCap", zone.transform, new Vector3(0f, 2.74f, 25.0f), Quaternion.identity, new Vector3(5.6f, 0.24f, 4.0f), stoneMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cylinder, "PassLandingSnow", zone.transform, new Vector3(0f, 2.86f, 25.0f), Quaternion.identity, new Vector3(5.0f, 0.04f, 3.4f), snowMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cylinder, "PassLandingSnow", zone.transform, new Vector3(0f, 2.97f, 25.0f), Quaternion.identity, new Vector3(5.0f, 0.03f, 3.4f), snowMat, removeCollider: true);
 
-            BuildSuspensionBridge(zone.transform, "SuspensionBridge_PassToPeak1", new Vector3(0f, 2.85f, 25.6f), new Vector3(-8.5f, 3.65f, 34.5f), woodMat, darkWoodMat, brassMat);
-            BuildSuspensionBridge(zone.transform, "SuspensionBridge_Peak1ToPeak2", new Vector3(-8.5f, 3.65f, 34.5f), new Vector3(8.5f, 4.45f, 40.5f), woodMat, darkWoodMat, brassMat);
-            BuildSuspensionBridge(zone.transform, "SuspensionBridge_Peak2ToPeak3", new Vector3(8.5f, 4.45f, 40.5f), new Vector3(-1.0f, 5.25f, 50.0f), woodMat, darkWoodMat, brassMat);
+            BuildTrimmedSuspensionBridge(zone.transform, "SuspensionBridge_PassToPeak1", new Vector3(0f, 2.84f, 25.0f), new Vector3(-8.5f, 3.62f, 34.5f), 1.85f, 4.10f, woodMat, darkWoodMat, brassMat);
+            BuildTrimmedSuspensionBridge(zone.transform, "SuspensionBridge_Peak1ToPeak2", new Vector3(-8.5f, 3.62f, 34.5f), new Vector3(8.5f, 4.42f, 40.5f), 4.10f, 4.10f, woodMat, darkWoodMat, brassMat);
+            BuildTrimmedSuspensionBridge(zone.transform, "SuspensionBridge_Peak2ToPeak3", new Vector3(8.5f, 4.42f, 40.5f), new Vector3(-1.0f, 5.22f, 50.0f), 4.10f, 4.10f, woodMat, darkWoodMat, brassMat);
 
             // Snowy Alpine Peak caps, Snowdrifts, Frost Boulders & Braziers
             Vector3[] peaks =
@@ -701,14 +702,15 @@ namespace SeekingForJade.Editor
             {
                 // Flat snow-dusted granite cap ensuring crisp edge footing
                 CreatePart(PrimitiveType.Cylinder, $"PeakCap_{p}", zone.transform, peaks[p] - Vector3.up * 0.14f, Quaternion.identity, new Vector3(9.4f, 0.30f, 9.4f), stoneMat, removeCollider: false);
-                CreatePart(PrimitiveType.Cylinder, $"PeakSnowBlanket_{p}", zone.transform, peaks[p] + Vector3.up * 0.02f, Quaternion.identity, new Vector3(8.6f, 0.04f, 8.6f), snowMat, removeCollider: true);
+                CreatePart(PrimitiveType.Cylinder, $"PeakSnowBlanket_{p}", zone.transform, peaks[p] + Vector3.up * 0.15f, Quaternion.identity, new Vector3(8.6f, 0.03f, 8.6f), snowMat, removeCollider: true);
 
-                CreateDecorationBoulder(zone.transform, $"SnowRock_{p}_A", peaks[p] + new Vector3(-2.6f, 0.35f, 2.4f), 320 + p * 3, 0.78f, snowMat);
-                CreateDecorationBoulder(zone.transform, $"SnowRock_{p}_B", peaks[p] + new Vector3(2.8f, 0.25f, -2.0f), 321 + p * 3, 0.65f, stoneMat);
-                AddZoneLanternPost(zone.transform, $"PeakLantern_{p}", peaks[p] + new Vector3(2.1f, 0f, 2.1f), darkWoodMat, brassMat, lanternMat);
+                CreateDecorationBoulder(zone.transform, $"SnowRock_{p}_A", peaks[p] + new Vector3(-2.9f, 0.45f, 2.5f), 320 + p * 3, 0.78f, snowMat);
+                CreateDecorationBoulder(zone.transform, $"SnowRock_{p}_B", peaks[p] + new Vector3(2.9f, 0.35f, -2.5f), 321 + p * 3, 0.65f, stoneMat);
+                AddZoneLanternPost(zone.transform, $"PeakLantern_{p}", peaks[p] + new Vector3(2.6f, 0.16f, 2.6f), darkWoodMat, brassMat, lanternMat);
 
-                // Snow-dusted high-altitude pine on outer peak edge
-                GameObject pine = CreatePineTree(zone.transform, $"AlpinePine_{p}", peaks[p] + new Vector3(-3.2f, 0f, -2.6f), 410 + p, 4.4f, woodMat, snowMat);
+                // Snow-dusted high-altitude pine kept clear of bridge landing rims
+                Vector3 pineOffset = p == 1 ? new Vector3(3.3f, 0.16f, -2.6f) : new Vector3(-3.3f, 0.16f, -2.6f);
+                GameObject pine = CreatePineTree(zone.transform, $"AlpinePine_{p}", peaks[p] + pineOffset, 410 + p, 4.4f, woodMat, snowMat);
                 pine.transform.localScale = Vector3.one * 0.88f;
             }
 
@@ -951,6 +953,24 @@ namespace SeekingForJade.Editor
         // SHARED BRIDGE BUILDERS & VEGETATION
         // =========================================================================
 
+        private static void BuildTrimmedTimberBridge(
+            Transform parent,
+            string name,
+            Vector3 centerA,
+            Vector3 centerB,
+            float trimStart,
+            float trimEnd,
+            float width,
+            Material woodMat,
+            Material darkWoodMat,
+            Material brassMat)
+        {
+            Vector3 flat = centerB - centerA;
+            flat.y = 0f;
+            Vector3 dir = flat.sqrMagnitude > 0.001f ? flat.normalized : Vector3.forward;
+            BuildTimberBridge(parent, name, centerA + dir * trimStart, centerB - dir * trimEnd, width, woodMat, darkWoodMat, brassMat);
+        }
+
         private static void BuildTimberBridge(
             Transform parent,
             string name,
@@ -970,17 +990,35 @@ namespace SeekingForJade.Editor
             bridge.transform.localPosition = mid;
             bridge.transform.localRotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
 
+            float railLen = Mathf.Max(0.4f, length - 0.50f);
             CreatePart(PrimitiveType.Cube, "Deck", bridge.transform, Vector3.zero, Quaternion.identity, new Vector3(width, 0.16f, length), woodMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Rail_L", bridge.transform, new Vector3(-width * 0.46f, 0.55f, 0f), Quaternion.identity, new Vector3(0.10f, 0.10f, length), darkWoodMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Rail_R", bridge.transform, new Vector3(width * 0.46f, 0.55f, 0f), Quaternion.identity, new Vector3(0.10f, 0.10f, length), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Rail_L", bridge.transform, new Vector3(-width * 0.46f, 0.55f, 0f), Quaternion.identity, new Vector3(0.10f, 0.10f, railLen), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Rail_R", bridge.transform, new Vector3(width * 0.46f, 0.55f, 0f), Quaternion.identity, new Vector3(0.10f, 0.10f, railLen), darkWoodMat, removeCollider: false);
 
             int posts = Mathf.Max(2, Mathf.RoundToInt(length / 3.2f) + 1);
             for (int p = 0; p < posts; p++)
             {
-                float z = Mathf.Lerp(-length * 0.46f, length * 0.46f, p / (float)(posts - 1));
+                float z = Mathf.Lerp(-length * 0.44f, length * 0.44f, p / (float)(posts - 1));
                 CreatePart(PrimitiveType.Cube, $"Post_L_{p}", bridge.transform, new Vector3(-width * 0.46f, 0.45f, z), Quaternion.identity, new Vector3(0.14f, 1.05f, 0.14f), brassMat, removeCollider: true);
                 CreatePart(PrimitiveType.Cube, $"Post_R_{p}", bridge.transform, new Vector3(width * 0.46f, 0.45f, z), Quaternion.identity, new Vector3(0.14f, 1.05f, 0.14f), brassMat, removeCollider: true);
             }
+        }
+
+        private static void BuildTrimmedSuspensionBridge(
+            Transform parent,
+            string name,
+            Vector3 centerA,
+            Vector3 centerB,
+            float trimStart,
+            float trimEnd,
+            Material woodMat,
+            Material darkWoodMat,
+            Material brassMat)
+        {
+            Vector3 flat = centerB - centerA;
+            flat.y = 0f;
+            Vector3 dir = flat.sqrMagnitude > 0.001f ? flat.normalized : Vector3.forward;
+            BuildSuspensionBridge(parent, name, centerA + dir * trimStart, centerB - dir * trimEnd, woodMat, darkWoodMat, brassMat);
         }
 
         private static void BuildSuspensionBridge(
@@ -1029,9 +1067,10 @@ namespace SeekingForJade.Editor
             CreatePart(PrimitiveType.Cube, "Cable_L", spanHolder.transform, new Vector3(-width * 0.46f, 0.92f, 0f), Quaternion.identity, new Vector3(0.07f, 0.07f, flatLen), darkWoodMat, removeCollider: true);
             CreatePart(PrimitiveType.Cube, "Cable_R", spanHolder.transform, new Vector3(width * 0.46f, 0.92f, 0f), Quaternion.identity, new Vector3(0.07f, 0.07f, flatLen), darkWoodMat, removeCollider: true);
 
-            GameObject guardL = CreatePart(PrimitiveType.Cube, "SafetyGuard_L", spanHolder.transform, new Vector3(-width * 0.50f, 0.65f, 0f), Quaternion.identity, new Vector3(0.14f, 1.35f, flatLen), darkWoodMat, removeCollider: false);
+            float guardLen = Mathf.Max(0.5f, flatLen - 0.85f);
+            GameObject guardL = CreatePart(PrimitiveType.Cube, "SafetyGuard_L", spanHolder.transform, new Vector3(-width * 0.50f, 0.65f, 0f), Quaternion.identity, new Vector3(0.14f, 1.35f, guardLen), darkWoodMat, removeCollider: false);
             guardL.GetComponent<Renderer>().enabled = false;
-            GameObject guardR = CreatePart(PrimitiveType.Cube, "SafetyGuard_R", spanHolder.transform, new Vector3(width * 0.50f, 0.65f, 0f), Quaternion.identity, new Vector3(0.14f, 1.35f, flatLen), darkWoodMat, removeCollider: false);
+            GameObject guardR = CreatePart(PrimitiveType.Cube, "SafetyGuard_R", spanHolder.transform, new Vector3(width * 0.50f, 0.65f, 0f), Quaternion.identity, new Vector3(0.14f, 1.35f, guardLen), darkWoodMat, removeCollider: false);
             guardR.GetComponent<Renderer>().enabled = false;
         }
 
@@ -1188,7 +1227,7 @@ namespace SeekingForJade.Editor
                     }
                     else if (n.StartsWith("House_01"))
                     {
-                        child.position = new Vector3(14.5f, 0.1f, 11.2f);
+                        child.position = new Vector3(14.5f, 0.0f, 11.2f);
                         child.rotation = Quaternion.Euler(0f, -135f, 0f);
                     }
                     else if (n.StartsWith("Floor_01") || n == "Pointer_01" || n.StartsWith("Barrel") || n.StartsWith("FlowerPot") || n.StartsWith("Furniture"))
@@ -1258,6 +1297,11 @@ namespace SeekingForJade.Editor
             MeshRenderer mr = t.AddComponent<MeshRenderer>();
             mf.sharedMesh = LowPolyMeshGenerator.GeneratePineTree(seed, height);
             mr.sharedMaterials = new[] { trunkMat, foliageMat };
+            CapsuleCollider trunkCol = t.AddComponent<CapsuleCollider>();
+            trunkCol.center = new Vector3(0f, height * 0.36f, 0f);
+            trunkCol.radius = Mathf.Clamp(height * 0.085f, 0.28f, 0.48f);
+            trunkCol.height = height * 0.72f;
+            trunkCol.direction = 1;
             return t;
         }
 
@@ -1271,6 +1315,11 @@ namespace SeekingForJade.Editor
             MeshRenderer mr = t.AddComponent<MeshRenderer>();
             mf.sharedMesh = LowPolyMeshGenerator.GenerateDeciduousTree(seed, height);
             mr.sharedMaterials = new[] { trunkMat, foliageMat };
+            CapsuleCollider trunkCol = t.AddComponent<CapsuleCollider>();
+            trunkCol.center = new Vector3(0f, height * 0.36f, 0f);
+            trunkCol.radius = Mathf.Clamp(height * 0.095f, 0.30f, 0.50f);
+            trunkCol.height = height * 0.72f;
+            trunkCol.direction = 1;
             return t;
         }
 
@@ -1289,7 +1338,7 @@ namespace SeekingForJade.Editor
         {
             GameObject post = new GameObject(name);
             post.transform.SetParent(parent, false);
-            post.transform.position = pos;
+            post.transform.localPosition = pos;
 
             CreatePart(PrimitiveType.Cube, "Post", post.transform, new Vector3(0f, 1.35f, 0f), Quaternion.identity, new Vector3(0.14f, 2.7f, 0.14f), darkWoodMat, removeCollider: false);
             CreatePart(PrimitiveType.Cube, "Arm", post.transform, new Vector3(0.24f, 2.55f, 0f), Quaternion.identity, new Vector3(0.55f, 0.10f, 0.10f), brassMat, removeCollider: true);

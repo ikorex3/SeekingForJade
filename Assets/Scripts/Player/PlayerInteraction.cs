@@ -389,6 +389,31 @@ namespace SeekingForJade.Player
                         }
                     }
 
+                    // 6c. Check Dedicated Appraisal Side-Counter Scale (place held rock onto weighing pan)
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        JadeTraderNPC appraisalTrader = hit.collider.GetComponentInParent<JadeTraderNPC>();
+                        bool lookingAtAppraisalScale = appraisalTrader != null &&
+                            (hit.collider.name.Contains("Scale") || hit.collider.name.Contains("Appraisal") || hit.collider.name.Contains("Plate"));
+                        if (lookingAtAppraisalScale)
+                        {
+                            if (carriedRock.HasExposedJade)
+                            {
+                                currentPrompt = $"[E] Place {carriedRock.GetDisplayLabel()} on Appraisal Scale";
+                                if (interactPressed)
+                                {
+                                    playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                                    appraisalTrader.PlaceCarriedRockOnScaleLocal(this);
+                                    return;
+                                }
+                            }
+                            else
+                            {
+                                currentPrompt = "Cut or grind a Kai Chuang window before selling on the Appraisal Scale";
+                            }
+                        }
+                    }
+
                     // 7. Check Player-to-Player Rock Handoff / Swap
                     if (string.IsNullOrEmpty(currentPrompt))
                     {
@@ -919,7 +944,7 @@ namespace SeekingForJade.Player
                     JadeTraderNPC trader = hit.collider.GetComponentInParent<JadeTraderNPC>();
                     if (trader != null)
                     {
-                        bool lookingAtScale = hit.collider.name.Contains("Scale") || hit.collider.name.Contains("Plate");
+                        bool lookingAtScale = hit.collider.name.Contains("Scale") || hit.collider.name.Contains("Appraisal") || hit.collider.name.Contains("Plate");
 
                         if (lookingAtScale)
                         {
