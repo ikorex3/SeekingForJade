@@ -99,9 +99,12 @@ namespace SeekingForJade.Editor
                 return EnsureUrpLitMaterial(path, new Color(0.76f, 0.58f, 0.24f), 0.35f, 0.10f, new Color(0.85f, 0.56f, 0.18f));
             }
 
-            // Clamp diffuse _BaseColor into calibrated SKILL.md luminance <= 0.82 while keeping warm glow intact
+            // Clamp diffuse _BaseColor into calibrated SKILL.md luminance <= 0.82 and preserve _EMISSION keyword with non-zero epsilon for runtime PropertyBlock modulation
             mat.SetColor("_BaseColor", new Color(0.76f, 0.58f, 0.24f, 1f));
             if (mat.HasProperty("_Color")) mat.SetColor("_Color", new Color(0.76f, 0.58f, 0.24f, 1f));
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", new Color(0.02f, 0.015f, 0.005f, 1f));
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             EditorUtility.SetDirty(mat);
             return mat;
         }
@@ -304,12 +307,12 @@ namespace SeekingForJade.Editor
 
             GameObject root = new GameObject(groupName);
 
-            // Riverside Reed Clusters along the 3 islands & water margins
+            // Riverside Reed Clusters along the wet shoreline margins clear of all bridges & footpaths
             Vector3[] reedSpots =
             {
-                new Vector3(-28.4f, -0.18f, -2.8f), new Vector3(-34.6f, -0.18f, -6.4f),
-                new Vector3(-36.2f, -0.18f, 7.6f),  new Vector3(-42.8f, -0.18f, 7.8f),
-                new Vector3(-43.6f, -0.18f, -7.8f), new Vector3(-49.2f, -0.18f, -3.4f)
+                new Vector3(-26.4f, -0.25f, -6.2f), new Vector3(-33.8f, -0.25f, -9.2f),
+                new Vector3(-35.4f, -0.25f, 8.8f),  new Vector3(-43.6f, -0.25f, 8.8f),
+                new Vector3(-44.8f, -0.25f, -9.8f), new Vector3(-50.8f, -0.25f, -3.8f)
             };
             for (int i = 0; i < reedSpots.Length; i++)
             {
@@ -329,12 +332,12 @@ namespace SeekingForJade.Editor
                 }
             }
 
-            // Wooden Mooring Bollards & River Cargo near Island Bridge Docks
+            // Wooden Mooring Bollards & River Cargo tucked on dry corners clear of all bridges
             Vector3[] bollards =
             {
-                new Vector3(-26.8f, 0.14f, 1.3f),
-                new Vector3(-30.1f, 0.16f, -1.6f),
-                new Vector3(-37.8f, 0.16f, 2.5f)
+                new Vector3(-29.5f, 0.14f, 1.15f),
+                new Vector3(-32.8f, 0.15f, -7.8f),
+                new Vector3(-36.2f, 0.15f, 7.8f)
             };
             for (int b = 0; b < bollards.Length; b++)
             {
@@ -346,9 +349,6 @@ namespace SeekingForJade.Editor
                 CreatePart(PrimitiveType.Cube, "DockCrate", post.transform, new Vector3(0.48f, 0.22f, 0.25f), Quaternion.Euler(0f, 22f * b, 0f), new Vector3(0.46f, 0.42f, 0.46f), woodMat, removeCollider: false);
                 CreatePart(PrimitiveType.Cube, "PierLantern", post.transform, new Vector3(0f, 0.80f, 0f), Quaternion.identity, new Vector3(0.16f, 0.18f, 0.16f), lanternMat, removeCollider: true);
             }
-
-            // Decorative shore cobbles outside island bridge lanes
-            CreatePart(PrimitiveType.Cylinder, "ShoreSteppingSlab_A", root.transform, new Vector3(-28.5f, 0.08f, -1.5f), Quaternion.identity, new Vector3(0.85f, 0.08f, 0.85f), stoneMat, removeCollider: true);
         }
 
         // =========================================================================
@@ -378,29 +378,45 @@ namespace SeekingForJade.Editor
                 new Vector3(-1.0f, 5.2f, 50.0f)
             };
 
+            Vector3[] cairnOffsets =
+            {
+                new Vector3(-1.4f, 0.16f, -3.1f),
+                new Vector3(1.8f, 0.16f, 2.8f),
+                new Vector3(2.8f, 0.16f, 2.0f)
+            };
+            Vector3[] flagPoleAOffsets =
+            {
+                new Vector3(-3.0f, 0.16f, 2.2f),
+                new Vector3(0.8f, 0.16f, 3.4f),
+                new Vector3(-2.2f, 0.16f, 2.8f)
+            };
+            Vector3[] flagPoleBOffsets =
+            {
+                new Vector3(1.2f, 0.16f, 3.4f),
+                new Vector3(3.4f, 0.16f, 0.4f),
+                new Vector3(2.2f, 0.16f, 2.8f)
+            };
+
             for (int p = 0; p < peaks.Length; p++)
             {
-                // 3-Tier Stacked Alpine Stone Cairn near peak edge resting atop snow blanket
-                Vector3 cairnOffset = p == 1 ? new Vector3(2.9f, 0.16f, -0.4f) : new Vector3(-2.9f, 0.16f, 0.6f);
+                // 3-Tier Stacked Alpine Stone Cairn near safe peak rim (clear of bridges & boulders)
                 GameObject cairn = new GameObject($"AlpineCairn_{p}");
                 cairn.transform.SetParent(root.transform, false);
-                cairn.transform.position = peaks[p] + cairnOffset;
+                cairn.transform.position = peaks[p] + cairnOffsets[p];
                 CreatePart(PrimitiveType.Cylinder, "Tier1", cairn.transform, new Vector3(0f, 0.14f, 0f), Quaternion.identity, new Vector3(0.68f, 0.14f, 0.64f), stoneMat, removeCollider: false);
                 CreatePart(PrimitiveType.Cylinder, "Tier2", cairn.transform, new Vector3(0.02f, 0.36f, -0.01f), Quaternion.identity, new Vector3(0.46f, 0.11f, 0.44f), stoneMat, removeCollider: true);
                 CreatePart(PrimitiveType.Cylinder, "Tier3", cairn.transform, new Vector3(-0.01f, 0.54f, 0.01f), Quaternion.identity, new Vector3(0.28f, 0.09f, 0.28f), stoneMat, removeCollider: true);
                 CreatePart(PrimitiveType.Sphere, "SnowCap", cairn.transform, new Vector3(0f, 0.65f, 0f), Quaternion.identity, new Vector3(0.22f, 0.08f, 0.22f), snowMat, removeCollider: true);
 
-                // Overhead Mountain Prayer Flag Garland strung cleanly along outer rim (Y = +2.75m overhead!)
-                Vector3 poleA = peaks[p] + new Vector3(-2.6f, 0.16f, 2.8f);
-                Vector3 poleB = peaks[p] + new Vector3(2.6f, 0.16f, 2.6f);
-                BuildPrayerFlagSpan(root.transform, $"PrayerFlags_Peak_{p}", poleA, poleB, 2.75f, darkWoodMat, brassMat, flagCrimsonMat, flagTealMat, canopyMat, snowMat);
+                // Overhead Mountain Prayer Flag Garland strung along outer rim (100% clear of all bridge crossings)
+                BuildPrayerFlagSpan(root.transform, $"PrayerFlags_Peak_{p}", peaks[p] + flagPoleAOffsets[p], peaks[p] + flagPoleBOffsets[p], 2.75f, darkWoodMat, brassMat, flagCrimsonMat, flagTealMat, canopyMat, snowMat);
             }
 
-            // Weathered Alpine Trail Signpost on Peak 1
+            // Weathered Alpine Trail Signpost on Peak 1 (placed clear of SE bridge & boulders)
             GameObject sign = new GameObject("AlpineTrailSignpost");
             sign.transform.SetParent(root.transform, false);
-            sign.transform.position = peaks[0] + new Vector3(-2.2f, 0.16f, -2.5f);
-            sign.transform.rotation = Quaternion.Euler(0f, 48f, 0f);
+            sign.transform.position = peaks[0] + new Vector3(-0.3f, 0.16f, -3.5f);
+            sign.transform.rotation = Quaternion.Euler(0f, 22f, 0f);
             CreatePart(PrimitiveType.Cylinder, "SignPost", sign.transform, new Vector3(0f, 0.90f, 0f), Quaternion.identity, new Vector3(0.14f, 0.90f, 0.14f), darkWoodMat, removeCollider: false);
             CreatePart(PrimitiveType.Cube, "SignBlade_Summit", sign.transform, new Vector3(0.26f, 1.56f, 0f), Quaternion.Euler(0f, 0f, -5f), new Vector3(0.84f, 0.20f, 0.06f), woodMat, removeCollider: true);
             CreatePart(PrimitiveType.Cube, "SignBlade_Spire", sign.transform, new Vector3(-0.22f, 1.24f, 0f), Quaternion.Euler(0f, 0f, 6f), new Vector3(0.76f, 0.18f, 0.06f), brassMat, removeCollider: true);
@@ -559,16 +575,29 @@ namespace SeekingForJade.Editor
 
             Vector3 topA = poleAPos + Vector3.up * (heightOffset - 0.1f);
             Vector3 topB = poleBPos + Vector3.up * (heightOffset - 0.1f);
-            Quaternion rot = Quaternion.LookRotation((topB - topA).normalized, Vector3.up);
-            CreatePart(PrimitiveType.Cube, "StringLine", span.transform, (topA + topB) * 0.5f, rot, new Vector3(0.03f, 0.03f, Vector3.Distance(topA, topB)), brassMat, removeCollider: true);
 
+            // Segmented catenary rope so every pennant clips cleanly directly onto the sagging cord
+            const int ropeSegs = 7;
+            Vector3 prevPt = topA;
+            for (int r = 1; r <= ropeSegs; r++)
+            {
+                float t = r / (float)ropeSegs;
+                float sag = -Mathf.Sin(t * Mathf.PI) * 0.22f;
+                Vector3 nextPt = Vector3.Lerp(topA, topB, t) + Vector3.up * sag;
+                Vector3 segVec = nextPt - prevPt;
+                Quaternion segRot = Quaternion.LookRotation(segVec.normalized, Vector3.up);
+                CreatePart(PrimitiveType.Cube, $"StringSeg_{r}", span.transform, (prevPt + nextPt) * 0.5f, segRot, new Vector3(0.032f, 0.032f, segVec.magnitude + 0.02f), brassMat, removeCollider: true);
+                prevPt = nextPt;
+            }
+
+            Quaternion spanRot = Quaternion.LookRotation((topB - topA).normalized, Vector3.up);
             Material[] palette = { colorA, colorB, colorC, colorD };
             for (int f = 0; f < 6; f++)
             {
                 float t = (f + 1) / 7f;
-                float sag = -Mathf.Sin(t * Mathf.PI) * 0.20f;
-                Vector3 pt = Vector3.Lerp(topA, topB, t) + Vector3.up * (sag - 0.15f);
-                CreatePart(PrimitiveType.Cube, $"PrayerPennant_{f}", span.transform, pt, rot * Quaternion.Euler(0f, 0f, (f % 2 == 0 ? 6f : -6f)), new Vector3(0.03f, 0.26f, 0.20f), palette[f % palette.Length], removeCollider: true);
+                float sag = -Mathf.Sin(t * Mathf.PI) * 0.22f;
+                Vector3 ropePt = Vector3.Lerp(topA, topB, t) + Vector3.up * sag;
+                CreatePart(PrimitiveType.Cube, $"PrayerPennant_{f}", span.transform, ropePt - Vector3.up * 0.13f, spanRot * Quaternion.Euler(0f, 0f, (f % 2 == 0 ? 5f : -5f)), new Vector3(0.03f, 0.26f, 0.20f), palette[f % palette.Length], removeCollider: true);
             }
         }
 

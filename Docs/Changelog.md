@@ -2,6 +2,20 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-08] - Milestone 10 (Follow-Up QA Polish): Tree Normals, Seamless Paths, Biome Colliders & Night Lanterns
+**Branch**: `fannulain-branch`
+- **Procedural Meshes & Terrain (`LowPolyMeshGenerator.cs`)**:
+  - Reversed inverted triangle winding on pine/deciduous tree trunks and pine cone outer/underside faces so zero inside-out backface culling occurs.
+  - Upgraded `GeneratePathRibbon` to a continuous mitered strip sharing loop/segment corner vertices, eliminating wedge gaps in the Zone 1 courtyard ring road and North Pass climb.
+  - Refined `EvaluateExpandedValleyHeight` with a flat NE courtyard cottage pocket (`(13.2, 10.8)`, `r = 6.8m`), seamless North Pass ramp crest (`2.80m`), and widened Zone 4 mine tunnel mouth (`|Z| <= 5.4m`), plus added procedural `GenerateMountainCapMesh` for an organic faceted low-poly mountain peak above Zone 4.
+- **Zone 1–4 Visual & Collider Fixes (`Milestone8Setup.cs`, `Milestone10Setup.cs`)**:
+  - **Zone 1**: Relocated `House_01_LITE` (`(13.2, 0, 10.8)`) clear of cliffs, perimeter foliage, and `TraderStall`; added `8` perimeter courtyard lantern posts (`Courtyard_PerimeterLanterns`).
+  - **Zone 2**: Removed water-overlapping `Path_RiverIslandTrails`, added grounded `RiverLandingDeck` pier + perpendicular `Bridge_EntryToIsland1` (`90°` zero-overlap junction), anchored `VineArch_Island1/2` with twin timber posts & knee braces down to the riverbed, and moved all lanterns, cattails, and bollards out of walkways.
+  - **Zone 3**: Replaced inflated `CapsuleCollider` on `PassLandingCap` & `PeakCap_0..2` with convex `MeshCollider` matching visual geometry to `0.000m`; aligned North Pass ramp flush (`0.15m` step); un-squashed `RopeTie_L/R` vertical hangers onto `bridge.transform`; added catenary segmented ropes to `BuildPrayerFlagSpan`; relocated rocks/pines/flags/signposts clear of bridge landings; added miniature night lanterns to suspension bridge pylons.
+  - **Zone 4**: Replaced boxy `Mine_MountainCrownA/B` cubes with faceted `MineMountainCapMesh.asset`, tucked `Mine_EntryBrow`/`Mine_EntryWall_N/S`, added staggered `MinePortalRock_0..9` boulders & timber lintel sealing the doorway with zero exterior holes or interior terrain wedges, and separated permanent `M_MineLantern.mat`.
+- **Night-Reactive Lantern System (`DayNightCycleManager.cs`, `M_Stylized_Lantern.mat`)**:
+  - Automatically turns off outdoor lantern lights & globe emission in daylight and smoothly ignites warm HDR golden glow across Zone 1, Zone 2, and Zone 3 lanterns during Dusk/Night via zero-GC `MaterialPropertyBlock` (excluding permanent Zone 4 mine lights & `MedievalTownLite_MAIN` atlas posts).
+
 ### [2026-12-08] - Milestone 10: Valley QA, Deeper Biome Stylization & Dedicated Appraisal Counter
 **Branch**: `fannulain-branch`
 - **Map Geometry, Collider & Material QA (`Milestone8Setup.cs`, `Milestone10Setup.cs`, `M_Stylized_Lantern.mat`)**:

@@ -50,8 +50,13 @@ namespace SeekingForJade.Environment
         private float netSyncTimer;
         private float bellCooldownTimer;
 
-        private readonly List<Light> courtyardLanternLights = new();
-        private readonly List<float> courtyardLanternBaseIntensities = new();
+        private readonly List<Light> outdoorLanternLights = new();
+        private readonly List<float> outdoorLanternBaseIntensities = new();
+        private readonly List<Light> hearthFireLights = new();
+        private readonly List<float> hearthFireBaseIntensities = new();
+        private readonly List<MeshRenderer> outdoorLanternRenderers = new();
+        private MaterialPropertyBlock lanternPropBlock;
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         private bool lanternsCollected;
 
         private int lastHudMinute = -1;
@@ -64,6 +69,7 @@ namespace SeekingForJade.Environment
         private void Awake()
         {
             Instance = this;
+            lanternPropBlock = new MaterialPropertyBlock();
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
         }
 
@@ -129,20 +135,44 @@ namespace SeekingForJade.Environment
 
             if (lanternsCollected) return;
             lanternsCollected = true;
-            courtyardLanternLights.Clear();
-            courtyardLanternBaseIntensities.Clear();
+            outdoorLanternLights.Clear();
+            outdoorLanternBaseIntensities.Clear();
+            hearthFireLights.Clear();
+            hearthFireBaseIntensities.Clear();
+            outdoorLanternRenderers.Clear();
 
-            Light[] lights = FindObjectsByType<Light>();
+            Light[] lights = FindObjectsByType<Light>(FindObjectsInactive.Include);
             for (int i = 0; i < lights.Length; i++)
             {
                 Light l = lights[i];
                 if (l == null || l.type != LightType.Point) continue;
 
                 string n = l.gameObject.name;
-                if (n.Contains("Lantern") || n.Contains("Lamp") || n.Contains("Fire") || n.Contains("Hearth") || n.Contains("Candle"))
+                if (n.Contains("Mine")) continue;
+
+                if (n.Contains("Fire") || n.Contains("Hearth") || n.Contains("Candle"))
                 {
-                    courtyardLanternLights.Add(l);
-                    courtyardLanternBaseIntensities.Add(Mathf.Max(1.0f, l.intensity));
+                    hearthFireLights.Add(l);
+                    hearthFireBaseIntensities.Add(Mathf.Max(1.0f, l.intensity));
+                }
+                else if (n.Contains("Lantern") || n.Contains("Lamp") || n.Contains("ScaleDesk"))
+                {
+                    outdoorLanternLights.Add(l);
+                    outdoorLanternBaseIntensities.Add(Mathf.Max(1.0f, l.intensity));
+                }
+            }
+
+            MeshRenderer[] renderers = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                MeshRenderer r = renderers[i];
+                if (r == null || r.sharedMaterial == null) continue;
+                string n = r.gameObject.name;
+                if (n.Contains("Mine") || n.Contains("Post") || n.Contains("Arm") || n.Contains("Cap") || n.Contains("Bracket") || n.Contains("Light")) continue;
+                if (r.sharedMaterial.name == "M_Stylized_Lantern" && (n.Contains("Lantern") || n.Contains("LampShade")))
+                {
+                    r.sharedMaterial.EnableKeyword("_EMISSION");
+                    outdoorLanternRenderers.Add(r);
                 }
             }
         }
@@ -226,12 +256,33 @@ namespace SeekingForJade.Environment
                 activeCam.backgroundColor = targetSky;
             }
 
-            float lanternWeight = Mathf.Lerp(1.15f, 0.25f, dayFactor);
-            for (int i = 0; i < courtyardLanternLights.Count; i++)
+            float nightLanternFactor = Mathf.SmoothStep(1f, 0f, Mathf.Clamp01((dayFactor - 0.10f) / 0.48f));
+            bool lanternsActive = nightLanternFactor > 0.01f;
+
+            for (int i = 0; i < outdoorLanternLights.Count; i++)
             {
-                Light l = courtyardLanternLights[i];
+                Light l = outdoorLanternLights[i];
                 if (l == null) continue;
-                l.intensity = courtyardLanternBaseIntensities[i] * lanternWeight;
+                l.intensity = outdoorLanternBaseIntensities[i] * (nightLanternFactor * 1.25f);
+                l.enabled = lanternsActive;
+            }
+
+            float hearthWeight = Mathf.Lerp(1.25f, 0.55f, dayFactor);
+            for (int i = 0; i < hearthFireLights.Count; i++)
+            {
+                Light l = hearthFireLights[i];
+                if (l == null) continue;
+                l.intensity = hearthFireBaseIntensities[i] * hearthWeight;
+            }
+
+            if (lanternPropBlock == null) lanternPropBlock = new MaterialPropertyBlock();
+            Color emissionGlow = Color.Lerp(Color.black, new Color(2.6f, 1.7f, 0.45f), nightLanternFactor);
+            lanternPropBlock.SetColor(EmissionColorId, emissionGlow);
+            for (int i = 0; i < outdoorLanternRenderers.Count; i++)
+            {
+                MeshRenderer r = outdoorLanternRenderers[i];
+                if (r == null) continue;
+                r.SetPropertyBlock(lanternPropBlock);
             }
         }
 
