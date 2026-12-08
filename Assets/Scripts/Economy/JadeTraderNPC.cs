@@ -467,21 +467,41 @@ namespace SeekingForJade.Economy
             ulong sellerClientId = rpcParams.Receive.SenderClientId;
             PlayerWallet sellerWallet = PlayerWallet.GetForClient(sellerClientId);
 
-            if (TrySellPlacedSlicesInternal(sellerClientId, sellerWallet, out int totalEarnings, out int count, out int smashCount, out int craftedCount, out int rankBonusPct, out bool foundHighTierJade))
+            if (TrySellPlacedSlicesInternal(sellerClientId, sellerWallet, out int totalEarnings, out int count, out int smashCount, out int craftedCount, out int flawedCount, out int relicCount, out int masterworkCount, out int rankBonusPct, out bool foundHighTierJade, out string lastRelicName))
             {
                 if (IsSpawned)
                 {
                     PlayCoinAudioClientRpc();
-                    TraderAnimReaction reaction = (foundHighTierJade || totalEarnings >= 800)
+                    TraderAnimReaction reaction = (relicCount > 0 || foundHighTierJade || masterworkCount > 0 || totalEarnings >= 800)
                         ? TraderAnimReaction.Celebrate
                         : TraderAnimReaction.Appraise;
                     PlayTraderReactionClientRpc(reaction);
-                    string rankNote = rankBonusPct > 0 ? $" (+{rankBonusPct}% rank bonus included)" : "";
-                    string methodMsg = smashCount > 0
-                        ? $"Sold {count} piece{(count > 1 ? "s" : "")} for ${totalEarnings:N0}{rankNote}. Shame about the smash cracks — use the saw next time!"
-                        : (craftedCount > 0
-                            ? $"Exquisite craftsmanship! Paid ${totalEarnings:N0} for {count} piece{(count > 1 ? "s" : "")}{rankNote}!"
-                            : $"Clean work! Paid ${totalEarnings:N0} for {count} precision-cut jade piece{(count > 1 ? "s" : "")}{rankNote}!");
+                    string rankNote = rankBonusPct > 0 ? $" (+{rankBonusPct}% bonus included)" : "";
+                    string methodMsg;
+                    if (relicCount > 0)
+                    {
+                        methodMsg = $"BY THE JADE DEITY! {lastRelicName} appraised at ${totalEarnings:N0}{rankNote}! (Tip: Showcase Relics on your Trophy Pedestal for permanent team auras!)";
+                    }
+                    else if (flawedCount > 0 && craftedCount == 0 && masterworkCount == 0)
+                    {
+                        methodMsg = $"Haha! An 'abstract' chisel experiment for ${totalEarnings:N0}{rankNote}! Keep your chisel inside the green zone next time!";
+                    }
+                    else if (smashCount > 0)
+                    {
+                        methodMsg = $"Sold {count} piece{(count > 1 ? "s" : "")} for ${totalEarnings:N0}{rankNote}. Shame about the smash cracks — use the saw next time!";
+                    }
+                    else if (masterworkCount > 0)
+                    {
+                        methodMsg = $"Grandmaster heirloom artistry! Paid ${totalEarnings:N0} for {count} museum-grade piece{(count > 1 ? "s" : "")}{rankNote}!";
+                    }
+                    else if (craftedCount > 0)
+                    {
+                        methodMsg = $"Exquisite craftsmanship! Paid ${totalEarnings:N0} for {count} piece{(count > 1 ? "s" : "")}{rankNote}!";
+                    }
+                    else
+                    {
+                        methodMsg = $"Clean work! Paid ${totalEarnings:N0} for {count} precision-cut jade piece{(count > 1 ? "s" : "")}{rankNote}!";
+                    }
                     ShowTraderDialogueClientRpc(methodMsg, BuildClientRpcParams(sellerClientId));
                 }
             }
@@ -493,17 +513,33 @@ namespace SeekingForJade.Economy
 
         public bool TrySellPlacedSlices(out int totalEarnings, out int count)
         {
-            return TrySellPlacedSlicesInternal(0, PlayerWallet.Instance, out totalEarnings, out count, out _, out _, out _, out _);
+            return TrySellPlacedSlicesInternal(0, PlayerWallet.Instance, out totalEarnings, out count, out _, out _, out _, out _, out _, out _, out _, out _);
         }
 
-        private bool TrySellPlacedSlicesInternal(ulong sellerClientId, PlayerWallet sellerWallet, out int totalEarnings, out int count, out int smashCount, out int craftedCount, out int rankBonusPct, out bool foundHighTierJade)
+        private bool TrySellPlacedSlicesInternal(
+            ulong sellerClientId,
+            PlayerWallet sellerWallet,
+            out int totalEarnings,
+            out int count,
+            out int smashCount,
+            out int craftedCount,
+            out int flawedCount,
+            out int relicCount,
+            out int masterworkCount,
+            out int rankBonusPct,
+            out bool foundHighTierJade,
+            out string lastRelicName)
         {
             totalEarnings = 0;
             count = 0;
             smashCount = 0;
             craftedCount = 0;
+            flawedCount = 0;
+            relicCount = 0;
+            masterworkCount = 0;
             rankBonusPct = 0;
             foundHighTierJade = false;
+            lastRelicName = "";
 
             if (IsSpawned && !IsServer) return false;
 
@@ -519,14 +555,28 @@ namespace SeekingForJade.Economy
                 int value = rock.GetEstimatedValue();
                 rawSubtotal += value;
                 count++;
-                if (rock.Quality.rarity >= JadeRarity.Lavender) foundHighTierJade = true;
-                if (rock.Method == CutMethod.RoughSmash) smashCount++;
-                if (rock.Form == CraftedForm.CylindricalCore ||
-                    rock.Form == CraftedForm.CarvedPendant ||
-                    rock.Form == CraftedForm.CarvedBangle)
+                if (JadeRarityUtility.IsAtLeast(rock.Quality.rarity, JadeRarity.Lavender)) foundHighTierJade = true;
+                if (rock.IsDeityRelic)
+                {
+                    relicCount++;
+                    lastRelicName = JadeRelicUtility.GetDisplayName(rock.RelicType);
+                }
+                else if (rock.Form == CraftedForm.FlawedCarving)
+                {
+                    flawedCount++;
+                }
+                else if (rock.Form == CraftedForm.CarvedNecklace ||
+                         rock.Form == CraftedForm.CarvedFigurine ||
+                         rock.Form == CraftedForm.CarvedCeremonialHat)
+                {
+                    masterworkCount++;
+                    craftedCount++;
+                }
+                else if (CraftedFormUtility.IsHeirloomJewelry(rock.Form) || rock.Form == CraftedForm.CylindricalCore)
                 {
                     craftedCount++;
                 }
+                if (rock.Method == CutMethod.RoughSmash) smashCount++;
 
                 if (rock.TryGetComponent<NetworkObject>(out var netObj) && netObj.IsSpawned)
                 {
@@ -546,9 +596,10 @@ namespace SeekingForJade.Economy
 
                 float appraisalMult = sellerProg != null ? sellerProg.GetAppraisalMultiplier() : 1.0f;
                 int trophyBonusPct = TrophyShowcaseStation.GetActivePrestigeBonusPercent();
-                appraisalMult += trophyBonusPct / 100f;
+                int relicBonusPct = TrophyShowcaseStation.GetRelicAppraisalBonusPercent();
+                appraisalMult += (trophyBonusPct + relicBonusPct) / 100f;
 
-                rankBonusPct = (sellerProg != null ? sellerProg.GetAppraisalBonusPercent() : 0) + trophyBonusPct;
+                rankBonusPct = (sellerProg != null ? sellerProg.GetAppraisalBonusPercent() : 0) + trophyBonusPct + relicBonusPct;
                 totalEarnings = Mathf.Max(1, Mathf.RoundToInt(rawSubtotal * appraisalMult));
 
                 sellerWallet?.ServerAddMoney(totalEarnings, $"Sold {count} Jade Piece{(count > 1 ? "s" : "")}");
@@ -576,15 +627,23 @@ namespace SeekingForJade.Economy
             int sawCount = 0;
             int smashCount = 0;
             int craftedCount = 0;
+            int flawedCount = 0;
+            int relicCount = 0;
             int polishedCount = 0;
 
             foreach (var rock in scaleRockBuffer)
             {
                 if (rock == null) continue;
                 totalVal += rock.GetEstimatedValue();
-                if (rock.Form == CraftedForm.CylindricalCore ||
-                    rock.Form == CraftedForm.CarvedPendant ||
-                    rock.Form == CraftedForm.CarvedBangle)
+                if (rock.IsDeityRelic)
+                {
+                    relicCount++;
+                }
+                else if (rock.Form == CraftedForm.FlawedCarving)
+                {
+                    flawedCount++;
+                }
+                else if (CraftedFormUtility.IsHeirloomJewelry(rock.Form) || rock.Form == CraftedForm.CylindricalCore)
                 {
                     craftedCount++;
                 }
@@ -600,20 +659,29 @@ namespace SeekingForJade.Economy
                 if (rock.PolishLevel >= 0.95f) polishedCount++;
             }
 
-            int count = sawCount + smashCount + craftedCount;
+            int count = sawCount + smashCount + craftedCount + flawedCount + relicCount;
             if (count > 0)
             {
                 PlayerProgression localProg = PlayerProgression.LocalInstance;
                 float appraisalMult = localProg != null ? localProg.GetAppraisalMultiplier() : 1.0f;
                 int bonusPct = localProg != null ? localProg.GetAppraisalBonusPercent() : 0;
                 int trophyBonusPct = TrophyShowcaseStation.GetActivePrestigeBonusPercent();
-                appraisalMult += trophyBonusPct / 100f;
+                int relicBonusPct = TrophyShowcaseStation.GetRelicAppraisalBonusPercent();
+                appraisalMult += (trophyBonusPct + relicBonusPct) / 100f;
                 int finalEstimate = Mathf.Max(1, Mathf.RoundToInt(totalVal * appraisalMult));
 
-                string breakdown = "";
-                if (craftedCount > 0)
+                string breakdown;
+                if (relicCount > 0)
+                {
+                    breakdown = $" ({relicCount} DEITY RELIC!)";
+                }
+                else if (craftedCount > 0)
                 {
                     breakdown = $" ({craftedCount} Crafted Jewelry/Core)";
+                }
+                else if (flawedCount > 0 && sawCount == 0 && smashCount == 0)
+                {
+                    breakdown = $" ({flawedCount} Flawed Carving)";
                 }
                 else if (sawCount > 0 && smashCount > 0)
                 {
@@ -641,6 +709,11 @@ namespace SeekingForJade.Economy
                 if (trophyBonusPct > 0)
                 {
                     breakdown += $" [+{trophyBonusPct}% Trophy]";
+                }
+
+                if (relicBonusPct > 0)
+                {
+                    breakdown += $" [+{relicBonusPct}% Dragon Seal]";
                 }
 
                 return $"[E] Sell {count} Jade Piece{(count > 1 ? "s" : "")}{breakdown} for ${finalEstimate:N0}";
@@ -782,7 +855,9 @@ namespace SeekingForJade.Economy
             "\"Beware the yellow tape, traveler! Shrewd sellers wrap cracked stones in tape to blind your flashlight. High risk, high reward!\"",
             "\"Never smash a fine stone on the ground! Crude breaks lose 60% of their value in shattered cracks. Use the workshop saw!\"",
             "\"Mo-Sha black stones look dark as coal outside, but inside hides glassy emperor green. Inspect closely!\"",
-            "\"Look at any stone on my table and press [E] to inspect it up close, [H] to haggle, or [B] to buy. Place cut slabs on my scale to cash out!\""
+            "\"Look at any stone on my table and press [E] to inspect it up close, [H] to haggle, or [B] to buy. Place cut slabs on my scale to cash out!\"",
+            "\"Press [R] on the Carving Lathe to cycle all 6 master blueprints — Figurines and Ceremonial Hats pay fortunes, but rush below 40% quality and you'll chip a Flawed Carving!\"",
+            "\"If you ever unearth a mythic Relic of the Jade Deity, think twice before selling: mounting one on your Trophy Pedestal blesses the whole co-op team!\""
         };
 
         public string GetGreetingPrompt()

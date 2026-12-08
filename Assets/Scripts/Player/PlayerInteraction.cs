@@ -625,15 +625,21 @@ namespace SeekingForJade.Player
                         {
                             lathe.GetSweetZone(out float sweetMin, out float sweetMax);
                             float cursor = lathe.GetCurrentCursor01();
-                            string recipeLabel = lathe.Recipe == LatheRecipe.Bangle ? "BANGLE (6x-10x)" : "PENDANT (3x-5.5x)";
+                            string recipeLabel = CarvingLatheStation.GetRecipeHudLabel(lathe.Recipe);
                             float prog = lathe.TotalPasses > 0 ? (float)lathe.PassesCompleted / lathe.TotalPasses : 0f;
+                            int avgPct = Mathf.RoundToInt(lathe.AverageQuality * 100f);
+                            string avgNote = lathe.PassesCompleted > 0
+                                ? (lathe.AverageQuality < CarvingLatheStation.FailureQualityThreshold
+                                    ? $"  ·  <color=#F56B47>Avg {avgPct}% (RISK FLAWED <40%)</color>"
+                                    : $"  ·  <color=#6EEB82>Avg {avgPct}%</color>")
+                                : "  ·  Keep Avg >=40%";
                             string hint = lathe.PassesCompleted == 0
-                                ? "[E] or [Space] Strike Pass   ·   [R] Switch Recipe   ·   [Q] Eject"
+                                ? "[E] or [Space] Strike Pass   ·   [R] Cycle Blueprint (6 Forms)   ·   [Q] Eject"
                                 : "[E] or [Space] Strike Pass   ·   [Q] Eject";
 
                             GameHUD.EnsureExists().ShowMiniGame(
-                                $"CARVING LATHE · {recipeLabel}",
-                                $"Pass {lathe.PassesCompleted}/{lathe.TotalPasses}",
+                                $"MASTER CARVING · {recipeLabel}",
+                                $"Pass {lathe.PassesCompleted}/{lathe.TotalPasses}{avgNote}",
                                 prog,
                                 cursor,
                                 sweetMin,
@@ -641,8 +647,8 @@ namespace SeekingForJade.Player
                                 hint
                             );
                             currentPrompt = lathe.PassesCompleted == 0
-                                ? "[E]/[Space] Carve Pass | [R] Switch Bangle/Pendant | [Q] Eject"
-                                : "[E]/[Space] Carve Pass | [Q] Eject";
+                                ? $"[E]/[Space] Strike Chisel | [R] Next Blueprint ({CarvingLatheStation.GetRecipeDisplayName(lathe.Recipe)}) | [Q] Eject"
+                                : $"[E]/[Space] Strike Chisel (Pass {lathe.PassesCompleted + 1}/{lathe.TotalPasses}) | [Q] Eject";
 
                             if (keyboard.rKey.wasPressedThisFrame && lathe.PassesCompleted == 0)
                             {
@@ -667,8 +673,11 @@ namespace SeekingForJade.Player
                         else if (lathe.State == LatheState.Complete)
                         {
                             GameHUD.Instance?.HideMiniGame();
-                            string carvedName = lathe.Recipe == LatheRecipe.Bangle ? "Carved Jade Bangle" : "Carved Jade Pendant";
-                            currentPrompt = $"[E] Collect {carvedName} ({Mathf.RoundToInt(lathe.AverageQuality * 100f)}% Craft Quality)";
+                            int pct = Mathf.RoundToInt(lathe.AverageQuality * 100f);
+                            string carvedName = lathe.LastResultFlawed
+                                ? "Flawed Abstract Carving (Chisel Slipped!)"
+                                : CarvingLatheStation.GetRecipeDisplayName(lathe.Recipe);
+                            currentPrompt = $"[E] Collect {carvedName} ({pct}% Craft Quality)";
                             if (interactPressed)
                             {
                                 if (IsSpawned && lathe.IsSpawned) lathe.RequestCollectCarvedPieceServerRpc();

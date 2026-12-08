@@ -49,6 +49,10 @@ namespace SeekingForJade.Jade
         public BoulderOrigin Origin;
         public float OriginValueMultiplier;
 
+        // Milestone 11: Stackable rare modifiers & Relics of the Jade Deity
+        public JadeModifier Modifiers;
+        public JadeDeityRelic RelicType;
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref RockSeed);
@@ -88,6 +92,8 @@ namespace SeekingForJade.Jade
 
             serializer.SerializeValue(ref Origin);
             serializer.SerializeValue(ref OriginValueMultiplier);
+            serializer.SerializeValue(ref Modifiers);
+            serializer.SerializeValue(ref RelicType);
         }
 
         public bool Equals(RockNetworkState other)
@@ -119,7 +125,9 @@ namespace SeekingForJade.Jade
                    Mathf.Approximately(CraftQuality, other.CraftQuality) &&
                    HasCoreDrilled == other.HasCoreDrilled &&
                    Origin == other.Origin &&
-                   Mathf.Approximately(OriginValueMultiplier, other.OriginValueMultiplier);
+                   Mathf.Approximately(OriginValueMultiplier, other.OriginValueMultiplier) &&
+                   Modifiers == other.Modifiers &&
+                   RelicType == other.RelicType;
         }
     }
 
@@ -151,6 +159,8 @@ namespace SeekingForJade.Jade
         [SerializeField] private CraftedForm craftedForm = CraftedForm.RawBoulder;
         [SerializeField] private float craftQuality = 1f;
         [SerializeField] private bool hasCoreDrilled = false;
+        [SerializeField] private JadeModifier modifiers = JadeModifier.None;
+        [SerializeField] private JadeDeityRelic relicType = JadeDeityRelic.None;
 
         [Header("Market Display")]
         [SerializeField] private bool isMarketDisplay = false;
@@ -174,6 +184,7 @@ namespace SeekingForJade.Jade
         private Vector3 appliedSlicePoint = Vector3.zero;
         private bool appliedSliceSide = true;
         private CraftedForm appliedCraftedForm = CraftedForm.RawBoulder;
+        private JadeDeityRelic appliedRelicType = JadeDeityRelic.None;
 
         // Kai Chuang peeking window child visual
         private GameObject windowPatchObj;
@@ -203,7 +214,10 @@ namespace SeekingForJade.Jade
         public CraftedForm Form => craftedForm;
         public float CraftQuality => craftQuality;
         public bool HasCoreDrilled => hasCoreDrilled;
-        public bool HasExposedJade => isSliced || hasWindow || craftedForm != CraftedForm.RawBoulder;
+        public JadeModifier Modifiers => modifiers;
+        public JadeDeityRelic RelicType => relicType;
+        public bool IsDeityRelic => relicType != JadeDeityRelic.None || craftedForm == CraftedForm.DeityRelic;
+        public bool HasExposedJade => isSliced || hasWindow || craftedForm != CraftedForm.RawBoulder || IsDeityRelic;
 
         public override void OnNetworkSpawn()
         {
@@ -277,17 +291,17 @@ namespace SeekingForJade.Jade
             hasCoreDrilled = state.HasCoreDrilled;
             boulderOrigin = state.Origin;
             originValueMultiplier = state.OriginValueMultiplier > 0.01f ? state.OriginValueMultiplier : 1.0f;
+            modifiers = state.Modifiers;
+            relicType = state.RelicType;
 
             if (rockData == null && !state.RockDataName.IsEmpty)
             {
                 rockData = ProceduralRockGenerator.GetRockDataByName(state.RockDataName.ToString());
             }
 
-            if (craftedForm == CraftedForm.CylindricalCore ||
-                craftedForm == CraftedForm.CarvedPendant ||
-                craftedForm == CraftedForm.CarvedBangle)
+            if (CraftedFormUtility.IsSolidJadeForm(craftedForm))
             {
-                ApplyCraftedFormMesh(craftedForm);
+                ApplyCraftedFormMesh(craftedForm, relicType);
             }
             else
             {
@@ -397,7 +411,9 @@ namespace SeekingForJade.Jade
                 CraftQuality = craftQuality,
                 HasCoreDrilled = hasCoreDrilled,
                 Origin = boulderOrigin,
-                OriginValueMultiplier = originValueMultiplier
+                OriginValueMultiplier = originValueMultiplier,
+                Modifiers = modifiers,
+                RelicType = relicType
             };
         }
 
@@ -493,6 +509,8 @@ namespace SeekingForJade.Jade
                 quality = source.quality;
                 boulderOrigin = source.boulderOrigin;
                 originValueMultiplier = source.originValueMultiplier > 0.01f ? source.originValueMultiplier : 1.0f;
+                modifiers = source.modifiers;
+                relicType = source.relicType;
             }
 
             weightKg = Mathf.Max(0.25f, newWeightKg);
@@ -509,7 +527,7 @@ namespace SeekingForJade.Jade
             polishLevel = 0.25f;
             isInitialized = true;
 
-            ApplyCraftedFormMesh(form);
+            ApplyCraftedFormMesh(form, relicType);
             UpdateWindowPatchVisual();
             ApplyVisualProperties();
             PushLocalStateToNetwork();
@@ -526,9 +544,41 @@ namespace SeekingForJade.Jade
             hasWindow = false;
             cutMethod = CutMethod.PrecisionSaw;
             cutEfficiency = 1.0f;
-            weightKg = Mathf.Max(0.2f, weightKg * (form == CraftedForm.CarvedBangle ? 0.55f : 0.45f));
+            weightKg = Mathf.Max(0.2f, weightKg * CraftedFormUtility.GetWeightRetention(form));
 
-            ApplyCraftedFormMesh(form);
+            ApplyCraftedFormMesh(form, relicType);
+            UpdateWindowPatchVisual();
+            ApplyVisualProperties();
+            PushLocalStateToNetwork();
+        }
+
+        public void ServerConfigureAsDeityRelic(JadeDeityRelic relic)
+        {
+            if (IsSpawned && !IsServer) return;
+            if (relic == JadeDeityRelic.None) return;
+
+            relicType = relic;
+            craftedForm = CraftedForm.DeityRelic;
+            isSliced = true;
+            isTapeWrapped = false;
+            hasWindow = false;
+            hasCoreDrilled = false;
+            cutMethod = CutMethod.PrecisionSaw;
+            cutEfficiency = 1.0f;
+            craftQuality = 1.0f;
+            polishLevel = 0.80f;
+            weightKg = Mathf.Clamp(weightKg, 2.2f, 4.5f);
+            isInitialized = true;
+
+            quality.rarity = JadeRarity.CelestialEmerald;
+            quality.translucency = 0.98f;
+            quality.purity = 0.99f;
+            quality.crackSeverity = 0f;
+            quality.primaryColor = JadeRelicUtility.GetPrimaryColor(relic);
+            quality.veinColor = JadeRelicUtility.GetVeinColor(relic);
+            quality.basePricePerKg = JadeRelicUtility.GetBaseValue(relic) / Mathf.Max(1f, weightKg);
+
+            ApplyCraftedFormMesh(CraftedForm.DeityRelic, relic);
             UpdateWindowPatchVisual();
             ApplyVisualProperties();
             PushLocalStateToNetwork();
@@ -547,15 +597,22 @@ namespace SeekingForJade.Jade
         {
             if (IsSpawned && !IsServer) return;
 
-            if (boostRarity && quality.rarity < JadeRarity.ImperialGlass)
+            if (boostRarity && JadeRarityUtility.GetTierRank(quality.rarity) < JadeRarityUtility.GetTierRank(JadeRarity.CelestialEmerald))
             {
-                quality = JadeQuality.Generate(quality.rarity + 1, rockSeed ^ 0x5F3759);
+                quality = JadeQuality.Generate(JadeRarityUtility.GetNextRarityUp(quality.rarity), rockSeed ^ 0x5F3759);
                 if (rockData != null)
                 {
                     quality.translucency = Mathf.Clamp01(quality.translucency + rockData.translucencyBonus);
                     quality.purity = Mathf.Clamp01(quality.purity + rockData.purityBonus);
                     quality.crackSeverity = Mathf.Clamp01(quality.crackSeverity + rockData.crackRiskModifier);
                 }
+            }
+
+            if (boostRarity && quality.rarity != JadeRarity.BrickStone && modifiers == JadeModifier.None)
+            {
+                bool nightActive = SeekingForJade.Environment.DayNightCycleManager.Instance != null &&
+                                   SeekingForJade.Environment.DayNightCycleManager.Instance.IsNightMarketActive;
+                modifiers = JadeModifierUtility.RollModifiers(rockSeed ^ 0x9E3779, boulderOrigin, nightActive, 0.45f);
             }
 
             if (extraValueMultiplier > 1.0f)
@@ -635,11 +692,14 @@ namespace SeekingForJade.Jade
             craftedForm = CraftedForm.RawBoulder;
             craftQuality = 1f;
             hasCoreDrilled = false;
+            modifiers = JadeModifier.None;
+            relicType = JadeDeityRelic.None;
             currentMeshSeed = 0;
             appliedSliceNormal = Vector3.zero;
             appliedSlicePoint = Vector3.zero;
             appliedSliceSide = true;
             appliedCraftedForm = CraftedForm.RawBoulder;
+            appliedRelicType = JadeDeityRelic.None;
 
             if (TryGetComponent<MeshFilter>(out var filter) && rockSeed != 0)
             {
@@ -676,6 +736,19 @@ namespace SeekingForJade.Jade
                 originValueMultiplier = 1.0f;
             }
 
+            if (quality.rarity != JadeRarity.BrickStone)
+            {
+                float relicLuck = SeekingForJade.Economy.TrophyShowcaseStation.GetRelicModifierLuckBonus();
+                float dataLuck = rockData != null ? rockData.modifierChanceBonus : 0f;
+                bool isNightMarket = SeekingForJade.Environment.DayNightCycleManager.Instance != null &&
+                                     SeekingForJade.Environment.DayNightCycleManager.Instance.IsNightMarketActive;
+                modifiers = JadeModifierUtility.RollModifiers(seed, boulderOrigin, isNightMarket, relicLuck + dataLuck);
+                if ((modifiers & JadeModifier.FrostCore) != 0)
+                {
+                    quality.translucency = Mathf.Clamp01(quality.translucency + 0.08f);
+                }
+            }
+
             if (TryGetComponent<RockImpactBreaker>(out var breaker))
             {
                 breaker.ResetBreaker();
@@ -705,6 +778,8 @@ namespace SeekingForJade.Jade
             craftedForm = parent.craftedForm == CraftedForm.RawBoulder ? CraftedForm.CutSlab : parent.craftedForm;
             craftQuality = parent.craftQuality;
             hasCoreDrilled = parent.hasCoreDrilled;
+            modifiers = parent.modifiers;
+            relicType = parent.relicType;
             isInitialized = true;
             sliceLocalPoint = parent.sliceLocalPoint;
             sliceLocalNormal = parent.sliceLocalNormal;
@@ -793,14 +868,14 @@ namespace SeekingForJade.Jade
             haloTimer = 0.15f;
         }
 
-        private void ApplyCraftedFormMesh(CraftedForm form)
+        private void ApplyCraftedFormMesh(CraftedForm form, JadeDeityRelic relic = JadeDeityRelic.None)
         {
-            if (appliedCraftedForm == form && TryGetComponent<MeshFilter>(out var checkFilter) && checkFilter.sharedMesh != null)
+            if (appliedCraftedForm == form && appliedRelicType == relic && TryGetComponent<MeshFilter>(out var checkFilter) && checkFilter.sharedMesh != null)
             {
                 return;
             }
 
-            Mesh craftedMesh = LapidaryMeshGenerator.GenerateForForm(form);
+            Mesh craftedMesh = LapidaryMeshGenerator.GenerateForForm(form, relic);
             if (craftedMesh == null) return;
 
             if (TryGetComponent<MeshFilter>(out var mf))
@@ -823,6 +898,7 @@ namespace SeekingForJade.Jade
             }
 
             appliedCraftedForm = form;
+            appliedRelicType = relic;
         }
 
         private void UpdateWindowPatchVisual()
@@ -868,6 +944,44 @@ namespace SeekingForJade.Jade
             windowPatchObj.SetActive(true);
         }
 
+        public static void ApplyJadeMaterialProperties(MeshRenderer renderer, int submeshIndex, RockNetworkState state, bool setBaseColor, MaterialPropertyBlock blockBuffer = null)
+        {
+            if (renderer == null) return;
+
+            MaterialPropertyBlock block = blockBuffer ?? new MaterialPropertyBlock();
+            float smoothness = Mathf.Lerp(0.45f, 0.98f, state.PolishLevel);
+
+            JadeModifierUtility.GetVisualAccent(state.Modifiers, out Color accentColor, out float shimmerIntensity, out float veinScaleMult);
+            float relicStrength = state.RelicType != JadeDeityRelic.None ? 1.0f : 0.0f;
+            if (relicStrength > 0.5f && shimmerIntensity < 0.65f)
+            {
+                shimmerIntensity = 0.65f;
+                accentColor = JadeRelicUtility.GetAuraLightColor(state.RelicType);
+            }
+
+            if (submeshIndex >= 0) renderer.GetPropertyBlock(block, submeshIndex);
+            else renderer.GetPropertyBlock(block);
+
+            if (setBaseColor)
+            {
+                block.SetColor("_BaseColor", state.PrimaryColor);
+                block.SetColor("_Color", state.PrimaryColor);
+            }
+            block.SetColor("_JadePrimaryColor", state.PrimaryColor);
+            block.SetColor("_JadeVeinColor", state.VeinColor);
+            block.SetFloat("_JadeTranslucency", state.Translucency);
+            block.SetFloat("_JadePurity", state.Purity);
+            block.SetFloat("_JadeCracks", state.CrackSeverity);
+            block.SetFloat("_Smoothness", smoothness);
+            block.SetColor("_ModifierAccentColor", accentColor);
+            block.SetFloat("_ModifierShimmer", shimmerIntensity);
+            block.SetFloat("_VeinScale", 8.0f * veinScaleMult);
+            block.SetFloat("_RelicAuraStrength", relicStrength);
+
+            if (submeshIndex >= 0) renderer.SetPropertyBlock(block, submeshIndex);
+            else renderer.SetPropertyBlock(block);
+        }
+
         public void ApplyVisualProperties()
         {
             if (meshRenderer == null)
@@ -876,73 +990,33 @@ namespace SeekingForJade.Jade
             if (propertyBlock == null)
                 propertyBlock = new MaterialPropertyBlock();
 
-            float smoothness = Mathf.Lerp(0.45f, 0.98f, polishLevel);
+            RockNetworkState snapshot = CaptureNetworkState();
+            bool isSolidJadePiece = CraftedFormUtility.IsSolidJadeForm(craftedForm);
 
-            meshRenderer.GetPropertyBlock(propertyBlock);
-            propertyBlock.SetColor("_JadePrimaryColor", quality.primaryColor);
-            propertyBlock.SetColor("_JadeVeinColor", quality.veinColor);
-            propertyBlock.SetFloat("_JadeTranslucency", quality.translucency);
-            propertyBlock.SetFloat("_JadePurity", quality.purity);
-            propertyBlock.SetFloat("_JadeCracks", quality.crackSeverity);
-            propertyBlock.SetFloat("_Smoothness", smoothness);
-            meshRenderer.SetPropertyBlock(propertyBlock);
-
-            bool isSolidJadePiece = craftedForm == CraftedForm.CylindricalCore ||
-                                    craftedForm == CraftedForm.CarvedPendant ||
-                                    craftedForm == CraftedForm.CarvedBangle;
+            ApplyJadeMaterialProperties(meshRenderer, -1, snapshot, setBaseColor: false, propertyBlock);
 
             if (isSolidJadePiece)
             {
-                MaterialPropertyBlock solidBlock = new MaterialPropertyBlock();
-                meshRenderer.GetPropertyBlock(solidBlock, 0);
-                solidBlock.SetColor("_BaseColor", quality.primaryColor);
-                solidBlock.SetColor("_Color", quality.primaryColor);
-                solidBlock.SetColor("_JadePrimaryColor", quality.primaryColor);
-                solidBlock.SetColor("_JadeVeinColor", quality.veinColor);
-                solidBlock.SetFloat("_JadeTranslucency", quality.translucency);
-                solidBlock.SetFloat("_JadePurity", quality.purity);
-                solidBlock.SetFloat("_JadeCracks", quality.crackSeverity);
-                solidBlock.SetFloat("_Smoothness", smoothness);
-                meshRenderer.SetPropertyBlock(solidBlock, 0);
+                ApplyJadeMaterialProperties(meshRenderer, 0, snapshot, setBaseColor: true, propertyBlock);
             }
             else if (isTapeWrapped)
             {
-                MaterialPropertyBlock crustBlock = new MaterialPropertyBlock();
-                meshRenderer.GetPropertyBlock(crustBlock, 0);
-                Color tapeColor = new Color(0.92f, 0.72f, 0.18f, 1.0f);
-                crustBlock.SetColor("_BaseColor", tapeColor);
-                crustBlock.SetColor("_Color", tapeColor);
-                crustBlock.SetFloat("_Smoothness", 0.75f);
-                meshRenderer.SetPropertyBlock(crustBlock, 0);
+                meshRenderer.GetPropertyBlock(propertyBlock, 0);
+                Color tapeColor = new Color(0.82f, 0.64f, 0.16f, 1.0f);
+                propertyBlock.SetColor("_BaseColor", tapeColor);
+                propertyBlock.SetColor("_Color", tapeColor);
+                propertyBlock.SetFloat("_Smoothness", 0.72f);
+                meshRenderer.SetPropertyBlock(propertyBlock, 0);
             }
 
             if (isSliced && !isSolidJadePiece && meshRenderer.sharedMaterials != null && meshRenderer.sharedMaterials.Length > 1)
             {
-                MaterialPropertyBlock capBlock = new MaterialPropertyBlock();
-                meshRenderer.GetPropertyBlock(capBlock, 1);
-                capBlock.SetColor("_BaseColor", quality.primaryColor);
-                capBlock.SetColor("_Color", quality.primaryColor);
-                capBlock.SetColor("_JadePrimaryColor", quality.primaryColor);
-                capBlock.SetColor("_JadeVeinColor", quality.veinColor);
-                capBlock.SetFloat("_JadeTranslucency", quality.translucency);
-                capBlock.SetFloat("_JadePurity", quality.purity);
-                capBlock.SetFloat("_JadeCracks", quality.crackSeverity);
-                capBlock.SetFloat("_Smoothness", smoothness);
-                meshRenderer.SetPropertyBlock(capBlock, 1);
+                ApplyJadeMaterialProperties(meshRenderer, 1, snapshot, setBaseColor: true, propertyBlock);
             }
 
             if (windowPatchRenderer != null && windowPatchObj != null && windowPatchObj.activeSelf)
             {
-                MaterialPropertyBlock winBlock = new MaterialPropertyBlock();
-                windowPatchRenderer.GetPropertyBlock(winBlock);
-                winBlock.SetColor("_BaseColor", quality.primaryColor);
-                winBlock.SetColor("_JadePrimaryColor", quality.primaryColor);
-                winBlock.SetColor("_JadeVeinColor", quality.veinColor);
-                winBlock.SetFloat("_JadeTranslucency", quality.translucency);
-                winBlock.SetFloat("_JadePurity", quality.purity);
-                winBlock.SetFloat("_JadeCracks", quality.crackSeverity);
-                winBlock.SetFloat("_Smoothness", smoothness);
-                windowPatchRenderer.SetPropertyBlock(winBlock);
+                ApplyJadeMaterialProperties(windowPatchRenderer, -1, snapshot, setBaseColor: true, propertyBlock);
             }
         }
 
@@ -969,33 +1043,43 @@ namespace SeekingForJade.Jade
 
         public int GetEstimatedValue()
         {
+            float polishMult = Mathf.Lerp(1.0f, 1.35f, polishLevel);
+            float modifierMult = JadeModifierUtility.GetTotalValueMultiplier(modifiers);
+
+            if (IsDeityRelic)
+            {
+                float relicBase = JadeRelicUtility.GetBaseValue(relicType);
+                return Mathf.Max(500, Mathf.RoundToInt(relicBase * polishMult * modifierMult));
+            }
+
             float exposedRatio = (isSliced || craftedForm != CraftedForm.RawBoulder)
                 ? 1.0f
                 : (hasWindow ? Mathf.Lerp(0.45f, 0.80f, windowQuality) : 0.20f);
 
-            float craftMult = craftedForm switch
-            {
-                CraftedForm.CylindricalCore => Mathf.Lerp(1.8f, 2.6f, craftQuality),
-                CraftedForm.CarvedPendant => Mathf.Lerp(3.0f, 5.5f, craftQuality),
-                CraftedForm.CarvedBangle => Mathf.Lerp(6.0f, 10.0f, craftQuality),
-                _ => 1.0f
-            };
-
-            float polishMult = Mathf.Lerp(1.0f, 1.35f, polishLevel);
+            float craftMult = CraftedFormUtility.GetValueMultiplier(craftedForm, craftQuality);
             float originMult = originValueMultiplier > 0.01f ? originValueMultiplier : 1.0f;
-            return quality.CalculateValue(weightKg, exposedRatio, cutEfficiency * craftMult * polishMult * originMult);
+            return quality.CalculateValue(weightKg, exposedRatio, cutEfficiency * craftMult * polishMult * originMult * modifierMult);
         }
 
         public string GetDisplayLabel()
         {
+            if (IsDeityRelic)
+            {
+                string relicTitle = $"[RELIC] {JadeRelicUtility.GetDisplayName(relicType)}";
+                return polishLevel >= 0.95f ? $"{relicTitle} [Mirror Polish]" : relicTitle;
+            }
+
+            string rarityName = JadeRarityUtility.GetDisplayName(quality.rarity);
             string baseLabel = craftedForm switch
             {
-                CraftedForm.CarvedBangle => $"{quality.rarity} Jade Bangle",
-                CraftedForm.CarvedPendant => $"{quality.rarity} Jade Pendant",
-                CraftedForm.CylindricalCore => $"{quality.rarity} Jade Core",
-                CraftedForm.CutSlab => $"{quality.rarity} Jade Slab",
-                _ => hasWindow ? $"Windowed {quality.rarity} Boulder" : $"{quality.rarity}"
+                CraftedForm.RawBoulder => hasWindow ? $"Windowed {rarityName} Boulder" : $"{rarityName}",
+                _ => $"{rarityName} {CraftedFormUtility.GetDisplayName(craftedForm)}"
             };
+
+            if (HasExposedJade && modifiers != JadeModifier.None)
+            {
+                baseLabel += $" [{JadeModifierUtility.GetShortTags(modifiers)}]";
+            }
 
             if (polishLevel >= 0.95f)
             {
@@ -1003,6 +1087,19 @@ namespace SeekingForJade.Jade
             }
 
             return baseLabel;
+        }
+
+        public string GetGemologicalLoreSummary()
+        {
+            if (IsDeityRelic)
+            {
+                return JadeRelicUtility.GetLoreNote(relicType);
+            }
+            if (modifiers != JadeModifier.None)
+            {
+                return JadeModifierUtility.GetLoreNote(modifiers);
+            }
+            return JadeRarityUtility.GetLoreNote(quality.rarity);
         }
 
         private static Material LoadJadeInternalMaterial()

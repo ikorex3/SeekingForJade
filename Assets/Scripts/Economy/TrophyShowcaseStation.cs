@@ -30,6 +30,49 @@ namespace SeekingForJade.Economy
             return Instance != null ? Instance.GetTotalPrestigeBonusPercent() : 0;
         }
 
+        public static bool HasMountedRelic(JadeDeityRelic relic)
+        {
+            if (relic == JadeDeityRelic.None || Instance == null) return false;
+            for (int i = 0; i < SlotCount; i++)
+            {
+                RockNetworkState s = Instance.GetSlotState(i);
+                if (s.IsInitialized && s.RelicType == relic) return true;
+            }
+            return false;
+        }
+
+        public static int GetRelicAppraisalBonusPercent()
+        {
+            return HasMountedRelic(JadeDeityRelic.JadeDragonSeal) ? 20 : 0;
+        }
+
+        public static float GetRelicModifierLuckBonus()
+        {
+            return HasMountedRelic(JadeDeityRelic.CelestialLotusOrb) ? 0.15f : 0f;
+        }
+
+        public static float GetRelicEventFrequencyMultiplier()
+        {
+            return HasMountedRelic(JadeDeityRelic.EmperorsPhoenixFan) ? 1.25f : 1.0f;
+        }
+
+        public static string GetActiveRelicAuraSummary()
+        {
+            System.Text.StringBuilder sb = new System.Text.StringBuilder(96);
+            if (HasMountedRelic(JadeDeityRelic.JadeDragonSeal)) sb.Append("Dragon Seal (+20% Appraisals)");
+            if (HasMountedRelic(JadeDeityRelic.CelestialLotusOrb))
+            {
+                if (sb.Length > 0) sb.Append(" · ");
+                sb.Append("Lotus Orb (+15% Trait Luck)");
+            }
+            if (HasMountedRelic(JadeDeityRelic.EmperorsPhoenixFan))
+            {
+                if (sb.Length > 0) sb.Append(" · ");
+                sb.Append("Phoenix Fan (+25% Hotspots)");
+            }
+            return sb.Length > 0 ? sb.ToString() : "None (Showcase a Deity Relic to activate)";
+        }
+
         [Header("Pedestal Setup")]
         [SerializeField] private Transform[] pedestalDisplayPoints = new Transform[SlotCount];
         [SerializeField] private Collider[] pedestalColliders = new Collider[SlotCount];
@@ -195,13 +238,15 @@ namespace SeekingForJade.Economy
         public static int GetPrestigeBonusForState(RockNetworkState s)
         {
             if (!s.IsInitialized) return 0;
+            if (s.CraftedForm == CraftedForm.FlawedCarving) return 0;
+            if (s.RelicType != JadeDeityRelic.None) return 5;
 
-            bool isJewelry = s.CraftedForm == CraftedForm.CarvedBangle || s.CraftedForm == CraftedForm.CarvedPendant;
-            if (s.Rarity == JadeRarity.ImperialGlass || (isJewelry && s.PolishLevel >= 0.90f))
+            bool isJewelry = CraftedFormUtility.IsHeirloomJewelry(s.CraftedForm);
+            if (JadeRarityUtility.IsAtLeast(s.Rarity, JadeRarity.ImperialGlass) || (isJewelry && s.PolishLevel >= 0.90f))
             {
                 return 4;
             }
-            if (s.Rarity >= JadeRarity.Lavender || isJewelry || s.CraftedForm == CraftedForm.CylindricalCore)
+            if (JadeRarityUtility.IsAtLeast(s.Rarity, JadeRarity.Lavender) || isJewelry || s.CraftedForm == CraftedForm.CylindricalCore)
             {
                 return 3;
             }
@@ -213,7 +258,7 @@ namespace SeekingForJade.Economy
             if (slotIndex < 0 || slotIndex >= SlotCount) return "";
 
             int totalBonus = GetTotalPrestigeBonusPercent();
-            string prestigeTag = totalBonus > 0 ? $"  (Active Trophy Bonus: +{totalBonus}%)" : "";
+            string prestigeTag = totalBonus > 0 ? $"  (Trophy +{totalBonus}%)" : "";
             RockNetworkState state = GetSlotState(slotIndex);
 
             if (carriedRock != null)
@@ -224,7 +269,13 @@ namespace SeekingForJade.Economy
                 }
                 if (!carriedRock.HasExposedJade)
                 {
-                    return $"Trophy Pedestal #{slotIndex + 1} requires exposed or crafted jade (grind window, saw, or carve first)";
+                    return $"Trophy Pedestal #{slotIndex + 1} requires exposed, crafted jade, or a Deity Relic";
+                }
+
+                if (carriedRock.IsDeityRelic)
+                {
+                    string auraDesc = JadeRelicUtility.GetAuraTitle(carriedRock.RelicType);
+                    return $"[E] Mount RELIC {JadeRelicUtility.GetDisplayName(carriedRock.RelicType)} on Pedestal #{slotIndex + 1} ({auraDesc} +5% Prestige)";
                 }
 
                 int slotPct = GetPrestigeBonusForState(carriedRock.CaptureNetworkState());
@@ -233,10 +284,13 @@ namespace SeekingForJade.Economy
 
             if (state.IsInitialized)
             {
-                return $"[E] Retrieve {FormatSlotTitle(state)} from Pedestal #{slotIndex + 1}{prestigeTag}";
+                string auraNote = state.RelicType != JadeDeityRelic.None
+                    ? $"  [Aura Active: {JadeRelicUtility.GetAuraShortTag(state.RelicType)}]"
+                    : "";
+                return $"[E] Retrieve {FormatSlotTitle(state)} from Pedestal #{slotIndex + 1}{auraNote}{prestigeTag}";
             }
 
-            return $"Trophy Pedestal #{slotIndex + 1} Empty — Carry crafted or cut jade here to showcase (+2% to +4% Prestige){prestigeTag}";
+            return $"Trophy Pedestal #{slotIndex + 1} Empty — Mount crafted jade or Relics of the Jade Deity{prestigeTag}";
         }
 
         public void MountOrRetrieveLocal(int slotIndex, PlayerInteraction player)
@@ -410,15 +464,12 @@ namespace SeekingForJade.Economy
             MeshRenderer mr = preview.AddComponent<MeshRenderer>();
             MaterialPropertyBlock block = new MaterialPropertyBlock();
 
-            bool isCrafted = state.CraftedForm == CraftedForm.CylindricalCore ||
-                             state.CraftedForm == CraftedForm.CarvedPendant ||
-                             state.CraftedForm == CraftedForm.CarvedBangle;
-
+            bool isSolidJade = CraftedFormUtility.IsSolidJadeForm(state.CraftedForm);
             Material jadeMat = LoadJadeInternalMaterial();
 
-            if (isCrafted)
+            if (isSolidJade)
             {
-                mf.sharedMesh = LapidaryMeshGenerator.GenerateForForm(state.CraftedForm);
+                mf.sharedMesh = LapidaryMeshGenerator.GenerateForForm(state.CraftedForm, state.RelicType);
                 mr.sharedMaterial = jadeMat;
             }
             else
@@ -438,34 +489,24 @@ namespace SeekingForJade.Economy
                 }
             }
 
-            float smoothness = Mathf.Lerp(0.45f, 0.98f, state.PolishLevel);
-            mr.GetPropertyBlock(block, 0);
-            block.SetColor("_JadePrimaryColor", state.PrimaryColor);
-            block.SetColor("_JadeVeinColor", state.VeinColor);
-            block.SetFloat("_JadeTranslucency", state.Translucency);
-            block.SetFloat("_JadePurity", state.Purity);
-            block.SetFloat("_JadeCracks", state.CrackSeverity);
-            block.SetFloat("_Smoothness", smoothness);
-            if (isCrafted)
-            {
-                block.SetColor("_BaseColor", state.PrimaryColor);
-                block.SetColor("_Color", state.PrimaryColor);
-            }
-            mr.SetPropertyBlock(block, 0);
+            ProceduralRock.ApplyJadeMaterialProperties(mr, 0, state, setBaseColor: isSolidJade, block);
 
-            if (!isCrafted && mr.sharedMaterials != null && mr.sharedMaterials.Length > 1)
+            if (!isSolidJade && mr.sharedMaterials != null && mr.sharedMaterials.Length > 1)
             {
-                MaterialPropertyBlock capBlock = new MaterialPropertyBlock();
-                mr.GetPropertyBlock(capBlock, 1);
-                capBlock.SetColor("_BaseColor", state.PrimaryColor);
-                capBlock.SetColor("_Color", state.PrimaryColor);
-                capBlock.SetColor("_JadePrimaryColor", state.PrimaryColor);
-                capBlock.SetColor("_JadeVeinColor", state.VeinColor);
-                capBlock.SetFloat("_JadeTranslucency", state.Translucency);
-                capBlock.SetFloat("_JadePurity", state.Purity);
-                capBlock.SetFloat("_JadeCracks", state.CrackSeverity);
-                capBlock.SetFloat("_Smoothness", smoothness);
-                mr.SetPropertyBlock(capBlock, 1);
+                ProceduralRock.ApplyJadeMaterialProperties(mr, 1, state, setBaseColor: true, block);
+            }
+
+            if (state.RelicType != JadeDeityRelic.None)
+            {
+                GameObject auraObj = new GameObject("RelicAuraLight");
+                auraObj.transform.SetParent(preview.transform, false);
+                auraObj.transform.localPosition = new Vector3(0f, 0.25f, 0f);
+                Light auraLight = auraObj.AddComponent<Light>();
+                auraLight.type = LightType.Point;
+                auraLight.range = 2.0f;
+                auraLight.intensity = 0.85f;
+                auraLight.shadows = LightShadows.None;
+                auraLight.color = JadeRelicUtility.GetAuraLightColor(state.RelicType);
             }
 
             previewObjects[slotIndex] = preview;
@@ -491,15 +532,14 @@ namespace SeekingForJade.Economy
 
         private static string FormatSlotTitle(RockNetworkState s)
         {
-            string form = s.CraftedForm switch
+            if (s.RelicType != JadeDeityRelic.None)
             {
-                CraftedForm.CarvedBangle => "Jade Bangle",
-                CraftedForm.CarvedPendant => "Jade Pendant",
-                CraftedForm.CylindricalCore => "Jade Core",
-                CraftedForm.CutSlab => "Cut Slab",
-                _ => "Windowed Boulder"
-            };
-            return $"{s.Rarity} {form}";
+                return $"RELIC: {JadeRelicUtility.GetDisplayName(s.RelicType)}";
+            }
+
+            string rarityName = JadeRarityUtility.GetDisplayName(s.Rarity);
+            string form = CraftedFormUtility.GetDisplayName(s.CraftedForm);
+            return $"{rarityName} {form}";
         }
 
         [ClientRpc]

@@ -1,5 +1,7 @@
 using System;
+using SeekingForJade.Economy;
 using SeekingForJade.Jade;
+using SeekingForJade.UI;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -178,7 +180,30 @@ namespace SeekingForJade.Environment
                     rockComp.ServerApplyHotspotBonus(boostRarity: true, extraValueMultiplier: 1.0f);
                 }
 
-                SeekingForJade.Economy.JadeCompendiumManager.Instance?.ServerRecordRockDiscovery(rockComp, false);
+                float relicMult = rawRockData != null ? rawRockData.relicChanceMultiplier : 1.0f;
+                JadeDeityRelic rolledRelic = JadeRelicUtility.TryRollRelicDiscovery(
+                    randomSeed ^ 0x77123,
+                    (int)zoneId,
+                    currentHotspot != MiningHotspotType.None,
+                    TrophyShowcaseStation.GetRelicModifierLuckBonus(),
+                    relicMult
+                );
+                if (rolledRelic != JadeDeityRelic.None)
+                {
+                    rockComp.ServerConfigureAsDeityRelic(rolledRelic);
+                    string relicTitle = JadeRelicUtility.GetDisplayName(rolledRelic);
+                    string auraDesc = JadeRelicUtility.GetAuraTitle(rolledRelic);
+                    if (IsSpawned)
+                    {
+                        BroadcastRelicDiscoveryClientRpc(relicTitle, auraDesc);
+                    }
+                    else
+                    {
+                        GameHUD.EnsureExists().ShowToast($"MYTHIC DISCOVERY: {relicTitle}! (Trophy Aura: {auraDesc})", true, 5.2f);
+                    }
+                }
+
+                JadeCompendiumManager.Instance?.ServerRecordRockDiscovery(rockComp, rolledRelic != JadeDeityRelic.None);
             }
 
             if (currentHotspot != MiningHotspotType.None)
@@ -197,6 +222,12 @@ namespace SeekingForJade.Environment
 
             OnMined?.Invoke();
             return true;
+        }
+
+        [ClientRpc]
+        private void BroadcastRelicDiscoveryClientRpc(string relicTitle, string auraDesc)
+        {
+            GameHUD.EnsureExists().ShowToast($"MYTHIC DISCOVERY: {relicTitle}! (Trophy Aura: {auraDesc})", true, 5.2f);
         }
 
         public string GetPromptText()

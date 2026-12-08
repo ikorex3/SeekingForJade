@@ -2,6 +2,19 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-08] - Milestone 11: Master Lapidary Forms, Rich Jade Taxonomy & Relics of the Jade Deity
+**Branch**: `fannulain-branch`
+- **Unified Master Carving Workshop & Watertight Meshes (`CarvingLatheStation.cs`, `LapidaryMeshGenerator.cs`, `PlayerInteraction.cs`)**:
+  - Expanded `CarvingLatheStation` to cycle 6 blueprints via `[R]` before Pass 1 (`Pendant` `3x–5.5x`, `SignetRing` `4x–6.8x`, `Bangle` `6x–10x`, `JadeNecklace` `7x–11.2x`, `JadeFigurine` `8.5x–12.8x`, `CeremonialHat` `9.5x–14x`) with escalating pass counts (`3–6`) and chisel speeds (`1.15–1.85`).
+  - Authored watertight, outward-winding (`EnsureOutwardShell`) flat-shaded procedural meshes for `CarvedRing`, `CarvedNecklace`, `CarvedFigurine`, `CarvedCeremonialHat`, `FlawedCarving`, `JadeDragonSeal`, `CelestialLotusOrb`, and `EmperorsPhoenixFan`, plus fixed `CarvedPendant` face winding and added cached mesh reuse.
+  - Implemented the `< 40%` precision chisel failure outcome (`CraftedForm.FlawedCarving`, `0.60x–0.85x` value, excluded from Exam crafting credit & Trophy prestige) with bespoke Master Chen teasing commentary (`JadeTraderNPC.cs`).
+- **Expanded Origins, Rarities & Stackable Jade Modifiers (`JadeQuality.cs`, `RockData.cs`, `ProceduralRock.cs`, `JadeInternalURP.shader`)**:
+  - Added 2 new geological origins (`SnowPeakVein`, `ImperialSanctum`), 2 crust materials (`M_Crust_SnowPeak.mat`, `M_Crust_ImperialSanctum.mat`), and 2 `RockData` assets (`SnowPeakFrostBoulder.asset`, `ImperialSanctumBoulder.asset`) wired into `Quarry_Outcrop_3`, `LaoKeng_Outcrop_3`, and `VipAuctionHouse`.
+  - Added 3 new rarity tiers (`IceWhite`, `HoneyAmber`, `CelestialEmerald`) with `JadeRarityUtility` logical tier ranking, plus `[Flags] JadeModifier` (`StarlightFlecked`, `DragonVein`, `FrostCore`, `ThunderCharged`, `AncientMoss`, `Moonlit`) with biome/night-market rolling, stacking value synergies (`1.12x` / `1.28x`), flashlight trait/lore readouts (`GameHUD.cs`), and custom shimmer/Fresnel shader accents (`JadeInternalURP.shader`, `ProceduralRock.ApplyJadeMaterialProperties`).
+- **Relics of the Jade Deity, Trophy Auras & Compendium/Save Integration (`MiningPile.cs`, `TrophyShowcaseStation.cs`, `MiningHotspotManager.cs`, `QuestManager.cs`, `BazaarHandcart.cs`, `JadeCompendiumManager.cs`, `GameMenuController.cs`, `SaveSlotManager.cs`)**:
+  - Added mythic Relic drops on quarry mining (`JadeDragonSeal`, `CelestialLotusOrb`, `EmperorsPhoenixFan`, `\$7,500–\$10,200` base value) that players can sell to Master Chen or mount on `TrophyShowcaseStation` to activate room-wide co-op buffs (`+20%` Appraisal Value, `+15%` Rare Trait Luck, `+25%` Hotspot Frequency & Lucky Vein odds).
+  - Updated `QuestManager`, `BazaarHandcart`, `JadeCompendiumManager` (`netModifierMask`, `netRelicMask`), the 3-column `CompendiumPanel`, and `SaveSlotManager` JSON serialization with backwards-compatible records.
+
 ### [2026-12-08] - Milestone 10 (Follow-Up QA Polish): Tree Normals, Seamless Paths, Biome Colliders & Night Lanterns
 **Branch**: `fannulain-branch`
 - **Procedural Meshes & Terrain (`LowPolyMeshGenerator.cs`)**:

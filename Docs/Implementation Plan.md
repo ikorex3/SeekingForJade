@@ -128,19 +128,20 @@
   - Removed the cramped counter-top scale plate and decorative prop colliders from `TraderStall`, spaced `MarketSlot_0..3` evenly, shifted `TrophyShowcaseStand` to `(7.4, 0, 10.1)`, and built a dedicated standalone **`AppraisalSideCounter`** at `(9.45, 0, 7.85)`.
   - Built a sculpted animated two-pan brass balance scale (smoothly tilting `ScaleBeamPivot` with self-leveling `ScaleLeftPan`/`ScaleRightPan`), velvet weighing mat, desk lamp, direct `[E]` placement while carrying jade (`RequestPlaceCarriedRockOnScaleServerRpc`), zero-GC `Physics.OverlapSphereNonAlloc` scale collection, and isolated `[E]` selling retaining Master Chen's animated appraisal reactions and Trophy Prestige bonuses.
 
-## Milestone 11: Master Lapidary Forms, Rich Jade Taxonomy & Relics of the Jade Deity ⏳
+## Milestone 11: Master Lapidary Forms, Rich Jade Taxonomy & Relics of the Jade Deity ✅
 > **Goal**: Deepen crafting mastery and gemological discovery with richer final forms, meaningful mini-game consequences, stackable jade modifiers, and mythic Relics.
 
-- [ ] **Expanded Master Carving Workshop (`CarvingLatheStation.cs`, `LapidaryMeshGenerator.cs`)**:
-  - Expand the existing Carving Lathe into a unified **Master Carving Workshop** (avoiding extra courtyard station clutter) supporting selectable final form blueprints: **Pendant**, **Bangle/Bracelet**, **Signet Ring**, **Jade Chain/Necklace**, **Jade Figurine/Statuette**, and **Ceremonial Jade Hat**.
-  - Author watertight faceted low-poly procedural meshes (`LapidaryMeshGenerator`) and distinct value multipliers (`3x–14x`) for every crafted form replicated via `RockNetworkState.CraftedForm`.
-- [ ] **Mini-Game Failure Outcome (`FlawedCarving`)**:
-  - Failing precision chisel passes below the quality threshold (`< 40%`) chips the workpiece into an asymmetric, humorous **Flawed / Abstract Carving** (`CraftedForm.FlawedCarving`, `0.60x–0.85x` value multiplier) with bespoke Master Chen commentary instead of awarding a high-multiplier heirloom.
-- [ ] **Expanded Origins, Rarities, Stackable Modifiers & Gemological Lore (`RockData.cs`, `JadeQuality.cs`)**:
-  - Add new origins, rarity tiers, and stackable **Jade Modifiers** (`Starlight-Flecked`, `Dragon-Vein`, `Frost-Core`, `Thunder-Charged`, `Ancient-Moss`, `Moonlit`) with descriptive lore cards, custom shader/MaterialPropertyBlock accents, and multiplicative valuation synergies.
-- [ ] **Relics of the Jade Deity (`ProceduralRock.cs`, `TrophyShowcaseStation.cs`)**:
-  - Introduce ultra-rare mythic discoveries (`~0.5%–1.5%` drop chance, e.g., *Jade Dragon Seal*, *Celestial Lotus Orb*, *Emperor's Phoenix Fan*) featuring unique ceremonial meshes and massive base value (`$6,000+`).
-  - Give players a strategic co-op choice: sell a Relic for huge instant cash OR mount it on `TrophyShowcaseStand` to grant powerful team-wide passive auras (`+20%` Appraisal Value, `+15%` Rare Modifier Luck, `+25%` World Event Frequency).
+- [x] **Expanded Master Carving Workshop (`CarvingLatheStation.cs`, `LapidaryMeshGenerator.cs`, `PlayerInteraction.cs`)**:
+  - Expanded the existing Carving Lathe into a unified **Master Carving Workshop** (zero courtyard clutter) cycling 6 selectable blueprints via `[R]` before Pass 1: **Pendant** (`3x–5.5x`, 3 passes), **Signet Ring** (`4x–6.8x`, 3 passes), **Jade Bangle** (`6x–10x`, 4 passes), **Jade Chain Necklace** (`7x–11.2x`, 4 passes), **Guardian Jade Figurine** (`8.5x–12.8x`, 5 passes), and **Ceremonial Jade Hat** (`9.5x–14x`, 6 passes).
+  - Authored watertight, outward-winding flat-shaded procedural low-poly meshes (`LapidaryMeshGenerator` + `EnsureOutwardShell`) cached cleanly per form and replicated via `RockNetworkState.CraftedForm`.
+- [x] **Mini-Game Failure Outcome (`FlawedCarving`)**:
+  - Failing precision chisel passes below `40%` average quality (`FailureQualityThreshold = 0.40f`) chips the workpiece into an asymmetric, gouged **Flawed Abstract Carving** (`CraftedForm.FlawedCarving`, `0.60x–0.85x` value multiplier, excluded from Exam jewelry/Trophy Prestige progression) with distinct low-pitch audio, toast warning, and humorous Master Chen commentary (`JadeTraderNPC.cs`).
+- [x] **Expanded Origins, Rarities, Stackable Modifiers & Gemological Lore (`RockData.cs`, `JadeQuality.cs`, `ProceduralRock.cs`, `JadeInternalURP.shader`)**:
+  - Added 2 new geological origins (`SnowPeakVein`, `ImperialSanctum`) with crust materials (`M_Crust_SnowPeak.mat`, `M_Crust_ImperialSanctum.mat`) & `RockData` assets (`SnowPeakFrostBoulder.asset`, `ImperialSanctumBoulder.asset`) wired into `Quarry_Outcrop_3`, `LaoKeng_Outcrop_3`, and `VipAuctionHouse`.
+  - Added 3 new `JadeRarity` tiers (`IceWhite`, `HoneyAmber`, `CelestialEmerald` with `JadeRarityUtility` logical tier ranking) and `[Flags] JadeModifier` (`StarlightFlecked`, `DragonVein`, `FrostCore`, `ThunderCharged`, `AncientMoss`, `Moonlit`) with deterministic biome/night-market weighted rolling, multiplicative stack synergies (`1.12x` for 2 traits, `1.28x` for 3+), optical flashlight trait & lore cards (`GameHUD.cs`), and subtle shader/MaterialPropertyBlock shimmer & vein accents.
+- [x] **Relics of the Jade Deity & Trophy Auras (`ProceduralRock.cs`, `MiningPile.cs`, `TrophyShowcaseStation.cs`, `MiningHotspotManager.cs`, `JadeCompendiumManager.cs`, `SaveSlotManager.cs`)**:
+  - Added ultra-rare (`0.5%–1.5%`, scaled by zone, hotspots, luck aura, and `relicChanceMultiplier`) mythic Relic discoveries (`JadeDragonSeal` `\$7,500`, `CelestialLotusOrb` `\$8,800`, `EmperorsPhoenixFan` `\$10,200`) with sculpted ceremonial meshes, radiant Fresnel shader rims, and point-light pedestal halos.
+  - Mounting Relics on `TrophyShowcaseStation` grants `+5%` Prestige plus co-op room-wide passive auras (`+20%` Appraisal Value from Dragon Seal, `+15%` Rare Trait Luck from Lotus Orb, `+25%` Hotspot Frequency & Lucky Vein bias from Emperor's Phoenix Fan), synced across NGO, tracked in the expanded 3-column Collector's Compendium `[C]`, and persisted cleanly in `SaveSlotManager.cs`.
 
 ## Milestone 12: Living Valley Events, Tiered Hotspots & Strategic Gold Sinks ⏳
 > **Goal**: Turn the valley into an unpredictable, living world with rare timed opportunities, dramatic elemental events, and impactful long-term economic investments.

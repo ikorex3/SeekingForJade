@@ -8,11 +8,23 @@ namespace SeekingForJade.Jade
         RiverGravel = 0,
         MountainQuarry = 1,
         MoSha = 2,
-        OldMineLaoKeng = 3
+        OldMineLaoKeng = 3,
+        SnowPeakVein = 4,
+        ImperialSanctum = 5
     }
 
     public static class BoulderOriginUtility
     {
+        public static readonly BoulderOrigin[] AllOrigins =
+        {
+            BoulderOrigin.RiverGravel,
+            BoulderOrigin.MountainQuarry,
+            BoulderOrigin.MoSha,
+            BoulderOrigin.OldMineLaoKeng,
+            BoulderOrigin.SnowPeakVein,
+            BoulderOrigin.ImperialSanctum
+        };
+
         public static string GetDisplayName(BoulderOrigin origin)
         {
             return origin switch
@@ -21,6 +33,8 @@ namespace SeekingForJade.Jade
                 BoulderOrigin.MountainQuarry => "Mountain Quarry (Shan Shi)",
                 BoulderOrigin.MoSha => "Mo-Sha Black Sand",
                 BoulderOrigin.OldMineLaoKeng => "Old Mine (Lao Keng)",
+                BoulderOrigin.SnowPeakVein => "Snow Peak Vein (Xue Feng)",
+                BoulderOrigin.ImperialSanctum => "Imperial Sanctum (Long Mai)",
                 _ => "River Gravel"
             };
         }
@@ -33,6 +47,8 @@ namespace SeekingForJade.Jade
                 BoulderOrigin.MountainQuarry => "MOUNTAIN QUARRY",
                 BoulderOrigin.MoSha => "MO-SHA BLACK",
                 BoulderOrigin.OldMineLaoKeng => "OLD MINE · LAO KENG",
+                BoulderOrigin.SnowPeakVein => "SNOW PEAK VEIN",
+                BoulderOrigin.ImperialSanctum => "IMPERIAL SANCTUM",
                 _ => "RIVER GRAVEL"
             };
         }
@@ -45,6 +61,8 @@ namespace SeekingForJade.Jade
                 BoulderOrigin.MountainQuarry => "Heavy rugged rind · High weight & fissure variance",
                 BoulderOrigin.MoSha => "Black iron-sand crust · High-risk Imperial vein odds",
                 BoulderOrigin.OldMineLaoKeng => "Ancient weathered skin · Finest glass water & +35% value",
+                BoulderOrigin.SnowPeakVein => "Alpine glacial seam · High Ice-White clarity & Frost Core traits",
+                BoulderOrigin.ImperialSanctum => "Forbidden inner sanctum · Celestial Emerald & Deity Relic whispers",
                 _ => "Natural unworked jadeite boulder"
             };
         }
@@ -91,6 +109,10 @@ namespace SeekingForJade.Jade
             new RarityWeight { rarity = JadeRarity.Lavender, weight = 5 },
             new RarityWeight { rarity = JadeRarity.ImperialGlass, weight = 1 }
         };
+
+        [Header("Milestone 11 Taxonomy Bias")]
+        [Range(0f, 0.5f)] public float modifierChanceBonus = 0f;
+        [Range(0.5f, 3.0f)] public float relicChanceMultiplier = 1.0f;
 
         public JadeRarity RollRarity(int seed)
         {

@@ -10,6 +10,9 @@ Shader "SeekingForJade/JadeInternalURP"
         _Smoothness("Surface Polish Smoothness", Range(0.0, 1.0)) = 0.92
         _SubsurfaceColor("Subsurface Glow Color", Color) = (0.3, 0.9, 0.5, 1.0)
         _VeinScale("Vein Noise Scale", Float) = 8.0
+        _ModifierAccentColor("Modifier Accent Color", Color) = (0.90, 0.78, 0.36, 1.0)
+        _ModifierShimmer("Modifier Shimmer", Range(0.0, 1.0)) = 0.0
+        _RelicAuraStrength("Relic Aura Strength", Range(0.0, 1.0)) = 0.0
     }
 
     SubShader
@@ -57,11 +60,14 @@ Shader "SeekingForJade/JadeInternalURP"
                 float4 _JadePrimaryColor;
                 float4 _JadeVeinColor;
                 float4 _SubsurfaceColor;
+                float4 _ModifierAccentColor;
                 float _JadeTranslucency;
                 float _JadePurity;
                 float _JadeCracks;
                 float _Smoothness;
                 float _VeinScale;
+                float _ModifierShimmer;
+                float _RelicAuraStrength;
             CBUFFER_END
 
             // Procedural noise functions for internal jade crystal grain & veins
@@ -128,6 +134,13 @@ Shader "SeekingForJade/JadeInternalURP"
                 float3 albedo = lerp(_JadePrimaryColor.rgb, _JadeVeinColor.rgb, veinNoise);
                 albedo = lerp(albedo, float3(0.9, 0.95, 0.9), cottonMask * 0.7);
 
+                // Milestone 11: Rare jade modifier mineral veins & crystalline flecks
+                if (_ModifierShimmer > 0.001)
+                {
+                    float modVein = smoothstep(0.56, 0.84, veinNoise);
+                    albedo = lerp(albedo, _ModifierAccentColor.rgb, modVein * _ModifierShimmer * 0.52);
+                }
+
                 // Crack lines based on crack severity
                 float crackNoise = frac(fbm(input.uv * _VeinScale * 3.0) * 12.0);
                 float crackMask = smoothstep(0.05 * _JadeCracks, 0.0, abs(crackNoise - 0.5));
@@ -155,8 +168,26 @@ Shader "SeekingForJade/JadeInternalURP"
                 float fresnel = pow(1.0 - saturate(dot(normalWS, viewDirWS)), 4.0);
                 float3 ambient = SampleSH(normalWS) * albedo;
 
+                float3 modifierSparkle = float3(0.0, 0.0, 0.0);
+                if (_ModifierShimmer > 0.001)
+                {
+                    float2 cell = floor((input.uv + viewDirWS.xz * 0.18) * 34.0);
+                    float fleck = step(0.91, hash(cell));
+                    float twinkle = 0.6 + 0.4 * sin(_Time.y * 3.6 + hash(cell + 7.3) * 12.0);
+                    modifierSparkle = _ModifierAccentColor.rgb * (fleck * twinkle * _ModifierShimmer * 0.45);
+                }
+
+                float3 relicRim = float3(0.0, 0.0, 0.0);
+                if (_RelicAuraStrength > 0.001)
+                {
+                    float relicFresnel = pow(1.0 - saturate(dot(normalWS, viewDirWS)), 2.8);
+                    float pulse = 0.85 + 0.15 * sin(_Time.y * 2.2);
+                    float3 auraTint = lerp(_JadePrimaryColor.rgb, _ModifierAccentColor.rgb, 0.55);
+                    relicRim = auraTint * (relicFresnel * pulse * _RelicAuraStrength * 0.42);
+                }
+
                 float3 diffuse = albedo * mainLight.color * NdotL;
-                float3 finalColor = diffuse + sssColor * 0.5 + backSss + specular * mainLight.color + fresnel * 0.15 * _JadePrimaryColor.rgb + ambient;
+                float3 finalColor = diffuse + sssColor * 0.5 + backSss + specular * mainLight.color + fresnel * 0.15 * _JadePrimaryColor.rgb + ambient + modifierSparkle + relicRim;
 
                 return half4(finalColor, 1.0);
             }

@@ -280,7 +280,7 @@ namespace SeekingForJade.Economy
             {
                 if (rock == null) continue;
 
-                if (rock.Form == CraftedForm.CarvedPendant || rock.Form == CraftedForm.CarvedBangle)
+                if (CraftedFormUtility.IsHeirloomJewelry(rock.Form))
                 {
                     hasAnyCraftedJewelry = true;
                 }
@@ -325,7 +325,7 @@ namespace SeekingForJade.Economy
         private static bool DoesRockMatchOrder(ProceduralRock rock, CollectorOrderState order)
         {
             if (rock.Form != order.RequiredForm) return false;
-            if (rock.Quality.rarity < order.MinRarity) return false;
+            if (!JadeRarityUtility.IsAtLeast(rock.Quality.rarity, order.MinRarity)) return false;
             if (order.RequireMirrorPolish && rock.PolishLevel < 0.90f) return false;
             return true;
         }
@@ -621,13 +621,24 @@ namespace SeekingForJade.Economy
                 CraftedForm.CutSlab,
                 CraftedForm.CylindricalCore,
                 CraftedForm.CarvedPendant,
-                CraftedForm.CarvedBangle
+                CraftedForm.CarvedRing,
+                CraftedForm.CarvedBangle,
+                CraftedForm.CarvedNecklace,
+                CraftedForm.CarvedFigurine,
+                CraftedForm.CarvedCeremonialHat
             };
             CraftedForm chosenForm = forms[rng.Next(0, forms.Length)];
 
-            JadeRarity[] rarities = { JadeRarity.BeanGreen, JadeRarity.AppleGreen, JadeRarity.Lavender };
+            JadeRarity[] rarities =
+            {
+                JadeRarity.BeanGreen,
+                JadeRarity.AppleGreen,
+                JadeRarity.IceWhite,
+                JadeRarity.Lavender,
+                JadeRarity.HoneyAmber
+            };
             JadeRarity minRarity = rarities[rng.Next(0, rarities.Length)];
-            bool requirePolish = chosenForm == CraftedForm.CarvedPendant || chosenForm == CraftedForm.CarvedBangle || rng.NextDouble() < 0.4;
+            bool requirePolish = CraftedFormUtility.IsHeirloomJewelry(chosenForm) || rng.NextDouble() < 0.4;
             int bonusPct = rng.Next(3, 6) * 10; // 30%, 40%, 50%
             int flatCash = 180 + rng.Next(0, 8) * 60;
 
@@ -645,26 +656,12 @@ namespace SeekingForJade.Economy
 
         private static string FormatFormName(CraftedForm form)
         {
-            return form switch
-            {
-                CraftedForm.CutSlab => "Cut Jade Slab",
-                CraftedForm.CylindricalCore => "Jade Core",
-                CraftedForm.CarvedPendant => "Jade Pendant",
-                CraftedForm.CarvedBangle => "Jade Bangle",
-                _ => "Exposed Jade"
-            };
+            return CraftedFormUtility.GetDisplayName(form);
         }
 
         private static string FormatRarityName(JadeRarity rarity)
         {
-            return rarity switch
-            {
-                JadeRarity.BeanGreen => "Bean Green",
-                JadeRarity.AppleGreen => "Apple Green",
-                JadeRarity.Lavender => "Lavender",
-                JadeRarity.ImperialGlass => "Imperial Glass",
-                _ => "Any Jade"
-            };
+            return JadeRarityUtility.GetDisplayName(rarity);
         }
 
         private void BroadcastQuestCelebration(string announcement)

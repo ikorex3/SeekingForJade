@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa3039f8bba1d14419ab6ffb9bc319d0, type: 3}
+  m_Name: SnowPeakFrostBoulder
+  m_EditorClassIdentifier: Assembly-CSharp::SeekingForJade.Jade.RockData
+  rockName: Snow Peak Frost Boulder
+  origin: 4
+  description: Alpine frost-rimed slate stone mined near frozen peaks. Rich in Ice-White clarity and Frost Core veins.
+  originValueMultiplier: 1.28
+  translucencyBonus: 0.14
+  purityBonus: 0.1
+  crackRiskModifier: -0.04
+  isVipAuctionEligible: 1
+  minWeightKg: 2.5
+  maxWeightKg: 10.5
+  basePurchasePrice: 440
+  crustMaterial: {fileID: 2100000, guid: 34270fb2650dd5846a97ca2deb2b99c6, type: 2}
+  crustTint: {r: 0.56, g: 0.62, b: 0.68, a: 1}
+  isTapeWrappedDefault: 0
+  rarityTable:
+  - rarity: 1
+    weight: 20
+  - rarity: 2
+    weight: 24
+  - rarity: 5
+    weight: 30
+  - rarity: 3
+    weight: 14
+  - rarity: 6
+    weight: 6
+  - rarity: 4
+    weight: 5
+  - rarity: 7
+    weight: 1
+  modifierChanceBonus: 0.12
+  relicChanceMultiplier: 1.25

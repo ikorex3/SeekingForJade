@@ -47,14 +47,20 @@ namespace SeekingForJade.Core
             public bool hasCoreDrilled;
             public BoulderOrigin boulderOrigin;
             public float originValueMultiplier = 1.0f;
+            public ushort modifiers;
+            public JadeDeityRelic relicType;
 
             public static SavedRockRecord FromRock(ProceduralRock rock)
             {
-                RockNetworkState s = rock.CaptureNetworkState();
+                return FromNetworkState(rock.CaptureNetworkState(), rock.transform.position, rock.transform.rotation);
+            }
+
+            public static SavedRockRecord FromNetworkState(RockNetworkState s, Vector3 pos = default, Quaternion rot = default)
+            {
                 return new SavedRockRecord
                 {
-                    position = rock.transform.position,
-                    rotation = rock.transform.rotation,
+                    position = pos,
+                    rotation = rot,
                     rockSeed = s.RockSeed,
                     rockDataName = s.RockDataName.ToString(),
                     weightKg = s.WeightKg,
@@ -79,7 +85,9 @@ namespace SeekingForJade.Core
                     craftQuality = s.CraftQuality,
                     hasCoreDrilled = s.HasCoreDrilled,
                     boulderOrigin = s.Origin,
-                    originValueMultiplier = s.OriginValueMultiplier > 0.01f ? s.OriginValueMultiplier : 1.0f
+                    originValueMultiplier = s.OriginValueMultiplier > 0.01f ? s.OriginValueMultiplier : 1.0f,
+                    modifiers = (ushort)s.Modifiers,
+                    relicType = s.RelicType
                 };
             }
 
@@ -114,7 +122,9 @@ namespace SeekingForJade.Core
                     CraftQuality = craftQuality,
                     HasCoreDrilled = hasCoreDrilled,
                     Origin = boulderOrigin,
-                    OriginValueMultiplier = originValueMultiplier > 0.01f ? originValueMultiplier : 1.0f
+                    OriginValueMultiplier = originValueMultiplier > 0.01f ? originValueMultiplier : 1.0f,
+                    Modifiers = (JadeModifier)modifiers,
+                    RelicType = relicType
                 };
             }
         }
@@ -158,6 +168,8 @@ namespace SeekingForJade.Core
             public int compendiumFormMask;
             public int compendiumHighestSale;
             public int compendiumTotalTrophies;
+            public int compendiumModifierMask;
+            public int compendiumRelicMask;
             public float timeOfDay01 = 0.36f;
             public int curiositiesUnlockedMask;
             public int fireworkCharges;
@@ -348,7 +360,9 @@ namespace SeekingForJade.Core
                     out ActiveSave.compendiumRarityMask,
                     out ActiveSave.compendiumFormMask,
                     out ActiveSave.compendiumHighestSale,
-                    out ActiveSave.compendiumTotalTrophies
+                    out ActiveSave.compendiumTotalTrophies,
+                    out ActiveSave.compendiumModifierMask,
+                    out ActiveSave.compendiumRelicMask
                 );
             }
 
@@ -374,35 +388,7 @@ namespace SeekingForJade.Core
                 List<RockNetworkState> cartStates = BazaarHandcart.Instance.CaptureSaveRocks();
                 for (int c = 0; c < cartStates.Count; c++)
                 {
-                    RockNetworkState s = cartStates[c];
-                    ActiveSave.handcartRocks.Add(new SavedRockRecord
-                    {
-                        rockSeed = s.RockSeed,
-                        rockDataName = s.RockDataName.ToString(),
-                        weightKg = s.WeightKg,
-                        rarity = s.Rarity,
-                        translucency = s.Translucency,
-                        purity = s.Purity,
-                        crackSeverity = s.CrackSeverity,
-                        primaryColor = s.PrimaryColor,
-                        veinColor = s.VeinColor,
-                        basePricePerKg = s.BasePricePerKg,
-                        isSliced = s.IsSliced,
-                        isTapeWrapped = s.IsTapeWrapped,
-                        cutMethod = s.CutMethod,
-                        cutEfficiency = s.CutEfficiency,
-                        sliceLocalPoint = s.SliceLocalPoint,
-                        sliceLocalNormal = s.SliceLocalNormal,
-                        isPositiveSide = s.IsPositiveSide,
-                        hasWindow = s.HasWindow,
-                        windowQuality = s.WindowQuality,
-                        polishLevel = s.PolishLevel,
-                        craftedForm = s.CraftedForm,
-                        craftQuality = s.CraftQuality,
-                        hasCoreDrilled = s.HasCoreDrilled,
-                        boulderOrigin = s.Origin,
-                        originValueMultiplier = s.OriginValueMultiplier > 0.01f ? s.OriginValueMultiplier : 1.0f
-                    });
+                    ActiveSave.handcartRocks.Add(SavedRockRecord.FromNetworkState(cartStates[c]));
                 }
             }
 
@@ -419,34 +405,7 @@ namespace SeekingForJade.Core
                     ActiveSave.trophySlots.Add(new SavedTrophySlot
                     {
                         slotIndex = s,
-                        rock = new SavedRockRecord
-                        {
-                            rockSeed = slotState.RockSeed,
-                            rockDataName = slotState.RockDataName.ToString(),
-                            weightKg = slotState.WeightKg,
-                            rarity = slotState.Rarity,
-                            translucency = slotState.Translucency,
-                            purity = slotState.Purity,
-                            crackSeverity = slotState.CrackSeverity,
-                            primaryColor = slotState.PrimaryColor,
-                            veinColor = slotState.VeinColor,
-                            basePricePerKg = slotState.BasePricePerKg,
-                            isSliced = slotState.IsSliced,
-                            isTapeWrapped = slotState.IsTapeWrapped,
-                            cutMethod = slotState.CutMethod,
-                            cutEfficiency = slotState.CutEfficiency,
-                            sliceLocalPoint = slotState.SliceLocalPoint,
-                            sliceLocalNormal = slotState.SliceLocalNormal,
-                            isPositiveSide = slotState.IsPositiveSide,
-                            hasWindow = slotState.HasWindow,
-                            windowQuality = slotState.WindowQuality,
-                            polishLevel = slotState.PolishLevel,
-                            craftedForm = slotState.CraftedForm,
-                            craftQuality = slotState.CraftQuality,
-                            hasCoreDrilled = slotState.HasCoreDrilled,
-                            boulderOrigin = slotState.Origin,
-                            originValueMultiplier = slotState.OriginValueMultiplier > 0.01f ? slotState.OriginValueMultiplier : 1.0f
-                        }
+                        rock = SavedRockRecord.FromNetworkState(slotState)
                     });
                 }
             }
@@ -538,7 +497,9 @@ namespace SeekingForJade.Core
                     ActiveSave.compendiumRarityMask,
                     ActiveSave.compendiumFormMask,
                     ActiveSave.compendiumHighestSale,
-                    ActiveSave.compendiumTotalTrophies
+                    ActiveSave.compendiumTotalTrophies,
+                    ActiveSave.compendiumModifierMask,
+                    ActiveSave.compendiumRelicMask
                 );
             }
 
