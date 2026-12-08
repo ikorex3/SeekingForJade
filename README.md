@@ -43,7 +43,7 @@
 | **Milestone 9** | ✅ Complete | Bazaar Toys, Cosmetics & Co-op Gold Sinks: `CuriositiesStall`, Size Elixirs (`0.45x`/`1.65x`), `85m` Vivox Megaphone, Artisan Costumes, Jade Fireworks & 5-Boulder Handcart |
 | **Milestone 10** | ✅ Complete | Valley QA (Trimmed Z2/Z3 Bridges, `33/33` Tree Colliders, `0` Bad Colliders & Calibrated Lanterns), 4-Biome Micro-Dressing & Dedicated Animated `AppraisalSideCounter` |
 | **Milestone 11** | ✅ Complete | Expanded 6-Form Carving Workshop (+ Flawed Failure), Stackable Jade Modifiers, 8 Rarities, 6 Origins & Relics of the Jade Deity (Trophy Auras) |
-| **Milestone 12** | ⏳ Planned | Rare Tiered/Timed Hotspots, Temporary Motherlodes, Elemental World Events & Charm/Night-Auction Gold Sinks |
+| **Milestone 12** | ✅ Complete | Rare Tiered/Timed Hotspots, Temporary Motherlodes, Elemental World Events & Charm/Night-Auction Gold Sinks |
 | **Milestone 13** | ⏳ Planned | Exam-Only Zone Unlocks, 1–3 Shared Contracts + `[J]` Journal, Photo Compendium Book, Mirror, Stone Basketball & Benches |
 | **Milestone 14** | ⏳ Planned | Performance Audit: Static Mesh Batching, Shadow/Light Culling, Zero-GC Loops & NGO Bandwidth Tuning |
 

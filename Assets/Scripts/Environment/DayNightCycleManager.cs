@@ -38,7 +38,10 @@ namespace SeekingForJade.Environment
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip timeBellSound;
 
-        public int BellRingCost => bellRingCost;
+        public int BellRingCost => EffectiveBellRingCost;
+        public int EffectiveBellRingCost => WorkshopUpgradeStation.HasMoonlitMerchantTalisman
+            ? Mathf.Max(50, bellRingCost / 2)
+            : bellRingCost;
 
         private readonly NetworkVariable<float> netTimeOfDay01 = new(
             0.36f,
@@ -250,6 +253,22 @@ namespace SeekingForJade.Environment
             targetSky = Color.Lerp(targetSky, duskSky, duskBand * 0.65f);
 
             RenderSettings.fogColor = targetSky;
+
+            float mistBlend = ValleyWorldEventManager.Instance != null
+                ? ValleyWorldEventManager.Instance.GetMistFogBlend01()
+                : 0f;
+            if (mistBlend > 0.01f)
+            {
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.ExponentialSquared;
+                RenderSettings.fogColor = Color.Lerp(targetSky, new Color(0.42f, 0.64f, 0.58f), mistBlend * 0.78f);
+                RenderSettings.fogDensity = Mathf.Lerp(0.004f, 0.018f, mistBlend);
+            }
+            else if (RenderSettings.fog)
+            {
+                RenderSettings.fogDensity = 0.004f;
+            }
+
             Camera activeCam = Camera.main != null ? Camera.main : fallbackSkyCamera;
             if (activeCam != null && activeCam.clearFlags == CameraClearFlags.SolidColor)
             {
@@ -312,8 +331,10 @@ namespace SeekingForJade.Environment
 
         public string GetBellPrompt()
         {
+            int cost = EffectiveBellRingCost;
+            string discountTag = WorkshopUpgradeStation.HasMoonlitMerchantTalisman ? " [50% Moonlit Talisman!]" : "";
             string targetLabel = IsNightMarketActive ? "Morning Daylight" : "Night Lantern Market";
-            return $"[E] Ring Bazaar Time Bell (${bellRingCost:N0}) — Advance to {targetLabel}";
+            return $"[E] Ring Bazaar Time Bell (${cost:N0}{discountTag}) — Advance to {targetLabel}";
         }
 
         public void RingBellLocal()
@@ -324,10 +345,11 @@ namespace SeekingForJade.Environment
                 return;
             }
 
+            int cost = EffectiveBellRingCost;
             PlayerWallet wallet = PlayerWallet.LocalInstance;
-            if (wallet == null || !wallet.ServerTrySpendMoney(bellRingCost, "Bazaar Time Bell"))
+            if (wallet == null || !wallet.ServerTrySpendMoney(cost, "Bazaar Time Bell"))
             {
-                GameHUD.EnsureExists().ShowToast($"Need ${bellRingCost:N0} to ring the Bazaar Time Bell!", false, 3.0f);
+                GameHUD.EnsureExists().ShowToast($"Need ${cost:N0} to ring the Bazaar Time Bell!", false, 3.0f);
                 return;
             }
 
@@ -339,11 +361,12 @@ namespace SeekingForJade.Environment
         {
             if (bellCooldownTimer > 0f) return;
 
+            int cost = EffectiveBellRingCost;
             ulong senderId = rpcParams.Receive.SenderClientId;
             PlayerWallet callerWallet = PlayerWallet.GetForClient(senderId);
-            if (callerWallet == null || !callerWallet.ServerTrySpendMoney(bellRingCost, "Bazaar Time Bell"))
+            if (callerWallet == null || !callerWallet.ServerTrySpendMoney(cost, "Bazaar Time Bell"))
             {
-                callerWallet?.ServerNotifyToast($"Need ${bellRingCost:N0} to ring the Bazaar Time Bell!", false);
+                callerWallet?.ServerNotifyToast($"Need ${cost:N0} to ring the Bazaar Time Bell!", false);
                 return;
             }
 

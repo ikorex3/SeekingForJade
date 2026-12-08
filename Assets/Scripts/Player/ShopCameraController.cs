@@ -568,16 +568,19 @@ namespace SeekingForJade.Player
                 if (hash == lastHudHash) return;
                 lastHudHash = hash;
 
-                string title = $"{WorkshopUpgradeStation.GetDisplayName(upg)}  ({(int)upg + 1}/3)";
+                string title = $"{WorkshopUpgradeStation.GetDisplayName(upg)}  ({(int)upg + 1}/{WorkshopUpgradeStation.TotalCatalogCount})";
+                bool isExclusive = WorkshopUpgradeStation.IsNightAuctionExclusive(upg);
                 string statusText = owned
                     ? "<color=#6EEB82><b>INSTALLED</b></color>"
-                    : (playerRank < reqRank
-                        ? $"<color=#F56B47>Requires {PlayerProgression.GetRankTitle(reqRank)}</color> · ${cost:N0}"
-                        : (cash >= cost ? $"<color=#F2CB63><b>${cost:N0}</b></color>" : $"<color=#F56B47>Need ${cost:N0}</color>"));
+                    : (isExclusive
+                        ? "<color=#B48EF5><b>NIGHT SHADOW AUCTION EXCLUSIVE (20:00+)</b></color>"
+                        : (playerRank < reqRank
+                            ? $"<color=#F56B47>Requires {PlayerProgression.GetRankTitle(reqRank)}</color> · ${cost:N0}"
+                            : (cash >= cost ? $"<color=#F2CB63><b>${cost:N0}</b></color>" : $"<color=#F56B47>Need ${cost:N0}</color>")));
 
                 string sub = $"{statusText}  ·  {WorkshopUpgradeStation.GetDescription(upg)}";
-                string buyAction = owned ? "" : "[E] Purchase  ·  ";
-                string hint = $"[A]/[D] Next Upgrade  ·  {buyAction}[Q]/[Esc] Exit";
+                string buyAction = (owned || isExclusive) ? "" : "[E] Purchase  ·  ";
+                string hint = $"[A]/[D] Next Item  ·  {buyAction}[Q]/[Esc] Exit";
 
                 GameHUD.EnsureExists().SetShopFocusBar(true, title, sub, hint);
             }

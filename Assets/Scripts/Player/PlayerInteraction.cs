@@ -929,6 +929,19 @@ namespace SeekingForJade.Player
                         return;
                     }
 
+                    // Check Ephemeral Wandering Motherlode Outcrop
+                    WanderingMotherlodeOutcrop motherlode = hit.collider.GetComponentInParent<WanderingMotherlodeOutcrop>();
+                    if (motherlode != null && motherlode.IsActive)
+                    {
+                        currentPrompt = motherlode.GetPromptText();
+                        if (interactPressed)
+                        {
+                            playerVisuals?.TriggerMiningAnimation();
+                            motherlode.TryMineLocal();
+                            return;
+                        }
+                    }
+
                     // Check Mining Pile
                     MiningPile mine = hit.collider.GetComponentInParent<MiningPile>();
                     if (mine != null)

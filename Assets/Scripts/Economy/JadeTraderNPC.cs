@@ -597,9 +597,12 @@ namespace SeekingForJade.Economy
                 float appraisalMult = sellerProg != null ? sellerProg.GetAppraisalMultiplier() : 1.0f;
                 int trophyBonusPct = TrophyShowcaseStation.GetActivePrestigeBonusPercent();
                 int relicBonusPct = TrophyShowcaseStation.GetRelicAppraisalBonusPercent();
-                appraisalMult += (trophyBonusPct + relicBonusPct) / 100f;
+                bool isNight = SeekingForJade.Environment.DayNightCycleManager.Instance != null &&
+                               SeekingForJade.Environment.DayNightCycleManager.Instance.IsNightMarketActive;
+                int charmBonusPct = WorkshopUpgradeStation.GetCharmAppraisalBonusPercent(isNight);
+                appraisalMult += (trophyBonusPct + relicBonusPct + charmBonusPct) / 100f;
 
-                rankBonusPct = (sellerProg != null ? sellerProg.GetAppraisalBonusPercent() : 0) + trophyBonusPct + relicBonusPct;
+                rankBonusPct = (sellerProg != null ? sellerProg.GetAppraisalBonusPercent() : 0) + trophyBonusPct + relicBonusPct + charmBonusPct;
                 totalEarnings = Mathf.Max(1, Mathf.RoundToInt(rawSubtotal * appraisalMult));
 
                 sellerWallet?.ServerAddMoney(totalEarnings, $"Sold {count} Jade Piece{(count > 1 ? "s" : "")}");
@@ -667,7 +670,10 @@ namespace SeekingForJade.Economy
                 int bonusPct = localProg != null ? localProg.GetAppraisalBonusPercent() : 0;
                 int trophyBonusPct = TrophyShowcaseStation.GetActivePrestigeBonusPercent();
                 int relicBonusPct = TrophyShowcaseStation.GetRelicAppraisalBonusPercent();
-                appraisalMult += (trophyBonusPct + relicBonusPct) / 100f;
+                bool isNight = SeekingForJade.Environment.DayNightCycleManager.Instance != null &&
+                               SeekingForJade.Environment.DayNightCycleManager.Instance.IsNightMarketActive;
+                int charmBonusPct = WorkshopUpgradeStation.GetCharmAppraisalBonusPercent(isNight);
+                appraisalMult += (trophyBonusPct + relicBonusPct + charmBonusPct) / 100f;
                 int finalEstimate = Mathf.Max(1, Mathf.RoundToInt(totalVal * appraisalMult));
 
                 string breakdown;
@@ -714,6 +720,11 @@ namespace SeekingForJade.Economy
                 if (relicBonusPct > 0)
                 {
                     breakdown += $" [+{relicBonusPct}% Dragon Seal]";
+                }
+
+                if (charmBonusPct > 0)
+                {
+                    breakdown += $" [+{charmBonusPct}% Charms]";
                 }
 
                 return $"[E] Sell {count} Jade Piece{(count > 1 ? "s" : "")}{breakdown} for ${finalEstimate:N0}";

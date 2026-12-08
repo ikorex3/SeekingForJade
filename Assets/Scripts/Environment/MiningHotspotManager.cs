@@ -1,13 +1,16 @@
 using System.Collections.Generic;
+using SeekingForJade.Economy;
+using SeekingForJade.Jade;
+using SeekingForJade.UI;
 using Unity.Netcode;
 using UnityEngine;
 
 namespace SeekingForJade.Environment
 {
     /// <summary>
-    /// Server-authoritative coordinator that rotates temporary Mining Hotspots
-    /// (+35% Value Surge or +1 Rarity Tier Lucky Vein) across Quarry outcrops in each Valley Zone
-    /// so players explore multiple extraction nodes rather than camping a single rock.
+    /// Server-authoritative coordinator that spawns rarer, strictly timed, rarity-tiered
+    /// Mining Hotspots (Common Glow, Rare Surge, Mythic Leyline) across Quarry outcrops
+    /// every 2-4 minutes per unlocked zone for 45-75s active windows.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class MiningHotspotManager : NetworkBehaviour
@@ -24,12 +27,19 @@ namespace SeekingForJade.Environment
         {
             public readonly List<MiningPile> Nodes = new();
             public int ActiveIndex = -1;
+            public HotspotTier ActiveTier = HotspotTier.None;
             public int RemainingHotspotExtractions;
-            public float RotateTimer;
+            public float ActiveTimer;
+            public float CooldownTimer;
+            public float SyncTimer;
         }
 
-        [Header("Rotation Cadence")]
-        [SerializeField] private float hotspotDurationSeconds = 55f;
+        [Header("Tiered Hotspot Timing")]
+        [SerializeField] private float minSpawnIntervalSeconds = 120f; // 2 min
+        [SerializeField] private float maxSpawnIntervalSeconds = 240f; // 4 min
+        [SerializeField] private float commonDurationSeconds = 70f;
+        [SerializeField] private float rareDurationSeconds = 58f;
+        [SerializeField] private float mythicDurationSeconds = 48f;
         [SerializeField] private int hotspotExtractionsPerRotation = 2;
 
         private readonly Dictionary<ValleyZoneId, ZoneHotspotState> zoneStates = new();
@@ -79,18 +89,19 @@ namespace SeekingForJade.Environment
 
                 if (!zoneStates.TryGetValue(node.ZoneId, out ZoneHotspotState state))
                 {
-                    state = new ZoneHotspotState();
+                    state = new ZoneHotspotState
+                    {
+                        // Give StarterCourtyard a quick 30s initial warmup, deeper zones 75-150s
+                        CooldownTimer = node.ZoneId == ValleyZoneId.StarterCourtyard
+                            ? 30f
+                            : Random.Range(75f, 150f)
+                    };
                     zoneStates[node.ZoneId] = state;
                     zoneKeys.Add(node.ZoneId);
                 }
 
                 state.Nodes.Add(node);
-                node.ServerSetHotspot(MiningHotspotType.None);
-            }
-
-            for (int k = 0; k < zoneKeys.Count; k++)
-            {
-                RotateHotspotForZone(zoneStates[zoneKeys[k]]);
+                node.ServerSetTieredHotspot(HotspotTier.None, MiningHotspotType.None, 0f);
             }
         }
 
@@ -99,16 +110,45 @@ namespace SeekingForJade.Environment
             if (IsSpawned && !IsServer) return;
             if (!initialized) EnsureCollectedAndSeeded();
 
-            float dt = Time.deltaTime * SeekingForJade.Economy.TrophyShowcaseStation.GetRelicEventFrequencyMultiplier();
+            float dt = Time.deltaTime;
+            float cooldownSpeedMult = TrophyShowcaseStation.GetRelicEventFrequencyMultiplier() *
+                                      WorkshopUpgradeStation.GetCharmEventFrequencyMultiplier();
+
             for (int k = 0; k < zoneKeys.Count; k++)
             {
-                ZoneHotspotState state = zoneStates[zoneKeys[k]];
-                if (state.Nodes.Count <= 1) continue;
+                ValleyZoneId zone = zoneKeys[k];
+                ZoneHotspotState state = zoneStates[zone];
+                if (state.Nodes.Count == 0) continue;
 
-                state.RotateTimer -= dt;
-                if (state.RotateTimer <= 0f)
+                if (ValleyZoneManager.Instance != null && !ValleyZoneManager.Instance.IsZoneUnlocked(zone))
                 {
-                    RotateHotspotForZone(state);
+                    continue;
+                }
+
+                if (state.ActiveTier != HotspotTier.None && state.ActiveIndex >= 0 && state.ActiveIndex < state.Nodes.Count)
+                {
+                    state.ActiveTimer -= dt;
+                    state.SyncTimer -= dt;
+
+                    MiningPile activeNode = state.Nodes[state.ActiveIndex];
+                    if (state.SyncTimer <= 0f)
+                    {
+                        state.SyncTimer = 0.5f;
+                        activeNode?.ServerUpdateHotspotRemaining(state.ActiveTimer);
+                    }
+
+                    if (state.ActiveTimer <= 0f)
+                    {
+                        ExpireHotspotForZone(state);
+                    }
+                }
+                else
+                {
+                    state.CooldownTimer -= dt * cooldownSpeedMult;
+                    if (state.CooldownTimer <= 0f)
+                    {
+                        SpawnTieredHotspotForZone(zone, state);
+                    }
                 }
             }
         }
@@ -125,18 +165,43 @@ namespace SeekingForJade.Environment
             state.RemainingHotspotExtractions--;
             if (state.RemainingHotspotExtractions <= 0)
             {
-                RotateHotspotForZone(state);
+                ExpireHotspotForZone(state);
             }
         }
 
-        private void RotateHotspotForZone(ZoneHotspotState state)
+        public void ServerForceSpawnHotspot(ValleyZoneId zone, HotspotTier tier)
+        {
+            if (IsSpawned && !IsServer) return;
+            if (!initialized) EnsureCollectedAndSeeded();
+            if (!zoneStates.TryGetValue(zone, out ZoneHotspotState state) || state.Nodes.Count == 0) return;
+
+            ExpireHotspotForZone(state);
+            ActivateHotspotOnZone(zone, state, tier);
+        }
+
+        private void SpawnTieredHotspotForZone(ValleyZoneId zone, ZoneHotspotState state)
+        {
+            bool hasPhoenixFan = TrophyShowcaseStation.HasMountedRelic(JadeDeityRelic.EmperorsPhoenixFan);
+            float roll = Random.value;
+
+            float mythicCut = zone >= ValleyZoneId.HighlandMountainQuarry ? 0.20f : 0.12f;
+            float rareCut = (zone >= ValleyZoneId.HighlandMountainQuarry ? 0.40f : 0.33f) + mythicCut;
+            if (hasPhoenixFan)
+            {
+                mythicCut += 0.06f;
+                rareCut += 0.12f;
+            }
+
+            HotspotTier tier = roll < mythicCut
+                ? HotspotTier.MythicLeyline
+                : (roll < rareCut ? HotspotTier.RareSurge : HotspotTier.CommonGlow);
+
+            ActivateHotspotOnZone(zone, state, tier);
+        }
+
+        private void ActivateHotspotOnZone(ValleyZoneId zone, ZoneHotspotState state, HotspotTier tier)
         {
             if (state.Nodes.Count == 0) return;
-
-            if (state.ActiveIndex >= 0 && state.ActiveIndex < state.Nodes.Count && state.Nodes[state.ActiveIndex] != null)
-            {
-                state.Nodes[state.ActiveIndex].ServerSetHotspot(MiningHotspotType.None);
-            }
 
             int nextIdx = 0;
             if (state.Nodes.Count > 1)
@@ -149,17 +214,52 @@ namespace SeekingForJade.Environment
                 } while (nextIdx == state.ActiveIndex && attempts < 8);
             }
 
-            bool hasPhoenixFan = SeekingForJade.Economy.TrophyShowcaseStation.HasMountedRelic(SeekingForJade.Jade.JadeDeityRelic.EmperorsPhoenixFan);
+            bool hasPhoenixFan = TrophyShowcaseStation.HasMountedRelic(JadeDeityRelic.EmperorsPhoenixFan);
+            float duration = tier switch
+            {
+                HotspotTier.MythicLeyline => mythicDurationSeconds,
+                HotspotTier.RareSurge => rareDurationSeconds,
+                _ => commonDurationSeconds
+            };
+            MiningHotspotType legacyType = tier == HotspotTier.CommonGlow
+                ? MiningHotspotType.ValueSurge
+                : MiningHotspotType.LuckyVein;
+
             state.ActiveIndex = nextIdx;
+            state.ActiveTier = tier;
+            state.ActiveTimer = duration;
+            state.SyncTimer = 0.5f;
             state.RemainingHotspotExtractions = Mathf.Max(1, hotspotExtractionsPerRotation + (hasPhoenixFan ? 1 : 0));
-            state.RotateTimer = Mathf.Max(15f, hotspotDurationSeconds);
 
-            float luckyChance = hasPhoenixFan ? 0.60f : 0.45f;
-            MiningHotspotType bonusType = Random.value < luckyChance
-                ? MiningHotspotType.LuckyVein
-                : MiningHotspotType.ValueSurge;
+            MiningPile chosen = state.Nodes[nextIdx];
+            chosen?.ServerSetTieredHotspot(tier, legacyType, duration);
 
-            state.Nodes[nextIdx]?.ServerSetHotspot(bonusType);
+            if (tier != HotspotTier.CommonGlow && chosen != null)
+            {
+                string tierName = tier == HotspotTier.MythicLeyline ? "MYTHIC LEYLINE" : "RARE SURGE";
+                string msg = $"{tierName} ignited at {chosen.NodeDisplayName} ({ValleyZoneManager.GetZoneDisplayName(zone)}) for {Mathf.RoundToInt(duration)}s!";
+                if (IsSpawned) BroadcastHotspotAlertClientRpc(msg);
+                else GameHUD.EnsureExists().ShowToast(msg, true, 4.2f);
+            }
+        }
+
+        private void ExpireHotspotForZone(ZoneHotspotState state)
+        {
+            if (state.ActiveIndex >= 0 && state.ActiveIndex < state.Nodes.Count && state.Nodes[state.ActiveIndex] != null)
+            {
+                state.Nodes[state.ActiveIndex].ServerSetTieredHotspot(HotspotTier.None, MiningHotspotType.None, 0f);
+            }
+
+            state.ActiveTier = HotspotTier.None;
+            state.ActiveTimer = 0f;
+            state.RemainingHotspotExtractions = 0;
+            state.CooldownTimer = Random.Range(minSpawnIntervalSeconds, maxSpawnIntervalSeconds);
+        }
+
+        [ClientRpc]
+        private void BroadcastHotspotAlertClientRpc(string message)
+        {
+            GameHUD.EnsureExists().ShowToast(message, true, 4.2f);
         }
     }
 }
