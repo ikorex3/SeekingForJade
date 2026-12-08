@@ -2,6 +2,21 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-08] - Milestone 10: Valley QA, Deeper Biome Stylization & Dedicated Appraisal Counter
+**Branch**: `fannulain-branch`
+- **Map Geometry, Collider & Material QA (`Milestone8Setup.cs`, `Milestone10Setup.cs`, `M_Stylized_Lantern.mat`)**:
+  - Fixed `AddZoneLanternPost` to use `localPosition`, eliminating `BridgeLantern_E`/`BridgeLantern_W` stray placement inside the central courtyard.
+  - Replaced center-crossing bridges with trimmed shore-to-shore (`BuildTrimmedTimberBridge` in Zone 2) and rim-to-rim (`BuildTrimmedSuspensionBridge` in Zone 3) bridges with shortened `SafetyGuard_L/R` walls so every island and snowy peak is completely unobstructed; fixed `PeakSnowBlanket_0..2` & `PassLandingSnow` elevation so white snow sits crisply atop the peaks.
+  - Added trunk `CapsuleCollider`s to all `33/33` pine and deciduous trees, removed degenerate zero-scale `Glass_01` `BoxCollider` inside `HouseWall_11_LITE` (`0` runtime collider warnings), grounded `House_01_LITE`, and calibrated `M_Stylized_Lantern.mat` diffuse luminance (`0.86 -> 0.59`).
+- **Dedicated Appraisal Side-Counter (`JadeTraderNPC.cs`, `PlayerInteraction.cs`, `Milestone10Setup.cs`)**:
+  - Removed the cramped `AppraisalScalePlate` and decorative prop colliders from `TraderStall`, evenly spaced `MarketSlot_0..3`, shifted `TrophyShowcaseStand` (`(7.4, 0, 10.1)`), and constructed standalone **`AppraisalSideCounter`** (`(9.45, 0, 7.85)`) with flush tabletop collider (`top = 0.925m`), emerald velvet weighing mat, desk lamp, and smoothly tilting two-pan brass balance scales (`ScaleBeamPivot` / `ScaleLeftPan` / `ScaleRightPan`).
+  - Replaced `Physics.OverlapSphere` with zero-GC `OverlapSphereNonAlloc` and added direct `[E]` placement (`RequestPlaceCarriedRockOnScaleServerRpc`) onto the velvet weighing tray while carrying jade.
+- **4-Biome Micro-Dressing (`Milestone10Setup.cs`, `M_FlagstoneGrey`, `M_MossReed`, `M_FlagCrimson`, `M_FlagTeal`)**:
+  - **Zone 1**: Aligned granite flagstone hub pads, raised `Carpet_01`, Market Plaza lantern garland, tea table + jade teapot, and stacked cargo crates.
+  - **Zone 2**: Riverside reeds with cattails, mooring bollards with rope coils, dock crates, pier lanterns, and shore stepping slabs.
+  - **Zone 3**: 3-tier alpine stone cairns, mountain prayer-flag garlands, and weathered trail signpost.
+  - **Zone 4**: Mine warning signposts, jade-filled ore wheelbarrow, spare timber beams, cable winch spool, and glowing floor/ceiling stalagmite/stalactite formations.
+
 ### [2026-12-06] - Planning Update: Milestones 10–14 Roadmap Defined
 **Branch**: `fannulain-branch`
 - **Detailed Polish, Depth & Optimization Roadmap (`Docs/Implementation Plan.md`, `README.md`)**:

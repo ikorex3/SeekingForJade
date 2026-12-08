@@ -112,21 +112,21 @@
 
 ---
 
-## Milestone 10: Valley QA, Deeper Biome Stylization & Dedicated Appraisal Counter ⏳
+## Milestone 10: Valley QA, Deeper Biome Stylization & Dedicated Appraisal Counter ✅
 > **Goal**: Polish existing world geometry, colliders, materials, and visual richness across all 4 zones, and cleanly separate Master Chen's weighing scale onto its own dedicated appraisal table.
 
-- [ ] **Map Geometry, Collider & Texture Audit (`Milestone8Setup.cs`, `LowPolyMeshGenerator.cs`)**:
-  - Audit intersections, seams, floating props, and material UVs/albedos across Zones 1–4.
-  - Fix overlapping suspension bridge endpoints and guard rails on Zone 3 (*Snowy Highland Peaks*) so players traverse peaks cleanly without catching on geometry.
-  - Add properly sized trunk/canopy colliders to all courtyard and perimeter trees (`Environment_Vegetation`) so trees feel physically grounded.
-- [ ] **Deeper Per-Biome Micro-Dressing & Atmospheric Storytelling**:
-  - **Zone 1 (Central Courtyard)**: Cobble/flagstone hub accents around stations, hanging lantern garlands, tea table props, and wooden cargo crates/baskets.
-  - **Zone 2 (Hpakant Riverbed Archipelago)**: Riverside reeds, bamboo wharf lanterns, mooring posts, wooden dock crates, and richer shore blending.
-  - **Zone 3 (Snowy Highland Peaks)**: Stacked alpine stone cairns, fluttering mountain prayer flags, snow drift banks, and weathered timber trail signs.
-  - **Zone 4 (Subterranean Old Mine *Lao Keng*)**: Mine shaft warning placards, ore wheelbarrows, tool racks, stacked mine timbers, and glistening damp crystal clusters.
-- [ ] **Dedicated Appraisal Side-Counter for Master Chen (`JadeTraderNPC.cs`)**:
-  - Move the selling scale off Master Chen's main boulder shop counter onto a dedicated, clearly labeled **Appraisal Side-Table** beside him, preventing shop-browsing vs scale-selling overlap.
-  - Build a stylized two-pan brass balance scale with subtle animation/tilt on weighing, a velvet inspection tray, and an isolated `[E]` interaction trigger while keeping Master Chen's animated appraisal reactions, banter, and Trophy Prestige payouts intact.
+- [x] **Map Geometry, Collider & Texture Audit (`Milestone8Setup.cs`, `Milestone10Setup.cs`)**:
+  - Fixed `AddZoneLanternPost` local positioning (`localPosition`), removing `BridgeLantern_E`/`BridgeLantern_W` from the central courtyard onto the West Gorge bridge ends.
+  - Replaced center-crossing bridges in Zone 2 (*Riverbed Archipelago*) and Zone 3 (*Snowy Highland Peaks*) with trimmed shore-to-shore (`BuildTrimmedTimberBridge`) and rim-to-rim (`BuildTrimmedSuspensionBridge`) spans with shortened `SafetyGuard_L/R` walls so islands and peak caps are 100% unobstructed; lifted `PeakSnowBlanket_0..2` and `PassLandingSnow` above cylinder cap rims.
+  - Added trunk `CapsuleCollider`s to all `33/33` procedural pine & deciduous trees, stripped the degenerate zero-scale `Glass_01` `BoxCollider` inside `HouseWall_11_LITE` (`0` Play Mode collider warnings), grounded `House_01_LITE` (`Y = 0`), and calibrated `M_Stylized_Lantern` luminance to `0.59`.
+- [x] **Deeper Per-Biome Micro-Dressing & Atmospheric Storytelling (`Milestone10Setup.cs`)**:
+  - **Zone 1 (Central Courtyard)**: Aligned beveled granite flagstone pads (`M_FlagstoneGrey`), East Market Plaza high lantern garland, courtyard tea table + jade teapot, and stacked cargo crates behind stalls.
+  - **Zone 2 (Hpakant Riverbed Archipelago)**: Riverside reeds with cattails (`M_MossReed`), wooden mooring bollards with hemp-gold rope coils, dock crates, pier lanterns, and stepping slabs.
+  - **Zone 3 (Snowy Highland Peaks)**: Stacked 3-tier alpine stone cairns, mountain prayer-flag garlands (`M_FlagCrimson`, `M_FlagTeal`), and weathered alpine trail signpost.
+  - **Zone 4 (Subterranean Old Mine *Lao Keng*)**: Mine gallery warning signposts, wooden ore wheelbarrow with jade ore chunk, stacked spare timber beams, cable winch spool, and glowing emerald stalagmites/stalactites.
+- [x] **Dedicated Appraisal Side-Counter for Master Chen (`JadeTraderNPC.cs`, `PlayerInteraction.cs`, `Milestone10Setup.cs`)**:
+  - Removed the cramped counter-top scale plate and decorative prop colliders from `TraderStall`, spaced `MarketSlot_0..3` evenly, shifted `TrophyShowcaseStand` to `(7.4, 0, 10.1)`, and built a dedicated standalone **`AppraisalSideCounter`** at `(9.45, 0, 7.85)`.
+  - Built a sculpted animated two-pan brass balance scale (smoothly tilting `ScaleBeamPivot` with self-leveling `ScaleLeftPan`/`ScaleRightPan`), velvet weighing mat, desk lamp, direct `[E]` placement while carrying jade (`RequestPlaceCarriedRockOnScaleServerRpc`), zero-GC `Physics.OverlapSphereNonAlloc` scale collection, and isolated `[E]` selling retaining Master Chen's animated appraisal reactions and Trophy Prestige bonuses.
 
 ## Milestone 11: Master Lapidary Forms, Rich Jade Taxonomy & Relics of the Jade Deity ⏳
 > **Goal**: Deepen crafting mastery and gemological discovery with richer final forms, meaningful mini-game consequences, stackable jade modifiers, and mythic Relics.

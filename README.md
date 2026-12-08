@@ -41,7 +41,7 @@
 | **Milestone 7** | ✅ Complete | Cinematic Shop Focus Camera, Haggle System & Two-Tier Quests / Co-op Orders |
 | **Milestone 8** | ✅ Complete | Seamless Valley Expansion (Impassable Mountains, Diegetic Barriers & 4 Stylized Biomes), Clear Ring Road Paths, Hotspots, Trophy Showcase Beside Master Chen & `$400` Paid Day/Night Time Bell |
 | **Milestone 9** | ✅ Complete | Bazaar Toys, Cosmetics & Co-op Gold Sinks: `CuriositiesStall`, Size Elixirs (`0.45x`/`1.65x`), `85m` Vivox Megaphone, Artisan Costumes, Jade Fireworks & 5-Boulder Handcart |
-| **Milestone 10** | ⏳ Planned | Valley QA (Zone 3 Bridges, Tree Colliders, Textures), Biome Micro-Dressing & Dedicated Appraisal Scale Counter |
+| **Milestone 10** | ✅ Complete | Valley QA (Trimmed Z2/Z3 Bridges, `33/33` Tree Colliders, `0` Bad Colliders & Calibrated Lanterns), 4-Biome Micro-Dressing & Dedicated Animated `AppraisalSideCounter` |
 | **Milestone 11** | ⏳ Planned | Expanded Carving Workshop (6+ Forms + Failed Carving), Stackable Jade Modifiers & Relics of the Jade Deity |
 | **Milestone 12** | ⏳ Planned | Rare Tiered/Timed Hotspots, Temporary Motherlodes, Elemental World Events & Charm/Night-Auction Gold Sinks |
 | **Milestone 13** | ⏳ Planned | Exam-Only Zone Unlocks, 1–3 Shared Contracts + `[J]` Journal, Photo Compendium Book, Mirror, Stone Basketball & Benches |
