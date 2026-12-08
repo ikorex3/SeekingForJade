@@ -55,6 +55,9 @@ namespace SeekingForJade.Editor
             GenerateFireworkLaunch($"{AudioFolder}/SFX_FireworkLaunch.wav", 0.90f);
             GenerateFireworkBoom($"{AudioFolder}/SFX_FireworkBoom.wav", 1.25f);
             GenerateFootstep($"{AudioFolder}/SFX_Footstep.wav", 0.14f);
+            GenerateThunderclap($"{AudioFolder}/SFX_Thunderclap.wav", 1.60f);
+            GenerateValleyTremor($"{AudioFolder}/SFX_ValleyTremor.wav", 2.20f);
+            GenerateMotherlodeChime($"{AudioFolder}/SFX_MotherlodeChime.wav", 1.30f);
 
             AssetDatabase.Refresh();
 
@@ -84,6 +87,9 @@ namespace SeekingForJade.Editor
             ConfigureAudioImporter($"{AudioFolder}/SFX_FireworkLaunch.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.80f);
             ConfigureAudioImporter($"{AudioFolder}/SFX_FireworkBoom.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.85f);
             ConfigureAudioImporter($"{AudioFolder}/SFX_Footstep.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.78f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_Thunderclap.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.85f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_ValleyTremor.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.82f);
+            ConfigureAudioImporter($"{AudioFolder}/SFX_MotherlodeChime.wav", forceToMono: true, AudioClipLoadType.DecompressOnLoad, 0.85f);
 
             // 3. Wire clips into scene stations, ambient emitters, and prefabs
             WireSceneAudio();
@@ -301,6 +307,35 @@ namespace SeekingForJade.Editor
                 SerializedObject so = new SerializedObject(zoneManager);
                 so.FindProperty("audioSource").objectReferenceValue = zoneSrc;
                 so.FindProperty("gateUnlockSound").objectReferenceValue = gateUnlockClip;
+                so.ApplyModifiedProperties();
+            }
+
+            AudioClip thunderClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_Thunderclap.wav");
+            AudioClip tremorClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_ValleyTremor.wav");
+            AudioClip mistClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/AMB_RiverStream.wav");
+            AudioClip motherlodeChimeClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_MotherlodeChime.wav");
+            AudioClip mineHitClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/SFX_PickaxeHit.wav");
+
+            ValleyWorldEventManager worldEvents = UnityEngine.Object.FindAnyObjectByType<ValleyWorldEventManager>();
+            if (worldEvents != null)
+            {
+                AudioSource eventSrc = EnsureAudioSource(worldEvents.gameObject, spatialBlend: 0f, minDistance: 1f, maxDistance: 500f, loop: false, playOnAwake: false, volume: 0.85f);
+                SerializedObject so = new SerializedObject(worldEvents);
+                so.FindProperty("audioSource").objectReferenceValue = eventSrc;
+                so.FindProperty("thunderclapSound").objectReferenceValue = thunderClip;
+                so.FindProperty("tremorSound").objectReferenceValue = tremorClip;
+                so.FindProperty("mistSound").objectReferenceValue = mistClip;
+                so.ApplyModifiedProperties();
+            }
+
+            WanderingMotherlodeOutcrop motherlode = UnityEngine.Object.FindAnyObjectByType<WanderingMotherlodeOutcrop>();
+            if (motherlode != null)
+            {
+                AudioSource outcropSrc = EnsureAudioSource(motherlode.gameObject, spatialBlend: 1f, minDistance: 3f, maxDistance: 35f, loop: false, playOnAwake: false, volume: 0.85f);
+                SerializedObject so = new SerializedObject(motherlode);
+                so.FindProperty("audioSource").objectReferenceValue = outcropSrc;
+                so.FindProperty("spawnChimeSound").objectReferenceValue = motherlodeChimeClip;
+                so.FindProperty("mineSound").objectReferenceValue = mineHitClip;
                 so.ApplyModifiedProperties();
             }
 
@@ -929,6 +964,72 @@ namespace SeekingForJade.Editor
                 float thud = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(140f, 65f, t / durationSec) * t) * Mathf.Exp(-t * 28f) * 0.55f;
                 float grit = ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 34f) * 0.28f;
                 samples[i] = Mathf.Clamp(thud + grit, -0.90f, 0.90f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateThunderclap(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            System.Random rng = new System.Random(712);
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float crackEnv = Mathf.Exp(-t * 14f);
+                float rumbleEnv = Mathf.Exp(-t * 1.9f) * (0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * 3.8f * t));
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.045f;
+                float sub = Mathf.Sin(2f * Mathf.PI * (62f - t * 18f) * t) * 0.45f;
+                float s = (white * crackEnv * 0.55f + (lp * 1.9f + sub) * rumbleEnv * 0.65f);
+                samples[i] = Mathf.Clamp(s, -0.92f, 0.92f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateValleyTremor(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            System.Random rng = new System.Random(819);
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float fadeIn = Mathf.Clamp01(t / 0.22f);
+                float fadeOut = Mathf.Clamp01((durationSec - t) / 0.55f);
+                float env = fadeIn * fadeOut;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.028f;
+                float sub = Mathf.Sin(2f * Mathf.PI * (38f + 6f * Mathf.Sin(2f * Mathf.PI * 2.2f * t)) * t);
+                float grit = white * Mathf.Max(0f, Mathf.Sin(2f * Mathf.PI * 6.5f * t)) * 0.14f;
+                samples[i] = Mathf.Clamp((lp * 1.6f + sub * 0.48f + grit) * env, -0.90f, 0.90f);
+            }
+            WriteWav(path, samples, 1);
+        }
+
+        private static void GenerateMotherlodeChime(string path, float durationSec)
+        {
+            int count = Mathf.RoundToInt(SampleRate * durationSec);
+            float[] samples = new float[count];
+            float[] freqs = { 523.25f, 659.25f, 783.99f, 1046.50f };
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / SampleRate;
+                float s = 0f;
+                for (int k = 0; k < freqs.Length; k++)
+                {
+                    float start = k * 0.07f;
+                    if (t >= start)
+                    {
+                        float dt = t - start;
+                        float env = Mathf.Exp(-dt * (2.8f + k * 0.4f)) * Mathf.Clamp01(dt * 80f);
+                        s += Mathf.Sin(2f * Mathf.PI * freqs[k] * dt) * env * 0.26f;
+                        s += Mathf.Sin(2f * Mathf.PI * freqs[k] * 2f * dt) * env * 0.08f;
+                    }
+                }
+                samples[i] = Mathf.Clamp(s, -0.90f, 0.90f);
             }
             WriteWav(path, samples, 1);
         }

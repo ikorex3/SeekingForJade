@@ -17,6 +17,13 @@ namespace SeekingForJade.Economy
         SoldCooldown = 2
     }
 
+    public enum AuctionLotKind : byte
+    {
+        Boulder = 0,
+        ExclusiveCharm = 1,
+        DeityRelic = 2
+    }
+
     [RequireComponent(typeof(NetworkObject))]
     public class VipAuctionHouse : NetworkBehaviour
     {
@@ -123,6 +130,24 @@ namespace SeekingForJade.Economy
             NetworkVariableWritePermission.Server
         );
 
+        private readonly NetworkVariable<AuctionLotKind> netLotKind = new(
+            AuctionLotKind.Boulder,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+
+        private readonly NetworkVariable<WorkshopUpgradeType> netExclusiveCharm = new(
+            WorkshopUpgradeType.EclipseDragonAmulet,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+
+        private readonly NetworkVariable<JadeDeityRelic> netLotRelic = new(
+            JadeDeityRelic.None,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+
         // Local mirror + server runtime fields
         private AuctionState localState = AuctionState.Idle;
         private string localLotTitle = "";
@@ -135,7 +160,11 @@ namespace SeekingForJade.Economy
         private ulong localHighestBidderClientId = ulong.MaxValue;
         private float localTimeRemaining = 0f;
         private bool localIsShadowAuction = false;
+        private AuctionLotKind localLotKind = AuctionLotKind.Boulder;
+        private WorkshopUpgradeType localExclusiveCharm = WorkshopUpgradeType.EclipseDragonAmulet;
+        private JadeDeityRelic localLotRelic = JadeDeityRelic.None;
         private ProceduralRock activeLotRock;
+        private GameObject specialLotPreviewObj;
 
         // Rival NPC bidding brain (server only)
         private int npcMaxCeiling = 0;
@@ -157,6 +186,7 @@ namespace SeekingForJade.Economy
         public ulong HighestBidderClientId => IsSpawned ? netHighestBidderClientId.Value : localHighestBidderClientId;
         public float TimeRemaining => IsSpawned ? netTimeRemaining.Value : localTimeRemaining;
         public bool IsShadowAuction => IsSpawned ? netIsShadowAuction.Value : localIsShadowAuction;
+        public AuctionLotKind LotKind => IsSpawned ? netLotKind.Value : localLotKind;
 
         private void Awake()
         {
@@ -180,6 +210,9 @@ namespace SeekingForJade.Economy
         {
             Instance = this;
 
+            netState.OnValueChanged += HandleAuctionStateChanged;
+            netLotKind.OnValueChanged += HandleSpecialLotChanged;
+
             if (IsServer)
             {
                 netState.Value = localState;
@@ -188,14 +221,40 @@ namespace SeekingForJade.Economy
                 netHasOpeningBidPlaced.Value = localHasOpeningBidPlaced;
                 netHighestBidderClientId.Value = localHighestBidderClientId;
                 netTimeRemaining.Value = localTimeRemaining;
+                netLotKind.Value = localLotKind;
+                netExclusiveCharm.Value = localExclusiveCharm;
+                netLotRelic.Value = localLotRelic;
             }
 
+            RebuildSpecialLotPreview();
             RefreshHudBanner(force: true);
         }
 
         public override void OnNetworkDespawn()
         {
+            netState.OnValueChanged -= HandleAuctionStateChanged;
+            netLotKind.OnValueChanged -= HandleSpecialLotChanged;
+            ClearSpecialLotPreview();
             GameHUD.Instance?.SetAuctionBanner(false, null, null, null, false);
+        }
+
+        private void HandleAuctionStateChanged(AuctionState prev, AuctionState next)
+        {
+            localState = next;
+            if (next != AuctionState.ActiveBidding)
+            {
+                ClearSpecialLotPreview();
+            }
+            else
+            {
+                RebuildSpecialLotPreview();
+            }
+        }
+
+        private void HandleSpecialLotChanged(AuctionLotKind prev, AuctionLotKind next)
+        {
+            localLotKind = next;
+            RebuildSpecialLotPreview();
         }
 
         public override void OnDestroy()
@@ -211,6 +270,11 @@ namespace SeekingForJade.Economy
         {
             float dt = Time.deltaTime;
             AuctionState currentState = State;
+
+            if (specialLotPreviewObj != null && currentState == AuctionState.ActiveBidding)
+            {
+                specialLotPreviewObj.transform.Rotate(Vector3.up, 28f * dt, Space.World);
+            }
 
             if (!IsSpawned || IsServer)
             {
@@ -334,42 +398,104 @@ namespace SeekingForJade.Economy
 
         private void ServerStartAuction(bool isNetworked)
         {
-            if (State != AuctionState.Idle) return;
-
             bool isNightMarket = DayNightCycleManager.Instance != null && DayNightCycleManager.Instance.IsNightMarketActive;
-            RockData chosenData = PickNextVipLotData(isNightMarket);
-            int seed = UnityEngine.Random.Range(100000, 999999);
-            Vector3 spawnPos = pedestalPoint != null ? pedestalPoint.position : transform.position + Vector3.up * 1.15f;
-
-            GameObject lotObj = ProceduralRockGenerator.CreateRockGameObject(chosenData, seed, spawnPos);
-            if (lotObj == null || !lotObj.TryGetComponent<ProceduralRock>(out activeLotRock))
-            {
-                return;
-            }
-
+            AuctionLotKind chosenKind = AuctionLotKind.Boulder;
             if (isNightMarket)
             {
-                activeLotRock.ServerApplyHotspotBonus(boostRarity: true, extraValueMultiplier: 1.25f);
-                if (UnityEngine.Random.value < 0.55f)
-                {
-                    activeLotRock.SetTapeWrapped(true);
-                }
+                bool needsExclusiveCharm = WorkshopUpgradeStation.Instance != null &&
+                                           (!WorkshopUpgradeStation.HasEclipseDragonAmulet || !WorkshopUpgradeStation.HasMoonlitMerchantTalisman);
+                float r = UnityEngine.Random.value;
+                if (needsExclusiveCharm && r < 0.42f) chosenKind = AuctionLotKind.ExclusiveCharm;
+                else if (r < 0.65f) chosenKind = AuctionLotKind.DeityRelic;
             }
+            ServerStartAuctionInternal(isNetworked, isNightMarket, chosenKind);
+        }
 
-            int baseStart = chosenData != null ? Mathf.Max(220, Mathf.RoundToInt(chosenData.basePurchasePrice * 0.88f)) : 320;
-            baseStart = Mathf.RoundToInt(baseStart / 25f) * 25;
-            int increment = baseStart >= 400 ? 75 : 50;
+        public void ServerStartNightExclusiveAuctionForTest(AuctionLotKind kind)
+        {
+            if (IsSpawned && !IsServer) return;
+            if (State != AuctionState.Idle) return;
+            ServerStartAuctionInternal(IsSpawned, true, kind);
+        }
 
-            activeLotRock.SetMarketDisplay(true, baseStart);
-            if (activeLotRock.TryGetComponent<Rigidbody>(out var rb))
-            {
-                rb.isKinematic = true;
-            }
+        private void ServerStartAuctionInternal(bool isNetworked, bool isNightMarket, AuctionLotKind kind)
+        {
+            if (State != AuctionState.Idle) return;
 
+            ClearSpecialLotPreview();
+            localLotKind = kind;
             localIsShadowAuction = isNightMarket;
-            localLotTitle = chosenData != null ? chosenData.rockName : "Certified VIP Jade Boulder";
-            localLotOrigin = activeLotRock.Origin;
-            localLotWeightKg = activeLotRock.WeightKg;
+            localExclusiveCharm = WorkshopUpgradeType.EclipseDragonAmulet;
+            localLotRelic = JadeDeityRelic.None;
+
+            int baseStart;
+            int increment;
+            int rawEst;
+
+            if (kind == AuctionLotKind.ExclusiveCharm)
+            {
+                WorkshopUpgradeType chosenCharm = !WorkshopUpgradeStation.HasEclipseDragonAmulet && !WorkshopUpgradeStation.HasMoonlitMerchantTalisman
+                    ? (UnityEngine.Random.value < 0.5f ? WorkshopUpgradeType.EclipseDragonAmulet : WorkshopUpgradeType.MoonlitMerchantTalisman)
+                    : (!WorkshopUpgradeStation.HasEclipseDragonAmulet ? WorkshopUpgradeType.EclipseDragonAmulet : WorkshopUpgradeType.MoonlitMerchantTalisman);
+
+                localExclusiveCharm = chosenCharm;
+                baseStart = WorkshopUpgradeStation.Instance != null ? WorkshopUpgradeStation.Instance.GetCost(chosenCharm) : 3200;
+                increment = 200;
+                rawEst = Mathf.RoundToInt(baseStart * 1.45f);
+                localLotTitle = WorkshopUpgradeStation.GetDisplayName(chosenCharm);
+                localLotOrigin = BoulderOrigin.ImperialSanctum;
+                localLotWeightKg = 1.0f;
+                activeLotRock = null;
+            }
+            else if (kind == AuctionLotKind.DeityRelic)
+            {
+                JadeDeityRelic[] relics = JadeRelicUtility.AllRelics;
+                localLotRelic = relics[UnityEngine.Random.Range(0, relics.Length)];
+                baseStart = Mathf.RoundToInt(JadeRelicUtility.GetBaseValue(localLotRelic) * 0.58f / 100f) * 100;
+                increment = 250;
+                rawEst = JadeRelicUtility.GetBaseValue(localLotRelic);
+                localLotTitle = JadeRelicUtility.GetDisplayName(localLotRelic);
+                localLotOrigin = BoulderOrigin.ImperialSanctum;
+                localLotWeightKg = 3.2f;
+                activeLotRock = null;
+            }
+            else
+            {
+                RockData chosenData = PickNextVipLotData(isNightMarket);
+                int seed = UnityEngine.Random.Range(100000, 999999);
+                Vector3 spawnPos = pedestalPoint != null ? pedestalPoint.position : transform.position + Vector3.up * 1.15f;
+
+                GameObject lotObj = ProceduralRockGenerator.CreateRockGameObject(chosenData, seed, spawnPos);
+                if (lotObj == null || !lotObj.TryGetComponent<ProceduralRock>(out activeLotRock))
+                {
+                    return;
+                }
+
+                if (isNightMarket)
+                {
+                    activeLotRock.ServerApplyHotspotBonus(boostRarity: true, extraValueMultiplier: 1.25f);
+                    if (UnityEngine.Random.value < 0.55f)
+                    {
+                        activeLotRock.SetTapeWrapped(true);
+                    }
+                }
+
+                baseStart = chosenData != null ? Mathf.Max(220, Mathf.RoundToInt(chosenData.basePurchasePrice * 0.88f)) : 320;
+                baseStart = Mathf.RoundToInt(baseStart / 25f) * 25;
+                increment = baseStart >= 400 ? 75 : 50;
+
+                activeLotRock.SetMarketDisplay(true, baseStart);
+                if (activeLotRock.TryGetComponent<Rigidbody>(out var rb))
+                {
+                    rb.isKinematic = true;
+                }
+
+                localLotTitle = chosenData != null ? chosenData.rockName : "Certified VIP Jade Boulder";
+                localLotOrigin = activeLotRock.Origin;
+                localLotWeightKg = activeLotRock.WeightKg;
+                rawEst = Mathf.Max(baseStart + increment * 2, activeLotRock.GetEstimatedValue());
+            }
+
             localCurrentBid = baseStart;
             localBidIncrement = increment;
             localHasOpeningBidPlaced = false;
@@ -379,7 +505,6 @@ namespace SeekingForJade.Economy
             localState = AuctionState.ActiveBidding;
 
             currentRivalName = RivalNpcNames[UnityEngine.Random.Range(0, RivalNpcNames.Length)];
-            int rawEst = Mathf.Max(baseStart + increment * 2, activeLotRock.GetEstimatedValue());
             npcMaxCeiling = Mathf.Clamp(
                 Mathf.RoundToInt(Mathf.Lerp(baseStart * 1.35f, rawEst * 1.15f, UnityEngine.Random.Range(0.25f, 0.72f))),
                 baseStart + increment * 2,
@@ -387,8 +512,13 @@ namespace SeekingForJade.Economy
             );
             npcBidTimer = UnityEngine.Random.Range(3.2f, 5.0f);
 
+            RebuildSpecialLotPreview();
+
             if (isNetworked)
             {
+                netLotKind.Value = localLotKind;
+                netExclusiveCharm.Value = localExclusiveCharm;
+                netLotRelic.Value = localLotRelic;
                 netLotTitle.Value = new FixedString64Bytes(localLotTitle);
                 netLotOrigin.Value = localLotOrigin;
                 netLotWeightKg.Value = localLotWeightKg;
@@ -398,7 +528,7 @@ namespace SeekingForJade.Economy
                 netHighestBidderClientId.Value = ulong.MaxValue;
                 netHighestBidderName.Value = new FixedString64Bytes(localHighestBidderName);
                 netTimeRemaining.Value = localTimeRemaining;
-                netLotRockRef.Value = activeLotRock.NetworkObject;
+                netLotRockRef.Value = activeLotRock != null ? activeLotRock.NetworkObject : default;
                 netIsShadowAuction.Value = localIsShadowAuction;
                 netState.Value = AuctionState.ActiveBidding;
 
@@ -516,6 +646,10 @@ namespace SeekingForJade.Economy
 
             ProceduralRock wonRock = activeLotRock;
             activeLotRock = null;
+            AuctionLotKind wonKind = localLotKind;
+            WorkshopUpgradeType wonCharm = localExclusiveCharm;
+            JadeDeityRelic wonRelic = localLotRelic;
+            ClearSpecialLotPreview();
 
             string resultAnnouncement;
             if (hasWinner && winnerClientId != ulong.MaxValue)
@@ -523,7 +657,25 @@ namespace SeekingForJade.Economy
                 PlayerWallet winnerWallet = isNetworked ? PlayerWallet.GetForClient(winnerClientId) : PlayerWallet.LocalInstance;
                 if (winnerWallet != null && winnerWallet.ServerTrySpendMoney(winningPrice, $"VIP Auction: {localLotTitle}"))
                 {
-                    if (wonRock != null)
+                    if (wonKind == AuctionLotKind.ExclusiveCharm)
+                    {
+                        WorkshopUpgradeStation.Instance?.ServerGrantAuctionExclusiveCharm(wonCharm, winnerClientId);
+                    }
+                    else if (wonKind == AuctionLotKind.DeityRelic)
+                    {
+                        Vector3 dropPos = deliveryPoint != null
+                            ? deliveryPoint.position
+                            : (pedestalPoint != null ? pedestalPoint.position + Vector3.up * 0.25f : transform.position + Vector3.up * 1.2f);
+                        RockData relicData = ProceduralRockGenerator.GetRockDataByName("ImperialSanctumBoulder") ?? PickNextVipLotData(true);
+                        GameObject relicObj = ProceduralRockGenerator.CreateRockGameObject(relicData, UnityEngine.Random.Range(100000, 999999), dropPos);
+                        if (relicObj != null && relicObj.TryGetComponent<ProceduralRock>(out var spawnedRelic))
+                        {
+                            spawnedRelic.ServerConfigureAsDeityRelic(wonRelic);
+                            JadeCompendiumManager.Instance?.ServerRecordRockDiscovery(spawnedRelic, true);
+                            DeliverLotToWinner(spawnedRelic, winnerClientId, isNetworked);
+                        }
+                    }
+                    else if (wonRock != null)
                     {
                         DeliverLotToWinner(wonRock, winnerClientId, isNetworked);
                     }
@@ -592,6 +744,75 @@ namespace SeekingForJade.Economy
                 rb.isKinematic = false;
                 rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
+            }
+        }
+
+        private void RebuildSpecialLotPreview()
+        {
+            ClearSpecialLotPreview();
+            if (State != AuctionState.ActiveBidding) return;
+
+            AuctionLotKind kind = LotKind;
+            if (kind == AuctionLotKind.Boulder) return;
+
+            Transform anchor = pedestalPoint != null ? pedestalPoint : transform;
+            GameObject preview = new GameObject("SpecialAuctionLotPreview");
+            preview.transform.SetParent(anchor, false);
+            preview.transform.localPosition = Vector3.up * 0.14f;
+
+            MeshFilter mf = preview.AddComponent<MeshFilter>();
+            MeshRenderer mr = preview.AddComponent<MeshRenderer>();
+            Material jadeMat = null;
+#if UNITY_EDITOR
+            jadeMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
+#else
+            jadeMat = Resources.Load<Material>("M_Jade_Internal");
+#endif
+            if (jadeMat == null) jadeMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            mr.sharedMaterial = jadeMat;
+
+            MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+            if (kind == AuctionLotKind.DeityRelic)
+            {
+                JadeDeityRelic relic = IsSpawned ? netLotRelic.Value : localLotRelic;
+                mf.sharedMesh = LapidaryMeshGenerator.GenerateForForm(CraftedForm.DeityRelic, relic);
+                Color col = JadeRelicUtility.GetPrimaryColor(relic);
+                mpb.SetColor("_BaseColor", col);
+                mpb.SetColor("_Color", col);
+                mpb.SetFloat("_Smoothness", 0.90f);
+            }
+            else
+            {
+                mf.sharedMesh = LapidaryMeshGenerator.GenerateForForm(CraftedForm.CarvedPendant, JadeDeityRelic.None);
+                preview.transform.localScale = Vector3.one * 1.45f;
+                Color col = new Color(0.68f, 0.50f, 0.86f, 1f);
+                mpb.SetColor("_BaseColor", col);
+                mpb.SetColor("_Color", col);
+                mpb.SetFloat("_Smoothness", 0.92f);
+            }
+            mr.SetPropertyBlock(mpb);
+
+            GameObject lightGo = new GameObject("SpecialLotLight");
+            lightGo.transform.SetParent(preview.transform, false);
+            lightGo.transform.localPosition = new Vector3(0f, 0.25f, 0f);
+            Light lt = lightGo.AddComponent<Light>();
+            lt.type = LightType.Point;
+            lt.range = 2.4f;
+            lt.intensity = 1.1f;
+            lt.shadows = LightShadows.None;
+            lt.color = kind == AuctionLotKind.DeityRelic
+                ? JadeRelicUtility.GetAuraLightColor(IsSpawned ? netLotRelic.Value : localLotRelic)
+                : new Color(0.76f, 0.58f, 0.98f);
+
+            specialLotPreviewObj = preview;
+        }
+
+        private void ClearSpecialLotPreview()
+        {
+            if (specialLotPreviewObj != null)
+            {
+                Destroy(specialLotPreviewObj);
+                specialLotPreviewObj = null;
             }
         }
 
@@ -688,15 +909,25 @@ namespace SeekingForJade.Economy
             BoulderOrigin origin = IsSpawned ? netLotOrigin.Value : localLotOrigin;
             string lotName = IsSpawned ? netLotTitle.Value.ToString() : localLotTitle;
             float weightKg = IsSpawned ? netLotWeightKg.Value : localLotWeightKg;
+            AuctionLotKind kind = LotKind;
 
-            string baseTitle = IsShadowAuction ? "NIGHT SHADOW AUCTION" : "VIP JADE AUCTION";
+            string baseTitle = kind switch
+            {
+                AuctionLotKind.ExclusiveCharm => "NIGHT SHADOW EXCLUSIVE CHARM",
+                AuctionLotKind.DeityRelic => "NIGHT SHADOW DEITY RELIC",
+                _ => IsShadowAuction ? "NIGHT SHADOW AUCTION" : "VIP JADE AUCTION"
+            };
+            string originLabel = kind == AuctionLotKind.Boulder
+                ? BoulderOriginUtility.GetShortTag(origin)
+                : "NIGHT EXCLUSIVE";
             string header = s == AuctionState.SoldCooldown
-                ? $"{baseTitle} CLOSED  ·  {BoulderOriginUtility.GetShortTag(origin)}"
-                : $"{baseTitle}  ·  {BoulderOriginUtility.GetShortTag(origin)}";
+                ? $"{baseTitle} CLOSED  ·  {originLabel}"
+                : $"{baseTitle}  ·  {originLabel}";
 
+            string weightTag = kind == AuctionLotKind.Boulder ? $" ({weightKg:F1} kg)" : "";
             string details = s == AuctionState.SoldCooldown
-                ? $"{lotName} ({weightKg:F1} kg)  ·  Winner: <color=#F2CB63>{bidder}</color> (${bid:N0})"
-                : $"{lotName} ({weightKg:F1} kg)  ·  Bid: <color=#6EEB82>${bid:N0}</color>  ·  Lead: <color=#F2CB63>{bidder}</color>";
+                ? $"{lotName}{weightTag}  ·  Winner: <color=#F2CB63>{bidder}</color> (${bid:N0})"
+                : $"{lotName}{weightTag}  ·  Bid: <color=#6EEB82>${bid:N0}</color>  ·  Lead: <color=#F2CB63>{bidder}</color>";
 
             string timerText = s == AuctionState.SoldCooldown ? "CLOSED" : $"{secs}s";
 

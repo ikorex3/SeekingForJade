@@ -153,6 +153,7 @@ namespace SeekingForJade.Core
             public bool hasUvTorchUpgrade;
             public bool hasLaserWireSaw;
             public bool hasHydraulicClamps;
+            public int workshopCharmMask;
             public int questExamIndex;
             public bool questStep0;
             public bool questStep1;
@@ -329,6 +330,7 @@ namespace SeekingForJade.Core
                 ActiveSave.hasUvTorchUpgrade = WorkshopUpgradeStation.Instance.IsUvTorchUnlocked;
                 ActiveSave.hasLaserWireSaw = WorkshopUpgradeStation.Instance.IsLaserWireSawUnlocked;
                 ActiveSave.hasHydraulicClamps = WorkshopUpgradeStation.Instance.IsHydraulicClampsUnlocked;
+                ActiveSave.workshopCharmMask = WorkshopUpgradeStation.Instance.CaptureCharmMask();
             }
 
             if (QuestManager.Instance != null)
@@ -464,7 +466,8 @@ namespace SeekingForJade.Core
                 WorkshopUpgradeStation.Instance.ServerRestoreUpgrades(
                     ActiveSave.hasUvTorchUpgrade,
                     ActiveSave.hasLaserWireSaw,
-                    ActiveSave.hasHydraulicClamps
+                    ActiveSave.hasHydraulicClamps,
+                    ActiveSave.workshopCharmMask
                 );
             }
 

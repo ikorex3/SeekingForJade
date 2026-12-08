@@ -2,6 +2,18 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-09] - Milestone 12: Living Valley Events, Tiered Hotspots & Strategic Gold Sinks
+**Branch**: `fannulain-branch`
+- **Timed & Rarity-Tiered Hotspots (`MiningHotspotManager.cs`, `MiningPile.cs`, `ProceduralRock.cs`)**:
+  - Rebalanced quarry hotspot cadence to `120–240s` per unlocked zone (`30s` courtyard warmup, `75–150s` outer zones) scaled by Emperor's Phoenix Fan and Leyline Compass Charm, with strict expiration timers (`70s` `CommonGlow`, `58s` `RareSurge`, `48s` `MythicLeyline`) and `<= 15s` urgent beacon pulsing.
+  - Added tiered crystal colors, prompt countdown badges, and `ProceduralRock.ServerApplyHotspotBonus` scaling rarity steps (`+0..+2`), value multipliers (`+25%..+75%`), modifier luck, and guaranteed traits on Mythic Leyline.
+- **Wandering Motherlode & Elemental Valley Events (`WanderingMotherlodeOutcrop.cs`, `ValleyWorldEventManager.cs`, `DayNightCycleManager.cs`, `PlayerInteraction.cs`, `GameHUD.cs`, `AudioAssetGenerator.cs`)**:
+  - Created NGO-synced `WanderingMotherlodeOutcrop` and `ValleyWorldEventManager` spawning a `95–120s` 4-extraction ephemeral emerald crystal outcrop in obstacle-validated clearings across unlocked zones (`+1` rarity, guaranteed modifier, `2.5x` Relic odds, sky beacon `M_MotherlodeBeaconBeam.mat`, SFX `SFX_MotherlodeChime.wav`).
+  - Added `LightningStrike` (`90s` outcrop infusion guaranteeing `ThunderCharged` + `SFX_Thunderclap.wav`), `ValleyTremor` (`75s` high-rarity & Relic boost + `SFX_ValleyTremor.wav`), and `MoonlitJadeMist` (`90s` emerald-silver valley fog blend in `DayNightCycleManager` + `Moonlit`/`FrostCore` bias) with dedicated `GameHUD.WorldEventBanner`.
+- **Workshop Talismans, Tabletop Exhibits & Night Auction Exclusives (`WorkshopUpgradeStation.cs`, `VipAuctionHouse.cs`, `JadeTraderNPC.cs`, `ShopCameraController.cs`, `GameMenuController.cs`, `SaveSlotManager.cs`)**:
+  - Expanded `WorkshopUpgradeStation` to 8 slots (`3` Master Appraiser bench charms: `JadeAppraiserSeal`, `LuckyCicadaCharm`, `LeylineCompassCharm`; `2` Night Shadow Auction exclusives: `EclipseDragonAmulet`, `MoonlitMerchantTalisman`) with 4 front-shelf wooden plinths & carved exhibits on `UpgradeBenchStation` (`M_CharmJade.mat`).
+  - Enabled `VipAuctionHouse` Night Shadow Auctions (`20:00+`) to feature exclusive Charms and `DeityRelic` pedestal lots, applied `MoonlitMerchantTalisman`'s `50%` Time Bell discount (`$200`) and `+15%` Night Market bonus alongside `JadeAppraiserSeal` (`+12%`) and `EclipseDragonAmulet` (`+15%`) in `JadeTraderNPC`, surfaced active buffs in `GameMenuController` Compendium, and persisted `workshopCharmMask` via `SaveSlotManager`.
+
 ### [2026-12-08] - Workstation Mounted-Rock Lock & Raycast Routing Fix
 **Branch**: `fannulain-branch`
 - **Station-Mounted Pickup & Desync Fix (`ProceduralRock.cs`, `PlayerInteraction.cs`, all 5 Workstations)**:

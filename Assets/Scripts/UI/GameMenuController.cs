@@ -1708,12 +1708,14 @@ namespace SeekingForJade.UI
                 int prestigePct = TrophyShowcaseStation.GetActivePrestigeBonusPercent();
                 int zonesUnlocked = ValleyZoneManager.Instance != null ? ValleyZoneManager.Instance.GetUnlockedExpansionCount() : 0;
                 string activeAuras = TrophyShowcaseStation.GetActiveRelicAuraSummary();
+                string activeCharms = WorkshopUpgradeStation.GetActiveCharmSummary();
                 compendiumRecordsText.text =
                     $"Highest Single Sale: <color=#F2CB63><b>${bestSale:N0}</b></color>\n" +
                     $"Trophy Prestige: <color=#6EEB82><b>+{prestigePct}%</b></color>\n" +
                     $"Total Trophies Showcased: <b>{mountedTotal}</b>\n" +
                     $"Valley Zones Unlocked: <color=#88D9AA><b>{zonesUnlocked}/3</b></color>\n" +
-                    $"Active Relic Auras:\n<color=#F2CB63>{activeAuras}</color>";
+                    $"Active Relic Auras:\n<color=#F2CB63>{activeAuras}</color>\n" +
+                    $"Active Charms:\n<color=#88D9AA>{activeCharms}</color>";
             }
         }
 

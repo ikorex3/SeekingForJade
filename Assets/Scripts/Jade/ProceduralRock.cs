@@ -609,32 +609,69 @@ namespace SeekingForJade.Jade
             PushLocalStateToNetwork();
         }
 
+        public void ServerAddModifier(JadeModifier extraModifier)
+        {
+            if (IsSpawned && !IsServer) return;
+            if (extraModifier == JadeModifier.None) return;
+
+            modifiers |= extraModifier;
+            if ((extraModifier & JadeModifier.FrostCore) != 0)
+            {
+                quality.translucency = Mathf.Clamp01(quality.translucency + 0.08f);
+            }
+
+            ApplyVisualProperties();
+            PushLocalStateToNetwork();
+        }
+
         public void ServerApplyHotspotBonus(bool boostRarity, float extraValueMultiplier)
+        {
+            ServerApplyHotspotBonus(boostRarity ? 1 : 0, extraValueMultiplier, boostRarity ? 0.35f : 0f, false);
+        }
+
+        public void ServerApplyHotspotBonus(int raritySteps, float extraValueMultiplier, float extraModifierLuck, bool guaranteeModifier)
         {
             if (IsSpawned && !IsServer) return;
 
-            if (boostRarity && JadeRarityUtility.GetTierRank(quality.rarity) < JadeRarityUtility.GetTierRank(JadeRarity.CelestialEmerald))
+            for (int step = 0; step < raritySteps; step++)
             {
-                quality = JadeQuality.Generate(JadeRarityUtility.GetNextRarityUp(quality.rarity), rockSeed ^ 0x5F3759);
-                if (rockData != null)
+                if (JadeRarityUtility.GetTierRank(quality.rarity) < JadeRarityUtility.GetTierRank(JadeRarity.CelestialEmerald))
                 {
-                    quality.translucency = Mathf.Clamp01(quality.translucency + rockData.translucencyBonus);
-                    quality.purity = Mathf.Clamp01(quality.purity + rockData.purityBonus);
-                    quality.crackSeverity = Mathf.Clamp01(quality.crackSeverity + rockData.crackRiskModifier);
+                    quality = JadeQuality.Generate(JadeRarityUtility.GetNextRarityUp(quality.rarity), rockSeed ^ (0x5F3759 + step * 97));
+                    if (rockData != null)
+                    {
+                        quality.translucency = Mathf.Clamp01(quality.translucency + rockData.translucencyBonus);
+                        quality.purity = Mathf.Clamp01(quality.purity + rockData.purityBonus);
+                        quality.crackSeverity = Mathf.Clamp01(quality.crackSeverity + rockData.crackRiskModifier);
+                    }
                 }
             }
 
-            if (boostRarity && quality.rarity != JadeRarity.BrickStone && modifiers == JadeModifier.None)
+            if (quality.rarity != JadeRarity.BrickStone && (guaranteeModifier || extraModifierLuck > 0f))
             {
                 bool nightActive = SeekingForJade.Environment.DayNightCycleManager.Instance != null &&
                                    SeekingForJade.Environment.DayNightCycleManager.Instance.IsNightMarketActive;
-                modifiers = JadeModifierUtility.RollModifiers(rockSeed ^ 0x9E3779, boulderOrigin, nightActive, 0.45f);
+                JadeModifier rolled = JadeModifierUtility.RollModifiers(
+                    rockSeed ^ 0x9E3779,
+                    boulderOrigin,
+                    nightActive,
+                    guaranteeModifier ? 1.0f : extraModifierLuck
+                );
+                if (guaranteeModifier && rolled == JadeModifier.None)
+                {
+                    rolled = JadeModifierUtility.AllModifiers[Mathf.Abs(rockSeed) % JadeModifierUtility.AllModifiers.Length];
+                }
+                modifiers |= rolled;
+                if ((rolled & JadeModifier.FrostCore) != 0)
+                {
+                    quality.translucency = Mathf.Clamp01(quality.translucency + 0.08f);
+                }
             }
 
             if (extraValueMultiplier > 1.0f)
             {
                 float safeBase = originValueMultiplier > 0.01f ? originValueMultiplier : 1.0f;
-                originValueMultiplier = Mathf.Clamp(safeBase * extraValueMultiplier, 0.5f, 3.0f);
+                originValueMultiplier = Mathf.Clamp(safeBase * extraValueMultiplier, 0.5f, 3.5f);
             }
 
             ApplyVisualProperties();
@@ -756,10 +793,11 @@ namespace SeekingForJade.Jade
             if (quality.rarity != JadeRarity.BrickStone)
             {
                 float relicLuck = SeekingForJade.Economy.TrophyShowcaseStation.GetRelicModifierLuckBonus();
+                float charmLuck = SeekingForJade.Economy.WorkshopUpgradeStation.GetCharmModifierLuckBonus();
                 float dataLuck = rockData != null ? rockData.modifierChanceBonus : 0f;
                 bool isNightMarket = SeekingForJade.Environment.DayNightCycleManager.Instance != null &&
                                      SeekingForJade.Environment.DayNightCycleManager.Instance.IsNightMarketActive;
-                modifiers = JadeModifierUtility.RollModifiers(seed, boulderOrigin, isNightMarket, relicLuck + dataLuck);
+                modifiers = JadeModifierUtility.RollModifiers(seed, boulderOrigin, isNightMarket, relicLuck + charmLuck + dataLuck);
                 if ((modifiers & JadeModifier.FrostCore) != 0)
                 {
                     quality.translucency = Mathf.Clamp01(quality.translucency + 0.08f);

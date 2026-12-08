@@ -116,6 +116,14 @@ namespace SeekingForJade.UI
         private TextMeshProUGUI auctionTimerText;
         private TextMeshProUGUI auctionDetailsText;
 
+        // Live Valley World Event / Motherlode Banner
+        private GameObject worldEventBannerRoot;
+        private RectTransform worldEventBannerRt;
+        private UnityEngine.UI.Image worldEventBannerBorder;
+        private TextMeshProUGUI worldEventHeaderText;
+        private TextMeshProUGUI worldEventTimerText;
+        private TextMeshProUGUI worldEventDetailsText;
+
         // Expressive Emote Wheel Bar ([G])
         private GameObject emoteWheelRoot;
 
@@ -213,6 +221,7 @@ namespace SeekingForJade.UI
                 if (toastRoot != null) toastRoot.SetActive(false);
                 if (miniGameRoot != null) miniGameRoot.SetActive(false);
                 if (auctionBannerRoot != null) auctionBannerRoot.SetActive(false);
+                if (worldEventBannerRoot != null) worldEventBannerRoot.SetActive(false);
                 if (emoteWheelRoot != null) emoteWheelRoot.SetActive(false);
                 if (shopFocusRoot != null) shopFocusRoot.SetActive(false);
                 if (toysStatusRoot != null) toysStatusRoot.SetActive(false);
@@ -657,6 +666,7 @@ namespace SeekingForJade.UI
             if (!visible)
             {
                 auctionBannerRoot.SetActive(false);
+                if (worldEventBannerRt != null) worldEventBannerRt.anchoredPosition = new Vector2(0f, -24f);
                 return;
             }
 
@@ -664,6 +674,7 @@ namespace SeekingForJade.UI
             {
                 auctionBannerRoot.SetActive(true);
             }
+            if (worldEventBannerRt != null) worldEventBannerRt.anchoredPosition = new Vector2(0f, -110f);
 
             if (auctionHeaderText != null) auctionHeaderText.text = header ?? "VIP JADE AUCTION";
             if (auctionDetailsText != null) auctionDetailsText.text = details ?? "";
@@ -675,6 +686,45 @@ namespace SeekingForJade.UI
             if (auctionBannerBorder != null)
             {
                 auctionBannerBorder.color = urgent ? WarningRedColor : GoldBorderColor;
+            }
+        }
+
+        public void SetWorldEventBanner(bool visible, string header, string details, string timerText, Color accentColor)
+        {
+            InitializeIfNeeded();
+            if (worldEventBannerRoot == null) return;
+
+            if (!visible)
+            {
+                worldEventBannerRoot.SetActive(false);
+                return;
+            }
+
+            if (!worldEventBannerRoot.activeSelf)
+            {
+                worldEventBannerRoot.SetActive(true);
+            }
+
+            if (worldEventBannerRt != null)
+            {
+                bool auctionShowing = auctionBannerRoot != null && auctionBannerRoot.activeSelf;
+                worldEventBannerRt.anchoredPosition = new Vector2(0f, auctionShowing ? -110f : -24f);
+            }
+
+            if (worldEventHeaderText != null)
+            {
+                worldEventHeaderText.text = header ?? "VALLEY EVENT";
+                worldEventHeaderText.color = accentColor;
+            }
+            if (worldEventDetailsText != null) worldEventDetailsText.text = details ?? "";
+            if (worldEventTimerText != null)
+            {
+                worldEventTimerText.text = timerText ?? "";
+                worldEventTimerText.color = accentColor;
+            }
+            if (worldEventBannerBorder != null)
+            {
+                worldEventBannerBorder.color = accentColor;
             }
         }
 
@@ -789,6 +839,7 @@ namespace SeekingForJade.UI
             BuildMiniGamePanel(hudCanvas.transform);
             BuildTorchInspectionPanel(hudCanvas.transform);
             BuildAuctionBannerPanel(hudCanvas.transform);
+            BuildWorldEventBannerPanel(hudCanvas.transform);
             BuildEmoteWheelPanel(hudCanvas.transform);
             BuildShopFocusPanel(hudCanvas.transform);
             BuildQuestTrackerPanel(hudCanvas.transform);
@@ -1505,6 +1556,52 @@ namespace SeekingForJade.UI
             auctionDetailsText.textWrappingMode = TextWrappingModes.NoWrap;
 
             auctionBannerRoot.SetActive(false);
+        }
+
+        private void BuildWorldEventBannerPanel(Transform parent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, "WorldEventBanner", out RectTransform borderRt, out RectTransform innerRt, PanelBgDeepColor, JadeAccentColor, 2f);
+            worldEventBannerRoot = borderObj;
+            worldEventBannerRt = borderRt;
+            worldEventBannerBorder = borderObj.GetComponent<UnityEngine.UI.Image>();
+
+            borderRt.anchorMin = new Vector2(0.5f, 1f);
+            borderRt.anchorMax = new Vector2(0.5f, 1f);
+            borderRt.pivot = new Vector2(0.5f, 1f);
+            borderRt.anchoredPosition = new Vector2(0f, -24f);
+            borderRt.sizeDelta = new Vector2(580f, 68f);
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.VerticalLayoutGroup innerVlg = innerRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            innerVlg.padding = new RectOffset(16, 16, 8, 8);
+            innerVlg.spacing = 3f;
+            innerVlg.childControlWidth = true;
+            innerVlg.childControlHeight = true;
+            innerVlg.childForceExpandWidth = true;
+            innerVlg.childForceExpandHeight = false;
+
+            GameObject topRow = new GameObject("EventTopRow");
+            topRow.transform.SetParent(innerRt, false);
+            UnityEngine.UI.HorizontalLayoutGroup hlg = topRow.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            hlg.spacing = 10f;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = true;
+
+            worldEventHeaderText = CreateTMPText(topRow.transform, "EventHeader", "VALLEY EVENT", 14f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Left);
+            worldEventTimerText = CreateTMPText(topRow.transform, "EventTimer", "90s", 15f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Right);
+
+            worldEventDetailsText = CreateTMPText(innerRt, "EventDetails", "", 13.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            worldEventDetailsText.richText = true;
+            worldEventDetailsText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            worldEventBannerRoot.SetActive(false);
         }
 
         private void BuildEmoteWheelPanel(Transform parent)

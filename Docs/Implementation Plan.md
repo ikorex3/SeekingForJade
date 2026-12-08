@@ -143,21 +143,21 @@
   - Added ultra-rare (`0.5%–1.5%`, scaled by zone, hotspots, luck aura, and `relicChanceMultiplier`) mythic Relic discoveries (`JadeDragonSeal` `\$7,500`, `CelestialLotusOrb` `\$8,800`, `EmperorsPhoenixFan` `\$10,200`) with sculpted ceremonial meshes, radiant Fresnel shader rims, and point-light pedestal halos.
   - Mounting Relics on `TrophyShowcaseStation` grants `+5%` Prestige plus co-op room-wide passive auras (`+20%` Appraisal Value from Dragon Seal, `+15%` Rare Trait Luck from Lotus Orb, `+25%` Hotspot Frequency & Lucky Vein bias from Emperor's Phoenix Fan), synced across NGO, tracked in the expanded 3-column Collector's Compendium `[C]`, and persisted cleanly in `SaveSlotManager.cs`.
 
-## Milestone 12: Living Valley Events, Tiered Hotspots & Strategic Gold Sinks ⏳
+## Milestone 12: Living Valley Events, Tiered Hotspots & Strategic Gold Sinks ✅
 > **Goal**: Turn the valley into an unpredictable, living world with rare timed opportunities, dramatic elemental events, and impactful long-term economic investments.
 
-- [ ] **Rarer, Timed & Rarity-Tiered Mining Hotspots (`MiningHotspotManager.cs`, `MiningPile.cs`)**:
-  - Rebalance quarry hotspots to spawn infrequently (`2–4 min` intervals) and expire after a strict window (`45–75s` with pulsing visual countdown/beacon fade).
-  - Add hotspot rarity tiers (**Common Glow**, **Rare Surge**, **Mythic Leyline**) directly scaling extraction value, rarity odds, and modifier chances.
-- [ ] **Temporary Ephemeral Outcrop ("Wandering Motherlode")**:
-  - Periodically (`6–10 min`) spawn a glowing high-yield temporary outcrop inside pre-validated clear spawn zones in each location (safe from stalls/paths) lasting `1.5–2 min`, complete with sky beacon, sound cue, and server-wide announcement.
-- [ ] **Rare Elemental Valley World Events (`ValleyWorldEventManager.cs`)**:
-  - **Lightning Strike**: Strikes a zone outcrop with VFX bolt & thunderclap, infusing boulders mined there for `90s` with the exclusive **`Thunder-Charged`** modifier.
-  - **Valley Tremor / Earthquake**: Brief rumble + dust VFX shaking loose deep high-rarity strata and boosting Relic discovery odds across the affected zone.
-  - **Moonlit Jade Mist**: Rare nocturnal weather event wrapping a zone in luminous mist that raises **`Moonlit`** / **`Frost-Core`** modifier probabilities.
-- [ ] **Workshop Talismans/Charms & Night Auction Exclusives (`WorkshopUpgradeStation.cs`, `VipAuctionHouse.cs`)**:
-  - Add purchasable passive Charms/Talismans that increase gemological luck, scale appraisal payout, world event frequency, and rare modifier roll odds.
-  - Stock **Night Shadow Auctions (`20:00+`)** with a chance to feature exclusive rare Charms & Deity Artifacts unavailable in daytime shops, turning high-end gold into a race for night-market exclusives.
+- [x] **Rarer, Timed & Rarity-Tiered Mining Hotspots (`MiningHotspotManager.cs`, `MiningPile.cs`, `ProceduralRock.cs`)**:
+  - Rebalanced quarry hotspots to spawn infrequently (`120–240s` intervals per unlocked zone after a `30s` courtyard warmup, scaled by Phoenix Fan & Leyline Compass Charm) and expire after strict timed windows (`70s` / `58s` / `48s` with `<= 15s` pulsing beacon warning).
+  - Implemented 3 hotspot tiers (**Common Glow**: `+25%` value / `0.20` luck; **Rare Surge**: `+1` rarity / `+45%` value / `0.45` luck; **Mythic Leyline**: `+2` rarity / `+75%` value / guaranteed trait) backed by overloaded `ProceduralRock.ServerApplyHotspotBonus`.
+- [x] **Temporary Ephemeral Outcrop ("Wandering Motherlode") (`WanderingMotherlodeOutcrop.cs`, `ValleyWorldEventManager.cs`, `PlayerInteraction.cs`)**:
+  - Spawned every `6–10 min` inside obstacle-verified clearings across unlocked zones lasting `95–120s` (`4` rich extractions, guaranteed trait, `+1` rarity, `2.5x` Deity Relic odds) with rotating emerald crystal cluster, translucent URP sky beacon (`M_MotherlodeBeaconBeam.mat`), server proximity guard (`6.0m`), and spatial chime (`SFX_MotherlodeChime.wav`).
+- [x] **Rare Elemental Valley World Events (`ValleyWorldEventManager.cs`, `DayNightCycleManager.cs`, `GameHUD.cs`, `AudioAssetGenerator.cs`)**:
+  - **Lightning Strike**: Electrifies a zone outcrop for `90s` with burst VFX & `SFX_Thunderclap.wav`, infusing boulders mined there with the exclusive **`ThunderCharged`** modifier.
+  - **Valley Tremor**: Dust/debris impulse & `SFX_ValleyTremor.wav` (`75s`), boosting rarity tiers and Deity Relic odds across the affected zone.
+  - **Moonlit Jade Mist**: Ambient emerald-silver valley fog blend (`DayNightCycleManager.UpdateFogAndSky` + `GetMistFogBlend01()` for `90s`) boosting **`Moonlit`** and **`FrostCore`** modifier odds, with dedicated `WorldEventBanner` HUD countdown.
+- [x] **Workshop Talismans/Charms & Night Auction Exclusives (`WorkshopUpgradeStation.cs`, `VipAuctionHouse.cs`, `JadeTraderNPC.cs`, `ShopCameraController.cs`, `SaveSlotManager.cs`)**:
+  - Expanded `WorkshopUpgradeStation` to 8 catalog slots with 3 purchasable Master Appraiser bench charms (**Jade Appraiser Seal** `+12%` appraisal, **Lucky Cicada Charm** `+12%` trait luck & `1.25x` Relic odds, **Leyline Compass Charm** `+30%` event/hotspot speed) and 4 tabletop front-shelf wooden plinths + exhibits on `UpgradeBenchStation`.
+  - Added 2 **Night Shadow Auction (`20:00+`)** exclusive relics (**Eclipse Dragon Amulet** `+15%` appraisal / `+15%` trait luck / `1.5x` Relic odds and **Moonlit Merchant Talisman** halving Time Bell cost to `\$200` + `+15%` Night Market sale value) plus Night Shadow Auction `DeityRelic` lots, persisted via `workshopCharmMask` in `SaveSlotManager`.
 
 ## Milestone 13: Quest Board & Journal Overhaul, Illustrated Compendium Book & Courtyard Hangouts ⏳
 > **Goal**: Elevate progression readability, turn the Compendium into an heirloom keepsake, lock expansion zones strictly behind exams, and add playful co-op social hangouts.
