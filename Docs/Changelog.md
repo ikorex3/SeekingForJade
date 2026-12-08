@@ -15,6 +15,10 @@ All changes made to the codebase are tracked here in chronological order:
   - **Zone 4**: Replaced boxy `Mine_MountainCrownA/B` cubes with faceted `MineMountainCapMesh.asset`, tucked `Mine_EntryBrow`/`Mine_EntryWall_N/S`, added staggered `MinePortalRock_0..9` boulders & timber lintel sealing the doorway with zero exterior holes or interior terrain wedges, and separated permanent `M_MineLantern.mat`.
 - **Night-Reactive Lantern System (`DayNightCycleManager.cs`, `M_Stylized_Lantern.mat`)**:
   - Automatically turns off outdoor lantern lights & globe emission in daylight and smoothly ignites warm HDR golden glow across Zone 1, Zone 2, and Zone 3 lanterns during Dusk/Night via zero-GC `MaterialPropertyBlock` (excluding permanent Zone 4 mine lights & `MedievalTownLite_MAIN` atlas posts).
+- **Final Cottage, Mountain Crown & Mine Sign Refinement (`LowPolyMeshGenerator.cs`, `Milestone8Setup.cs`, `Milestone10Setup.cs`)**:
+  - Moved `House_01_LITE` slightly back to `(13.8, 0, 12.2)` inside a wider NE cottage meadow alcove (`r = 5.8m`), giving clean walking/visual clearance behind Master Chen's `TraderStall` canopy and slopes.
+  - Replaced abrupt East tunnel cliff edges with smooth flanked slopes (`|Z| in 3.3..9.5`), added closed `-X` vertical brow skirt quads (`Y = 3.90..4.25m`) to `GenerateMountainCapMesh`, and tucked `Mine_EntryWall_N/S`, `Mine_NorthWall/SouthWall`, and `Mine_EntryBrow` completely inside the broad green mountain ridge.
+  - Repositioned `MineWarningSign_0/1` to `(24.0, 0, ±2.85)` angled cleanly toward incoming miners with zero wall clipping.
 
 ### [2026-12-08] - Milestone 10: Valley QA, Deeper Biome Stylization & Dedicated Appraisal Counter
 **Branch**: `fannulain-branch`

@@ -826,11 +826,11 @@ namespace SeekingForJade.Editor
 
             // 100% Enclosed Mountain Shell & Dark Slate Cavern Interior (zero green grass & zero sky leak!)
             CreatePart(PrimitiveType.Cube, "Mine_FloorSlab", zone.transform, new Vector3(35.4f, 0.0f, 0f), Quaternion.identity, new Vector3(31.2f, 0.08f, 20.6f), mineRockMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_CeilingSlab", zone.transform, new Vector3(35.4f, 4.65f, 0f), Quaternion.identity, new Vector3(31.2f, 0.9f, 21.0f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_CeilingSlab", zone.transform, new Vector3(35.8f, 4.65f, 0f), Quaternion.identity, new Vector3(30.0f, 0.9f, 20.4f), mineRockMat, removeCollider: false);
 
-            // Sculpted faceted mountain ridge dome over the cavern (replaces boxy cubes & seals cleanly against the cliffs)
+            // Sculpted broad faceted mountain ridge dome over the cavern burying all structural slabs completely
             const string mineCapAssetPath = "Assets/Settings/MineMountainCapMesh.asset";
-            Mesh capMesh = LowPolyMeshGenerator.GenerateMountainCapMesh(904, 36f, 29f, 14.0f);
+            Mesh capMesh = LowPolyMeshGenerator.GenerateMountainCapMesh(904, 32.0f, 34.0f, 16.5f);
             Mesh existingCap = AssetDatabase.LoadAssetAtPath<Mesh>(mineCapAssetPath);
             if (existingCap != null)
             {
@@ -845,23 +845,23 @@ namespace SeekingForJade.Editor
             }
             GameObject mountainCap = new GameObject("Mine_MountainCrown");
             mountainCap.transform.SetParent(zone.transform, false);
-            mountainCap.transform.position = new Vector3(35.8f, 0f, 0f);
+            mountainCap.transform.position = new Vector3(35.4f, 0f, 0f);
             mountainCap.AddComponent<MeshFilter>().sharedMesh = capMesh;
             mountainCap.AddComponent<MeshRenderer>().sharedMaterial = grassMat;
             mountainCap.AddComponent<MeshCollider>().sharedMesh = capMesh;
 
-            CreatePart(PrimitiveType.Cube, "Mine_NorthWall", zone.transform, new Vector3(35.2f, 2.4f, 9.8f), Quaternion.identity, new Vector3(31.6f, 5.0f, 1.8f), mineRockMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_SouthWall", zone.transform, new Vector3(35.2f, 2.4f, -9.8f), Quaternion.identity, new Vector3(31.6f, 5.0f, 1.8f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_NorthWall", zone.transform, new Vector3(36.0f, 2.4f, 9.8f), Quaternion.identity, new Vector3(28.4f, 5.0f, 1.8f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_SouthWall", zone.transform, new Vector3(36.0f, 2.4f, -9.8f), Quaternion.identity, new Vector3(28.4f, 5.0f, 1.8f), mineRockMat, removeCollider: false);
             CreatePart(PrimitiveType.Cube, "Mine_BackWall", zone.transform, new Vector3(47.6f, 2.4f, 0f), Quaternion.identity, new Vector3(2.4f, 5.0f, 21.0f), mineRockMat, removeCollider: false);
 
-            // Sealed entrance side walls & rock/timber portal mouth tucked beneath green Mine_MountainCrown
-            CreatePart(PrimitiveType.Cube, "Mine_EntryWall_N", zone.transform, new Vector3(21.0f, 2.4f, 7.2f), Quaternion.identity, new Vector3(3.2f, 5.2f, 7.6f), mineRockMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_EntryWall_S", zone.transform, new Vector3(21.0f, 2.4f, -7.2f), Quaternion.identity, new Vector3(3.2f, 5.2f, 7.6f), mineRockMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_EntryBrow", zone.transform, new Vector3(21.8f, 4.95f, 0f), Quaternion.identity, new Vector3(2.8f, 2.5f, 15.2f), mineRockMat, removeCollider: false);
+            // Sealed entrance side walls & brow tucked strictly inside green mountain ridge & boulders (doorway clear [-3.15..+3.15])
+            CreatePart(PrimitiveType.Cube, "Mine_EntryWall_N", zone.transform, new Vector3(22.8f, 2.25f, 6.2f), Quaternion.identity, new Vector3(2.8f, 4.5f, 6.1f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_EntryWall_S", zone.transform, new Vector3(22.8f, 2.25f, -6.2f), Quaternion.identity, new Vector3(2.8f, 4.5f, 6.1f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_EntryBrow", zone.transform, new Vector3(21.4f, 4.45f, 0f), Quaternion.identity, new Vector3(2.2f, 1.2f, 9.0f), mineRockMat, removeCollider: false);
 
-            CreatePart(PrimitiveType.Cube, "MinePortalPost_N", zone.transform, new Vector3(19.3f, 2.0f, 3.55f), Quaternion.identity, new Vector3(0.45f, 4.0f, 0.45f), darkWoodMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "MinePortalPost_S", zone.transform, new Vector3(19.3f, 2.0f, -3.55f), Quaternion.identity, new Vector3(0.45f, 4.0f, 0.45f), darkWoodMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "MinePortalLintel", zone.transform, new Vector3(19.3f, 3.88f, 0f), Quaternion.identity, new Vector3(0.55f, 0.48f, 8.2f), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "MinePortalPost_N", zone.transform, new Vector3(19.3f, 2.0f, 3.25f), Quaternion.identity, new Vector3(0.45f, 4.0f, 0.45f), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "MinePortalPost_S", zone.transform, new Vector3(19.3f, 2.0f, -3.25f), Quaternion.identity, new Vector3(0.45f, 4.0f, 0.45f), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "MinePortalLintel", zone.transform, new Vector3(19.3f, 3.88f, 0f), Quaternion.identity, new Vector3(0.55f, 0.48f, 7.6f), darkWoodMat, removeCollider: false);
 
             Vector3[] portalRocks =
             {
@@ -1329,7 +1329,7 @@ namespace SeekingForJade.Editor
                     }
                     else if (n.StartsWith("House_01"))
                     {
-                        child.position = new Vector3(13.2f, 0.0f, 10.8f);
+                        child.position = new Vector3(13.8f, 0.0f, 12.2f);
                         child.rotation = Quaternion.Euler(0f, -138f, 0f);
                     }
                     else if (n.StartsWith("Floor_01") || n == "Pointer_01" || n.StartsWith("Barrel") || n.StartsWith("FlowerPot") || n.StartsWith("Furniture"))

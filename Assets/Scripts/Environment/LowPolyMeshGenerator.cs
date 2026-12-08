@@ -438,10 +438,10 @@ namespace SeekingForJade.Environment
         /// </summary>
         public static float EvaluateExpandedValleyHeight(float worldX, float worldZ)
         {
-            // 1. Central Valley Clearing (flat Y = 0 up to r = 18.5m, plus generous NE Cottage Alcove at (13.2, 10.8))
+            // 1. Central Valley Clearing (flat Y = 0 up to r = 18.5m, plus broad NE Cottage Alcove at (13.8, 12.2))
             float radialDist = Mathf.Sqrt(worldX * worldX + worldZ * worldZ);
-            float housePocketDist = Mathf.Sqrt((worldX - 13.2f) * (worldX - 13.2f) + (worldZ - 10.8f) * (worldZ - 10.8f));
-            if (radialDist <= 18.5f || housePocketDist <= 6.8f)
+            float housePocketDist = Mathf.Sqrt((worldX - 13.8f) * (worldX - 13.8f) + (worldZ - 12.2f) * (worldZ - 12.2f));
+            if (radialDist <= 18.5f || housePocketDist <= 5.8f)
             {
                 return 0f;
             }
@@ -467,8 +467,8 @@ namespace SeekingForJade.Environment
                 return 2.80f;
             }
 
-            // East Tunnel Mouth Entry to Old Mine Lao Keng (wide enough so cliff triangles stay strictly behind EntryWalls)
-            if (worldX >= 17.0f && worldX <= 22.0f && Mathf.Abs(worldZ) <= 5.4f)
+            // East Tunnel Mouth Entry to Old Mine Lao Keng (keeps terrain Z=±3.2 flat 0 inside portal walls)
+            if (worldX >= 17.0f && worldX <= 22.6f && Mathf.Abs(worldZ) <= 3.3f)
             {
                 return 0f;
             }
@@ -513,30 +513,38 @@ namespace SeekingForJade.Environment
                 return h;
             }
 
-            // 5. Zone 4 (East): Subterranean Old Mine Cavern Floor (Y=0f inside [19.4..49, -10.8..+10.8])
-            if (worldX >= 19.4f && worldX <= 51.5f && Mathf.Abs(worldZ) <= 13.0f)
+            // 5. Zone 4 (East): Subterranean Old Mine Cavern Floor (Y=0f inside cavern [22.2..49, -10.6..+10.6])
+            if (worldX >= 22.2f && worldX <= 51.5f && Mathf.Abs(worldZ) <= 13.0f)
             {
                 float wallX = worldX > 48.2f ? (worldX - 48.2f) : 0f;
                 float wallZ = Mathf.Abs(worldZ) > 10.6f ? (Mathf.Abs(worldZ) - 10.6f) : 0f;
                 float edge = Mathf.Max(wallX, wallZ);
                 if (edge > 0f)
                 {
-                    return Mathf.Clamp01(edge / 2.2f) * 12.0f;
+                    return Mathf.Clamp01(edge / 2.4f) * 12.0f;
                 }
                 return 0f;
             }
 
-            // 6. Impassable Surrounding Mountain Ring around Central Courtyard, House Alcove & All Passes
+            // 6. Impassable Surrounding Mountain Ring around Central Courtyard, House Alcove & Smooth Mine Flanks
             float distOutsideCourtyard = radialDist - 18.5f;
-            if (worldX > 6.0f && worldZ > 5.0f)
+            if (worldX > 5.0f && worldZ > 5.0f)
             {
-                distOutsideCourtyard = Mathf.Min(distOutsideCourtyard, housePocketDist - 6.8f);
+                distOutsideCourtyard = Mathf.Min(distOutsideCourtyard, housePocketDist - 5.8f);
             }
-            float climbFactor = Mathf.Clamp01(distOutsideCourtyard / 3.8f); // >70 degree impassable mountain wall!
+            float climbFactor = Mathf.Clamp01(distOutsideCourtyard / 6.2f);
             float noise = Mathf.PerlinNoise(worldX * 0.09f + 13f, worldZ * 0.09f + 29f);
             float mountainBase = Mathf.Lerp(0f, 11.2f, climbFactor * (2f - climbFactor));
-            float outerRidge = Mathf.Clamp01((distOutsideCourtyard - 3.8f) / 18f) * (2.5f + noise * 5.2f);
-            return mountainBase + outerRidge;
+            float outerRidge = Mathf.Clamp01((distOutsideCourtyard - 6.2f) / 18f) * (2.5f + noise * 5.2f);
+            float hMountain = mountainBase + outerRidge;
+
+            // Smooth ramp transition along the Mine mouth flanks (Z in 3.3..9.5) so hills wrap organically without spikes
+            if (worldX >= 17.0f && worldX <= 22.2f && Mathf.Abs(worldZ) < 9.5f)
+            {
+                float flankT = Mathf.Clamp01((Mathf.Abs(worldZ) - 3.3f) / 6.2f);
+                return Mathf.Lerp(0f, hMountain, flankT * flankT * (3f - 2f * flankT));
+            }
+            return hMountain;
         }
 
         private static float EvaluateFlatMesaHeight(
@@ -605,15 +613,15 @@ namespace SeekingForJade.Environment
         }
 
         /// <summary>
-        /// Generates a faceted low-poly mountain ridge cap placed above the Zone 4 Mine cavern
-        /// so the exterior presents a craggy peak that seals seamlessly against the portal brow and cliffs.
+        /// Generates a broad, watertight faceted low-poly mountain ridge cap placed above the Zone 4 Mine cavern
+        /// completely burying all structural slabs while sealing cleanly atop the timber portal lintel.
         /// </summary>
-        public static Mesh GenerateMountainCapMesh(int seed, float widthX = 34f, float depthZ = 27f, float peakHeight = 13.5f)
+        public static Mesh GenerateMountainCapMesh(int seed, float widthX = 32.0f, float depthZ = 34.0f, float peakHeight = 16.5f)
         {
             Mesh mesh = new Mesh { name = $"MineMountainCap_{seed}" };
 
             const int gridX = 14;
-            const int gridZ = 12;
+            const int gridZ = 14;
             Vector3[,] grid = new Vector3[gridX + 1, gridZ + 1];
 
             float halfX = widthX * 0.5f;
@@ -633,20 +641,25 @@ namespace SeekingForJade.Environment
 
                     float nx = Mathf.Abs(u * 2f - 1f);
                     float nz = Mathf.Abs(v * 2f - 1f);
-                    float radial = Mathf.Sqrt(nx * nx * 0.85f + nz * nz);
-                    float ridgeShape = Mathf.Clamp01(1f - Mathf.Pow(radial / 1.15f, 1.55f));
+                    float radial = Mathf.Sqrt(nx * nx * 0.72f + nz * nz * 0.72f);
+                    float ridgeShape = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(1f - radial / 1.28f));
 
-                    float cragNoise = Mathf.PerlinNoise(u * 3.8f + seedOffX, v * 3.8f + seedOffZ);
-                    float baseSkirtY = (u <= 0.16f && Mathf.Abs(lz) <= 8.5f) ? 4.15f : -1.0f;
+                    float cragNoise = Mathf.PerlinNoise(u * 3.4f + seedOffX, v * 3.4f + seedOffZ);
+                    float skirtY = -1.5f;
+                    if (u <= 0.18f && Mathf.Abs(lz) <= 10.5f)
+                    {
+                        float archT = Mathf.Clamp01((Mathf.Abs(lz) - 4.0f) / 3.5f);
+                        skirtY = Mathf.Lerp(4.25f, 5.20f, archT);
+                    }
 
-                    float ly = Mathf.Lerp(baseSkirtY, 5.4f + ridgeShape * (peakHeight - 5.4f) + ridgeShape * cragNoise * 2.8f, ridgeShape);
-                    if (u > 0.16f && u < 0.86f && v > 0.14f && v < 0.86f)
+                    float ly = Mathf.Lerp(skirtY, 5.4f + ridgeShape * (peakHeight - 5.4f) + ridgeShape * cragNoise * 2.4f, ridgeShape);
+                    if (u >= 0.06f && u < 0.90f && Mathf.Abs(lz) <= 11.2f)
                     {
                         ly = Mathf.Max(ly, 5.25f);
                     }
-                    if (u <= 0.16f && Mathf.Abs(lz) <= 8.5f)
+                    if (ix == 0 && Mathf.Abs(lz) <= 4.2f)
                     {
-                        ly = 4.15f + cragNoise * 0.45f;
+                        ly = 4.25f + cragNoise * 0.25f;
                     }
 
                     grid[ix, iz] = new Vector3(lx, ly, lz);
@@ -669,6 +682,19 @@ namespace SeekingForJade.Environment
 
                     AddFlatTriangle(vertices, normals, uvs, triangles, v00, v01, v11);
                     AddFlatTriangle(vertices, normals, uvs, triangles, v00, v11, v10);
+                }
+            }
+
+            // Close West portal brow down strictly into MinePortalLintel top (Y = 3.90, hidden inside lintel)
+            for (int iz = 0; iz < gridZ; iz++)
+            {
+                Vector3 t0 = grid[0, iz];
+                Vector3 t1 = grid[0, iz + 1];
+                if (Mathf.Abs(t0.z) <= 5.2f || Mathf.Abs(t1.z) <= 5.2f)
+                {
+                    Vector3 b0 = new Vector3(t0.x, 3.90f, t0.z);
+                    Vector3 b1 = new Vector3(t1.x, 3.90f, t1.z);
+                    AddFlatQuad(vertices, normals, uvs, triangles, b0, b1, t1, t0);
                 }
             }
 

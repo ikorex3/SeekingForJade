@@ -441,19 +441,20 @@ namespace SeekingForJade.Editor
 
             GameObject root = new GameObject(groupName);
 
-            // Wooden Mine Gallery Warning Signposts flanking entry & deep chamber
+            // Wooden Mine Gallery Warning Signposts positioned clear of walls and angled toward incoming miners
             Vector3[] signSpots =
             {
-                new Vector3(22.8f, 0f, 3.8f),
-                new Vector3(22.8f, 0f, -3.8f),
-                new Vector3(42.2f, 0f, -3.8f)
+                new Vector3(24.0f, 0f, 2.85f),
+                new Vector3(24.0f, 0f, -2.85f),
+                new Vector3(42.2f, 0f, -3.6f)
             };
+            float[] signYaws = { 72f, 108f, 115f };
             for (int i = 0; i < signSpots.Length; i++)
             {
                 GameObject sign = new GameObject($"MineWarningSign_{i}");
                 sign.transform.SetParent(root.transform, false);
                 sign.transform.position = signSpots[i];
-                sign.transform.rotation = Quaternion.Euler(0f, i % 2 == 0 ? 25f : -25f, 0f);
+                sign.transform.rotation = Quaternion.Euler(0f, signYaws[i], 0f);
                 CreatePart(PrimitiveType.Cube, "Post", sign.transform, new Vector3(0f, 0.72f, 0f), Quaternion.identity, new Vector3(0.11f, 1.44f, 0.11f), darkWoodMat, removeCollider: false);
                 CreatePart(PrimitiveType.Cube, "Placard", sign.transform, new Vector3(0f, 1.25f, -0.07f), Quaternion.Euler(6f, 0f, 0f), new Vector3(0.68f, 0.36f, 0.05f), woodMat, removeCollider: true);
                 CreatePart(PrimitiveType.Cube, "WarningTrim", sign.transform, new Vector3(0f, 1.25f, -0.10f), Quaternion.identity, new Vector3(0.54f, 0.06f, 0.02f), hardhatMat, removeCollider: true);
