@@ -207,7 +207,7 @@ namespace SeekingForJade.Editor
             {
                 new Vector3(6.2f, 0f, 0f),
                 new Vector3(13.0f, 0f, 0f),
-                new Vector3(19.8f, 0f, 0f)
+                new Vector3(19.25f, 0f, 0f)
             });
 
             AddPathSegment(pathsRoot.transform, "Spoke_SouthAuction", dirtMat, 1.8f, new[]
@@ -216,13 +216,16 @@ namespace SeekingForJade.Editor
                 new Vector3(0f, 0f, -10.8f)
             });
 
-            // Mine Rail gravel spine in Zone 4 (water-bridging Island trails removed so islands use bridges + lawns cleanly)
-            AddPathSegment(pathsRoot.transform, "Path_LaoKengTunnelFloor", dirtMat, 2.2f, new[]
+            // Flat subterranean mine tunnel gravel spine along Y = 0.02f (does not sample mountain roof height above Zone 4)
+            GameObject minePathSeg = new GameObject("Path_LaoKengTunnelFloor");
+            minePathSeg.transform.SetParent(pathsRoot.transform, false);
+            minePathSeg.AddComponent<MeshFilter>().sharedMesh = LowPolyMeshGenerator.GeneratePathRibbon(new[]
             {
-                new Vector3(19.8f, 0f, 0f),
-                new Vector3(34.0f, 0f, 0f),
-                new Vector3(46.0f, 0f, 0f)
-            }, 0.02f);
+                new Vector3(19.15f, 0.02f, 0f),
+                new Vector3(34.0f, 0.02f, 0f),
+                new Vector3(46.0f, 0.02f, 0f)
+            }, 2.2f);
+            minePathSeg.AddComponent<MeshRenderer>().sharedMaterial = dirtMat;
         }
 
         private static void AddPathSegment(Transform parent, string name, Material mat, float width, Vector3[] rawWaypoints, float extraY = 0.01f)
@@ -821,59 +824,40 @@ namespace SeekingForJade.Editor
 
             GameObject zone = new GameObject("Zone_OldMineLaoKeng");
 
-            // Flooded & Sealed Mine Entrance Barrier at X = 20.4
-            BuildFloodedMineBarrier(zone.transform, new Vector3(20.4f, 0f, 0f), darkWoodMat, floodWaterMat, mineRockMat, brassMat, lanternMat);
+            // Flooded & Sealed Mine Entrance Barrier recessed inside stone vestibule (X = 21.0)
+            BuildFloodedMineBarrier(zone.transform, new Vector3(21.0f, 0f, 0f), darkWoodMat, floodWaterMat, mineRockMat, brassMat, lanternMat);
 
-            // 100% Enclosed Mountain Shell & Dark Slate Cavern Interior (zero green grass & zero sky leak!)
-            CreatePart(PrimitiveType.Cube, "Mine_FloorSlab", zone.transform, new Vector3(35.4f, 0.0f, 0f), Quaternion.identity, new Vector3(31.2f, 0.08f, 20.6f), mineRockMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_CeilingSlab", zone.transform, new Vector3(35.8f, 4.65f, 0f), Quaternion.identity, new Vector3(30.0f, 0.9f, 20.4f), mineRockMat, removeCollider: false);
+            // 100% Enclosed Mountain Shell & Airtight Recessed Stone Vestibule (embedded seamlessly into FacetedTerrain mountain)
+            CreatePart(PrimitiveType.Cube, "Mine_FloorSlab", zone.transform, new Vector3(34.6f, 0.0f, 0f), Quaternion.identity, new Vector3(31.0f, 0.08f, 20.6f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_CeilingSlab", zone.transform, new Vector3(36.0f, 4.65f, 0f), Quaternion.identity, new Vector3(27.6f, 0.90f, 20.6f), mineRockMat, removeCollider: false);
 
-            // Sculpted broad faceted mountain ridge dome over the cavern burying all structural slabs completely
-            const string mineCapAssetPath = "Assets/Settings/MineMountainCapMesh.asset";
-            Mesh capMesh = LowPolyMeshGenerator.GenerateMountainCapMesh(904, 32.0f, 34.0f, 16.5f);
-            Mesh existingCap = AssetDatabase.LoadAssetAtPath<Mesh>(mineCapAssetPath);
-            if (existingCap != null)
-            {
-                existingCap.Clear();
-                EditorUtility.CopySerialized(capMesh, existingCap);
-                capMesh = existingCap;
-                EditorUtility.SetDirty(capMesh);
-            }
-            else
-            {
-                AssetDatabase.CreateAsset(capMesh, mineCapAssetPath);
-            }
-            GameObject mountainCap = new GameObject("Mine_MountainCrown");
-            mountainCap.transform.SetParent(zone.transform, false);
-            mountainCap.transform.position = new Vector3(35.4f, 0f, 0f);
-            mountainCap.AddComponent<MeshFilter>().sharedMesh = capMesh;
-            mountainCap.AddComponent<MeshRenderer>().sharedMaterial = grassMat;
-            mountainCap.AddComponent<MeshCollider>().sharedMesh = capMesh;
-
-            CreatePart(PrimitiveType.Cube, "Mine_NorthWall", zone.transform, new Vector3(36.0f, 2.4f, 9.8f), Quaternion.identity, new Vector3(28.4f, 5.0f, 1.8f), mineRockMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_SouthWall", zone.transform, new Vector3(36.0f, 2.4f, -9.8f), Quaternion.identity, new Vector3(28.4f, 5.0f, 1.8f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_NorthWall", zone.transform, new Vector3(36.0f, 2.4f, 9.8f), Quaternion.identity, new Vector3(27.6f, 5.0f, 1.8f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_SouthWall", zone.transform, new Vector3(36.0f, 2.4f, -9.8f), Quaternion.identity, new Vector3(27.6f, 5.0f, 1.8f), mineRockMat, removeCollider: false);
             CreatePart(PrimitiveType.Cube, "Mine_BackWall", zone.transform, new Vector3(47.6f, 2.4f, 0f), Quaternion.identity, new Vector3(2.4f, 5.0f, 21.0f), mineRockMat, removeCollider: false);
 
-            // Sealed entrance side walls & brow tucked strictly inside green mountain ridge & boulders (doorway clear [-3.15..+3.15])
-            CreatePart(PrimitiveType.Cube, "Mine_EntryWall_N", zone.transform, new Vector3(22.8f, 2.25f, 6.2f), Quaternion.identity, new Vector3(2.8f, 4.5f, 6.1f), mineRockMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_EntryWall_S", zone.transform, new Vector3(22.8f, 2.25f, -6.2f), Quaternion.identity, new Vector3(2.8f, 4.5f, 6.1f), mineRockMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_EntryBrow", zone.transform, new Vector3(21.4f, 4.45f, 0f), Quaternion.identity, new Vector3(2.2f, 1.2f, 9.0f), mineRockMat, removeCollider: false);
+            // Buried backing entry walls + monolithic continuous vestibule throat walls spanning X=19.1..23.2 (zero gaps!)
+            CreatePart(PrimitiveType.Cube, "Mine_EntryWall_N", zone.transform, new Vector3(23.0f, 2.35f, 6.8f), Quaternion.identity, new Vector3(2.0f, 4.7f, 6.4f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_EntryWall_S", zone.transform, new Vector3(23.0f, 2.35f, -6.8f), Quaternion.identity, new Vector3(2.0f, 4.7f, 6.4f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_VestibuleWall_N", zone.transform, new Vector3(21.15f, 2.55f, 3.85f), Quaternion.identity, new Vector3(4.1f, 5.1f, 1.4f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_VestibuleWall_S", zone.transform, new Vector3(21.15f, 2.55f, -3.85f), Quaternion.identity, new Vector3(4.1f, 5.1f, 1.4f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_VestibuleCeiling", zone.transform, new Vector3(21.9f, 4.65f, 0f), Quaternion.identity, new Vector3(3.0f, 1.15f, 8.4f), mineRockMat, removeCollider: false);
 
-            CreatePart(PrimitiveType.Cube, "MinePortalPost_N", zone.transform, new Vector3(19.3f, 2.0f, 3.25f), Quaternion.identity, new Vector3(0.45f, 4.0f, 0.45f), darkWoodMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "MinePortalPost_S", zone.transform, new Vector3(19.3f, 2.0f, -3.25f), Quaternion.identity, new Vector3(0.45f, 4.0f, 0.45f), darkWoodMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "MinePortalLintel", zone.transform, new Vector3(19.3f, 3.88f, 0f), Quaternion.identity, new Vector3(0.55f, 0.48f, 7.6f), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "MinePortalPost_N", zone.transform, new Vector3(19.15f, 2.05f, 3.15f), Quaternion.identity, new Vector3(0.42f, 4.1f, 0.42f), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "MinePortalPost_S", zone.transform, new Vector3(19.15f, 2.05f, -3.15f), Quaternion.identity, new Vector3(0.42f, 4.1f, 0.42f), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "MinePortalLintel", zone.transform, new Vector3(19.15f, 4.00f, 0f), Quaternion.identity, new Vector3(0.52f, 0.46f, 7.2f), darkWoodMat, removeCollider: false);
 
+            // Solid-collider stone portal boulders sealing outer vestibule corners & cave brow cleanly into FacetedTerrain
             Vector3[] portalRocks =
             {
-                new Vector3(19.4f, 1.3f, 4.5f), new Vector3(19.8f, 2.9f, 4.9f), new Vector3(19.5f, 4.2f, 3.8f),
-                new Vector3(19.4f, 1.3f, -4.5f), new Vector3(19.8f, 2.9f, -4.9f), new Vector3(19.5f, 4.2f, -3.8f),
-                new Vector3(19.9f, 4.3f, -1.8f), new Vector3(20.0f, 4.4f, 0.0f), new Vector3(19.9f, 4.3f, 1.8f),
-                new Vector3(19.4f, 0.6f, 5.2f)
+                new Vector3(19.55f, 1.25f, 4.15f), new Vector3(19.85f, 2.85f, 4.35f), new Vector3(19.95f, 4.55f, 3.85f),
+                new Vector3(19.55f, 1.25f, -4.15f), new Vector3(19.85f, 2.85f, -4.35f), new Vector3(19.95f, 4.55f, -3.85f),
+                new Vector3(20.05f, 4.95f, -2.0f), new Vector3(20.15f, 5.10f, 0.0f), new Vector3(20.05f, 4.95f, 2.0f),
+                new Vector3(19.35f, 0.55f, 4.65f)
             };
-            float[] portalRockRadii = { 1.20f, 1.35f, 1.15f, 1.20f, 1.35f, 1.15f, 1.05f, 1.25f, 1.05f, 0.95f };
+            float[] portalRockRadii = { 1.15f, 1.25f, 1.35f, 1.15f, 1.25f, 1.35f, 1.45f, 1.55f, 1.45f, 0.90f };
             for (int r = 0; r < portalRocks.Length; r++)
             {
-                CreateDecorationBoulder(zone.transform, $"MinePortalRock_{r}", portalRocks[r], 620 + r, portalRockRadii[r], mineRockMat);
+                CreateDecorationBoulder(zone.transform, $"MinePortalRock_{r}", portalRocks[r], 620 + r, portalRockRadii[r], mineRockMat, addCollider: true);
             }
 
             // Heavy Timber Mine Support Arches along the tunnel + hanging warm lanterns
@@ -955,13 +939,13 @@ namespace SeekingForJade.Editor
             GameObject lockedGroup = new GameObject("Locked_FloodedTunnel");
             lockedGroup.transform.SetParent(gateRoot.transform, false);
 
-            // Rising murky floodwater blocking the sunken tunnel floor + heavy crossed timber barricade
-            CreatePart(PrimitiveType.Cube, "FloodPool", lockedGroup.transform, new Vector3(0f, 1.15f, 0f), Quaternion.identity, new Vector3(3.2f, 2.3f, 7.0f), floodWaterMat, removeCollider: true);
-            CreatePart(PrimitiveType.Cube, "BarricadePlank_1", lockedGroup.transform, new Vector3(-1.35f, 1.35f, 0f), Quaternion.Euler(14f, 0f, 0f), new Vector3(0.22f, 0.28f, 6.8f), darkWoodMat, removeCollider: true);
-            CreatePart(PrimitiveType.Cube, "BarricadePlank_2", lockedGroup.transform, new Vector3(-1.35f, 2.35f, 0f), Quaternion.Euler(-12f, 0f, 0f), new Vector3(0.22f, 0.28f, 6.8f), darkWoodMat, removeCollider: true);
+            // Rising murky floodwater seated strictly inside the stone vestibule + crossed timber barricade
+            CreatePart(PrimitiveType.Cube, "FloodPool", lockedGroup.transform, new Vector3(0f, 1.10f, 0f), Quaternion.identity, new Vector3(2.4f, 2.2f, 6.2f), floodWaterMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "BarricadePlank_1", lockedGroup.transform, new Vector3(-1.35f, 1.35f, 0f), Quaternion.Euler(14f, 0f, 0f), new Vector3(0.22f, 0.28f, 6.3f), darkWoodMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "BarricadePlank_2", lockedGroup.transform, new Vector3(-1.35f, 2.35f, 0f), Quaternion.Euler(-12f, 0f, 0f), new Vector3(0.22f, 0.28f, 6.3f), darkWoodMat, removeCollider: true);
             CreatePart(PrimitiveType.Cube, "MineLockPlaque", lockedGroup.transform, new Vector3(-1.50f, 1.85f, 0f), Quaternion.identity, new Vector3(0.18f, 0.65f, 1.1f), brassMat, removeCollider: true);
-            CreatePart(PrimitiveType.Cube, "SubmergedBoulders", lockedGroup.transform, new Vector3(0.3f, 0.6f, 0f), Quaternion.Euler(10f, 22f, 5f), new Vector3(2.0f, 1.2f, 4.5f), mineRockMat, removeCollider: true);
-            CreatePart(PrimitiveType.Cube, "WarningLantern", lockedGroup.transform, new Vector3(-1.55f, 2.95f, -2.5f), Quaternion.identity, new Vector3(0.2f, 0.24f, 0.2f), lanternMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "SubmergedBoulders", lockedGroup.transform, new Vector3(0.2f, 0.6f, 0f), Quaternion.Euler(10f, 22f, 5f), new Vector3(1.8f, 1.2f, 4.2f), mineRockMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "WarningLantern", lockedGroup.transform, new Vector3(-1.45f, 2.95f, -2.4f), Quaternion.identity, new Vector3(0.2f, 0.24f, 0.2f), lanternMat, removeCollider: true);
 
             ValleyZoneGate gateComp = gateRoot.AddComponent<ValleyZoneGate>();
             SerializedObject so = new SerializedObject(gateComp);
@@ -1502,15 +1486,22 @@ namespace SeekingForJade.Editor
             l.shadows = LightShadows.None;
         }
 
-        private static void CreateDecorationBoulder(Transform parent, string name, Vector3 pos, int seed, float radius, Material mat)
+        private static void CreateDecorationBoulder(Transform parent, string name, Vector3 pos, int seed, float radius, Material mat, bool addCollider = false)
         {
             GameObject b = new GameObject(name);
             b.transform.SetParent(parent, false);
             b.transform.localPosition = pos;
             MeshFilter mf = b.AddComponent<MeshFilter>();
             MeshRenderer mr = b.AddComponent<MeshRenderer>();
-            mf.sharedMesh = LowPolyMeshGenerator.GenerateLowPolyBoulder(seed, radius);
+            Mesh m = LowPolyMeshGenerator.GenerateLowPolyBoulder(seed, radius);
+            mf.sharedMesh = m;
             mr.sharedMaterial = mat;
+            if (addCollider)
+            {
+                MeshCollider mc = b.AddComponent<MeshCollider>();
+                mc.sharedMesh = m;
+                mc.convex = true;
+            }
         }
 
         private static void MoveRoot(string objectName, Vector3 targetPos, Quaternion targetRot)

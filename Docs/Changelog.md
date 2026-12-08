@@ -19,6 +19,7 @@ All changes made to the codebase are tracked here in chronological order:
   - Moved `House_01_LITE` slightly back to `(13.8, 0, 12.2)` inside a wider NE cottage meadow alcove (`r = 5.8m`), giving clean walking/visual clearance behind Master Chen's `TraderStall` canopy and slopes.
   - Replaced abrupt East tunnel cliff edges with smooth flanked slopes (`|Z| in 3.3..9.5`), added closed `-X` vertical brow skirt quads (`Y = 3.90..4.25m`) to `GenerateMountainCapMesh`, and tucked `Mine_EntryWall_N/S`, `Mine_NorthWall/SouthWall`, and `Mine_EntryBrow` completely inside the broad green mountain ridge.
   - Repositioned `MineWarningSign_0/1` to `(24.0, 0, ±2.85)` angled cleanly toward incoming miners with zero wall clipping.
+  - Replaced separate `Mine_MountainCrown` (`MineMountainCapMesh.asset`) with one continuous `FacetedTerrain` East mountain (`>= 5.45..12.5m` clearance above cavern roof), doorway cutout + vertical `-X` brow skirt (`Y = 3.80m`) and `±3.95m` flank wings, monolithic airtight stone vestibule (`Mine_VestibuleWall_N/S`, `Mine_VestibuleCeiling`), recessed `Gate_LaoKeng`, flat mine rail dirt floor (`Y = 0.02m`), and `10/10` convex `MeshCollider` `MinePortalRock` boulders.
 
 ### [2026-12-08] - Milestone 10: Valley QA, Deeper Biome Stylization & Dedicated Appraisal Counter
 **Branch**: `fannulain-branch`
