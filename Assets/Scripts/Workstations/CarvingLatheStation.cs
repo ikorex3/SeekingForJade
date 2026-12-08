@@ -18,12 +18,19 @@ namespace SeekingForJade.Workstations
     public enum LatheRecipe : byte
     {
         Pendant = 0,
-        Bangle = 1
+        SignetRing = 1,
+        Bangle = 2,
+        JadeNecklace = 3,
+        JadeFigurine = 4,
+        CeremonialHat = 5
     }
 
     [RequireComponent(typeof(NetworkObject))]
     public class CarvingLatheStation : NetworkBehaviour
     {
+        public const float FailureQualityThreshold = 0.40f;
+        public const int RecipeCount = 6;
+
         [Header("Mount & Tool References")]
         [SerializeField] private Transform chuckMountPoint;
         [SerializeField] private Transform spindleRotor;
@@ -64,6 +71,11 @@ namespace SeekingForJade.Workstations
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server
         );
+        private readonly NetworkVariable<bool> netLastResultFlawed = new(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
         private readonly NetworkVariable<NetworkObjectReference> netMountedRock = new(
             default,
             NetworkVariableReadPermission.Everyone,
@@ -79,12 +91,105 @@ namespace SeekingForJade.Workstations
         private int localPassesCompleted;
         private int localTotalPasses = 4;
         private float localAverageQuality;
+        private bool localLastResultFlawed;
 
         public LatheState State => IsSpawned ? netState.Value : localState;
         public LatheRecipe Recipe => IsSpawned ? netRecipe.Value : localRecipe;
         public int PassesCompleted => IsSpawned ? netPassesCompleted.Value : localPassesCompleted;
         public int TotalPasses => IsSpawned ? netTotalPasses.Value : localTotalPasses;
         public float AverageQuality => IsSpawned ? netAverageQuality.Value : localAverageQuality;
+        public bool LastResultFlawed => IsSpawned ? netLastResultFlawed.Value : localLastResultFlawed;
+
+        public bool HoldsRock(ProceduralRock rock)
+        {
+            if (rock == null || State == LatheState.Idle) return false;
+            if (mountedRock == rock) return true;
+            return IsSpawned && netMountedRock.Value.TryGet(out NetworkObject netObj) && netObj.gameObject == rock.gameObject;
+        }
+
+        public static string GetRecipeDisplayName(LatheRecipe recipe)
+        {
+            return recipe switch
+            {
+                LatheRecipe.Pendant => "Carved Jade Pendant",
+                LatheRecipe.SignetRing => "Carved Signet Ring",
+                LatheRecipe.Bangle => "Carved Jade Bangle",
+                LatheRecipe.JadeNecklace => "Jade Chain Necklace",
+                LatheRecipe.JadeFigurine => "Guardian Jade Figurine",
+                LatheRecipe.CeremonialHat => "Ceremonial Jade Hat",
+                _ => "Carved Jade Piece"
+            };
+        }
+
+        public static string GetRecipeHudLabel(LatheRecipe recipe)
+        {
+            return recipe switch
+            {
+                LatheRecipe.Pendant => "PENDANT (3x-5.5x · 3 Passes)",
+                LatheRecipe.SignetRing => "SIGNET RING (4x-6.8x · 3 Passes)",
+                LatheRecipe.Bangle => "BANGLE (6x-10x · 4 Passes)",
+                LatheRecipe.JadeNecklace => "NECKLACE (7x-11.2x · 4 Passes)",
+                LatheRecipe.JadeFigurine => "FIGURINE (8.5x-12.8x · 5 Passes)",
+                LatheRecipe.CeremonialHat => "CEREMONIAL HAT (9.5x-14x · 6 Passes)",
+                _ => "JADE CARVING"
+            };
+        }
+
+        public static int GetRecipePasses(LatheRecipe recipe)
+        {
+            return recipe switch
+            {
+                LatheRecipe.Pendant => 3,
+                LatheRecipe.SignetRing => 3,
+                LatheRecipe.Bangle => 4,
+                LatheRecipe.JadeNecklace => 4,
+                LatheRecipe.JadeFigurine => 5,
+                LatheRecipe.CeremonialHat => 6,
+                _ => 4
+            };
+        }
+
+        public static float GetRecipeCursorSpeed(LatheRecipe recipe)
+        {
+            return recipe switch
+            {
+                LatheRecipe.Pendant => 1.15f,
+                LatheRecipe.SignetRing => 1.32f,
+                LatheRecipe.Bangle => 1.50f,
+                LatheRecipe.JadeNecklace => 1.62f,
+                LatheRecipe.JadeFigurine => 1.72f,
+                LatheRecipe.CeremonialHat => 1.85f,
+                _ => 1.45f
+            };
+        }
+
+        public static float GetRecipeSweetHalfWidth(LatheRecipe recipe)
+        {
+            return recipe switch
+            {
+                LatheRecipe.Pendant => 0.18f,
+                LatheRecipe.SignetRing => 0.145f,
+                LatheRecipe.Bangle => 0.115f,
+                LatheRecipe.JadeNecklace => 0.100f,
+                LatheRecipe.JadeFigurine => 0.085f,
+                LatheRecipe.CeremonialHat => 0.072f,
+                _ => 0.12f
+            };
+        }
+
+        public static CraftedForm GetTargetForm(LatheRecipe recipe)
+        {
+            return recipe switch
+            {
+                LatheRecipe.Pendant => CraftedForm.CarvedPendant,
+                LatheRecipe.SignetRing => CraftedForm.CarvedRing,
+                LatheRecipe.Bangle => CraftedForm.CarvedBangle,
+                LatheRecipe.JadeNecklace => CraftedForm.CarvedNecklace,
+                LatheRecipe.JadeFigurine => CraftedForm.CarvedFigurine,
+                LatheRecipe.CeremonialHat => CraftedForm.CarvedCeremonialHat,
+                _ => CraftedForm.CarvedPendant
+            };
+        }
 
         private void Awake()
         {
@@ -157,40 +262,34 @@ namespace SeekingForJade.Workstations
 
         public float GetCurrentCursor01()
         {
-            float speed = Recipe == LatheRecipe.Bangle ? 1.55f : 1.15f;
+            float speed = GetRecipeCursorSpeed(Recipe);
             return Mathf.PingPong(Time.time * speed, 1f);
         }
 
         public void GetSweetZone(out float sweetMin, out float sweetMax)
         {
-            if (Recipe == LatheRecipe.Bangle)
-            {
-                sweetMin = 0.39f;
-                sweetMax = 0.61f;
-            }
-            else
-            {
-                sweetMin = 0.32f;
-                sweetMax = 0.68f;
-            }
-
+            float halfWidth = GetRecipeSweetHalfWidth(Recipe);
             if (WorkshopUpgradeStation.HasHydraulicClamps)
             {
-                sweetMin = Mathf.Max(0.05f, sweetMin - 0.06f);
-                sweetMax = Mathf.Min(0.95f, sweetMax + 0.06f);
+                halfWidth += 0.055f;
             }
+
+            sweetMin = Mathf.Max(0.05f, 0.5f - halfWidth);
+            sweetMax = Mathf.Min(0.95f, 0.5f + halfWidth);
         }
 
         public bool ServerLoadRock(ProceduralRock rock)
         {
             if (IsSpawned && !IsServer) return false;
-            if (State != LatheState.Idle || rock == null) return false;
+            if (State != LatheState.Idle || rock == null || rock.IsStationMounted) return false;
             if (rock.Form != CraftedForm.CutSlab && rock.Form != CraftedForm.CylindricalCore) return false;
 
             mountedRock = rock;
+            rock.ServerSetStationMounted(true);
             localPassesCompleted = 0;
-            localTotalPasses = Recipe == LatheRecipe.Bangle ? 4 : 3;
+            localTotalPasses = GetRecipePasses(Recipe);
             localAverageQuality = 0f;
+            localLastResultFlawed = false;
             qualitySum = 0f;
 
             if (rock.TryGetComponent<Collider>(out var col)) col.enabled = true;
@@ -214,6 +313,7 @@ namespace SeekingForJade.Workstations
                 netPassesCompleted.Value = 0;
                 netTotalPasses.Value = localTotalPasses;
                 netAverageQuality.Value = 0f;
+                netLastResultFlawed.Value = false;
                 netState.Value = LatheState.Loaded;
                 PlayClampAudioClientRpc();
             }
@@ -242,9 +342,9 @@ namespace SeekingForJade.Workstations
         {
             if (State != LatheState.Loaded || PassesCompleted > 0) return;
 
-            LatheRecipe next = Recipe == LatheRecipe.Bangle ? LatheRecipe.Pendant : LatheRecipe.Bangle;
+            LatheRecipe next = (LatheRecipe)(((int)Recipe + 1) % RecipeCount);
             localRecipe = next;
-            localTotalPasses = next == LatheRecipe.Bangle ? 4 : 3;
+            localTotalPasses = GetRecipePasses(next);
 
             if (IsSpawned)
             {
@@ -318,21 +418,31 @@ namespace SeekingForJade.Workstations
 
             if (localPassesCompleted >= localTotalPasses)
             {
-                CraftedForm targetForm = Recipe == LatheRecipe.Bangle ? CraftedForm.CarvedBangle : CraftedForm.CarvedPendant;
+                bool isFlawed = localAverageQuality < FailureQualityThreshold;
+                CraftedForm targetForm = isFlawed ? CraftedForm.FlawedCarving : GetTargetForm(Recipe);
+                localLastResultFlawed = isFlawed;
+
                 mountedRock.ServerApplyCarvedForm(targetForm, localAverageQuality);
                 PlayerProgression.GetForClient(clientId)?.ServerRecordCraftedPiece();
-                QuestManager.Instance?.ServerNotifyJewelryCarved();
+                if (!isFlawed)
+                {
+                    QuestManager.Instance?.ServerNotifyJewelryCarved();
+                }
                 JadeCompendiumManager.Instance?.ServerRecordRockDiscovery(mountedRock, true);
+
+                string formName = CraftedFormUtility.GetDisplayName(targetForm);
+                int pct = Mathf.RoundToInt(localAverageQuality * 100f);
 
                 if (IsSpawned)
                 {
+                    netLastResultFlawed.Value = isFlawed;
                     netState.Value = LatheState.Complete;
-                    PlayCompleteClientRpc();
+                    PlayCompleteClientRpc(isFlawed, formName, pct);
                 }
                 else
                 {
                     localState = LatheState.Complete;
-                    if (audioSource != null && completeSound != null) audioSource.PlayOneShot(completeSound);
+                    NotifyCompleteLocal(isFlawed, formName, pct);
                 }
             }
         }
@@ -359,6 +469,7 @@ namespace SeekingForJade.Workstations
             ResetToIdle();
 
             if (releaseRock == null) return;
+            releaseRock.ServerSetStationMounted(false);
 
             if (isNetworked &&
                 NetworkManager.Singleton != null &&
@@ -382,6 +493,7 @@ namespace SeekingForJade.Workstations
             mountedRock = null;
             localPassesCompleted = 0;
             localAverageQuality = 0f;
+            localLastResultFlawed = false;
             qualitySum = 0f;
             localState = LatheState.Idle;
 
@@ -390,6 +502,7 @@ namespace SeekingForJade.Workstations
                 netMountedRock.Value = default;
                 netPassesCompleted.Value = 0;
                 netAverageQuality.Value = 0f;
+                netLastResultFlawed.Value = false;
                 netState.Value = LatheState.Idle;
             }
         }
@@ -421,12 +534,27 @@ namespace SeekingForJade.Workstations
         }
 
         [ClientRpc]
-        private void PlayCompleteClientRpc()
+        private void PlayCompleteClientRpc(bool isFlawed, string formName, int qualityPct)
+        {
+            NotifyCompleteLocal(isFlawed, formName, qualityPct);
+        }
+
+        private void NotifyCompleteLocal(bool isFlawed, string formName, int qualityPct)
         {
             if (audioSource != null && completeSound != null)
             {
-                audioSource.pitch = 1f;
+                audioSource.pitch = isFlawed ? 0.68f : 1.04f;
                 audioSource.PlayOneShot(completeSound);
+            }
+
+            SeekingForJade.UI.GameHUD hud = SeekingForJade.UI.GameHUD.EnsureExists();
+            if (isFlawed)
+            {
+                hud.ShowToast($"Chisel slipped ({qualityPct}% < 40%)! Carved a {formName}!", false, 4.0f);
+            }
+            else
+            {
+                hud.ShowToast($"Carving Complete: {formName} ({qualityPct}% Craft Quality)!", true, 3.6f);
             }
         }
     }

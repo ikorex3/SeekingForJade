@@ -113,6 +113,8 @@ namespace SeekingForJade.UI
         private TextMeshProUGUI compendiumOriginsText;
         private TextMeshProUGUI compendiumRaritiesText;
         private TextMeshProUGUI compendiumFormsText;
+        private TextMeshProUGUI compendiumModifiersText;
+        private TextMeshProUGUI compendiumRelicsText;
         private TextMeshProUGUI compendiumRecordsText;
         private UnityEngine.UI.Slider masterVolSlider;
         private TextMeshProUGUI masterVolValText;
@@ -1577,44 +1579,56 @@ namespace SeekingForJade.UI
 
         private void BuildCompendiumPanel(Transform parent)
         {
-            compendiumPanel = CreateFramedCard(parent, "CompendiumPanel", out RectTransform rt, out RectTransform inner, 860f, 560f, PanelBgDeepColor, GoldBorderColor, 2.5f);
+            compendiumPanel = CreateFramedCard(parent, "CompendiumPanel", out RectTransform rt, out RectTransform inner, 1120f, 640f, PanelBgDeepColor, GoldBorderColor, 2.5f);
             CenterRect(rt);
             AddPreferredVerticalFitter(compendiumPanel);
 
-            ConfigureInnerVlg(inner, new RectOffset(32, 32, 26, 24), 14f);
+            ConfigureInnerVlg(inner, new RectOffset(28, 28, 22, 22), 12f);
 
-            CreateTMPText(inner, "Header", "COLLECTOR'S JADE COMPENDIUM", 24f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            CreateTMPText(inner, "Header", "COLLECTOR'S JADE COMPENDIUM & RELIC CODEX", 23f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
             CreateDivider(inner, 2f);
 
-            GameObject columns = CreateHorizontalRow(inner, "CompendiumColumns", 20f, 0f);
+            GameObject columns = CreateHorizontalRow(inner, "CompendiumColumns", 16f, 0f);
             columns.GetComponent<UnityEngine.UI.LayoutElement>().preferredHeight = -1f;
 
             GameObject leftCol = CreateInsetColumn(columns.transform, "DiscoveryCol", out RectTransform leftInner);
             leftCol.GetComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
-            CreateTMPText(leftInner, "OrigHdr", "GEOLOGICAL ORIGINS", 15f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Left);
-            compendiumOriginsText = CreateTMPText(leftInner, "OriginsList", "", 15f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
-            compendiumOriginsText.lineSpacing = 8f;
+            CreateTMPText(leftInner, "OrigHdr", "GEOLOGICAL ORIGINS", 14f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Left);
+            compendiumOriginsText = CreateTMPText(leftInner, "OriginsList", "", 13.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            compendiumOriginsText.lineSpacing = 6f;
             compendiumOriginsText.textWrappingMode = TextWrappingModes.Normal;
 
-            CreateTMPText(leftInner, "RarityHdr", "\nJADE RARITY TIERS", 15f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
-            compendiumRaritiesText = CreateTMPText(leftInner, "RaritiesList", "", 15f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
-            compendiumRaritiesText.lineSpacing = 8f;
+            CreateTMPText(leftInner, "RarityHdr", "\nJADE RARITY TIERS", 14f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            compendiumRaritiesText = CreateTMPText(leftInner, "RaritiesList", "", 13.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            compendiumRaritiesText.lineSpacing = 6f;
             compendiumRaritiesText.textWrappingMode = TextWrappingModes.Normal;
 
-            GameObject rightCol = CreateInsetColumn(columns.transform, "CraftRecordsCol", out RectTransform rightInner);
-            rightCol.GetComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
-            CreateTMPText(rightInner, "FormHdr", "LAPIDARY FORMS CRAFTED", 15f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Left);
-            compendiumFormsText = CreateTMPText(rightInner, "FormsList", "", 15f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
-            compendiumFormsText.lineSpacing = 8f;
+            GameObject midCol = CreateInsetColumn(columns.transform, "CraftTraitsCol", out RectTransform midInner);
+            midCol.GetComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1.05f;
+            CreateTMPText(midInner, "FormHdr", "LAPIDARY FORMS CRAFTED", 14f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Left);
+            compendiumFormsText = CreateTMPText(midInner, "FormsList", "", 13.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            compendiumFormsText.lineSpacing = 6f;
             compendiumFormsText.textWrappingMode = TextWrappingModes.Normal;
 
-            CreateTMPText(rightInner, "RecHdr", "\nWORKSHOP MILESTONES & PRESTIGE", 15f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
-            compendiumRecordsText = CreateTMPText(rightInner, "RecordsBody", "", 15f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
-            compendiumRecordsText.lineSpacing = 8f;
+            CreateTMPText(midInner, "ModHdr", "\nRARE JADE MODIFIERS", 14f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            compendiumModifiersText = CreateTMPText(midInner, "ModsList", "", 13.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            compendiumModifiersText.lineSpacing = 6f;
+            compendiumModifiersText.textWrappingMode = TextWrappingModes.Normal;
+
+            GameObject rightCol = CreateInsetColumn(columns.transform, "RelicRecordsCol", out RectTransform rightInner);
+            rightCol.GetComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
+            CreateTMPText(rightInner, "RelicHdr", "RELICS OF THE JADE DEITY", 14f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            compendiumRelicsText = CreateTMPText(rightInner, "RelicsList", "", 13.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            compendiumRelicsText.lineSpacing = 6f;
+            compendiumRelicsText.textWrappingMode = TextWrappingModes.Normal;
+
+            CreateTMPText(rightInner, "RecHdr", "\nWORKSHOP PRESTIGE & AURAS", 14f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Left);
+            compendiumRecordsText = CreateTMPText(rightInner, "RecordsBody", "", 13.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            compendiumRecordsText.lineSpacing = 6f;
             compendiumRecordsText.textWrappingMode = TextWrappingModes.Normal;
 
             CreateDivider(inner, 2f);
-            CreateButton(inner, "CloseCompendiumBtn", "Close  [C]", PrimaryBtnNormal, GoldBorderColor, 46f, out _, () =>
+            CreateButton(inner, "CloseCompendiumBtn", "Close  [C]", PrimaryBtnNormal, GoldBorderColor, 44f, out _, () =>
             {
                 PlayClick();
                 SetMenuState(compendiumReturnState);
@@ -1625,7 +1639,7 @@ namespace SeekingForJade.UI
         {
             JadeCompendiumManager cm = JadeCompendiumManager.Instance;
 
-            BoulderOrigin[] origins = { BoulderOrigin.RiverGravel, BoulderOrigin.MountainQuarry, BoulderOrigin.MoSha, BoulderOrigin.OldMineLaoKeng };
+            BoulderOrigin[] origins = BoulderOriginUtility.AllOrigins;
             System.Text.StringBuilder sbOrig = new System.Text.StringBuilder();
             for (int i = 0; i < origins.Length; i++)
             {
@@ -1637,30 +1651,55 @@ namespace SeekingForJade.UI
             }
             if (compendiumOriginsText != null) compendiumOriginsText.text = sbOrig.ToString();
 
-            JadeRarity[] rarities = { JadeRarity.BrickStone, JadeRarity.BeanGreen, JadeRarity.AppleGreen, JadeRarity.Lavender, JadeRarity.ImperialGlass };
-            string[] rarityLabels = { "Brick Stone (Scrap)", "Bean Green (Common)", "Apple Green (Rare)", "Lavender (Epic)", "Imperial Glass (Legendary)" };
+            JadeRarity[] rarities = JadeRarityUtility.AllRaritiesOrdered;
             System.Text.StringBuilder sbRar = new System.Text.StringBuilder();
             for (int i = 0; i < rarities.Length; i++)
             {
                 bool found = cm != null && cm.IsRarityDiscovered(rarities[i]);
                 string mark = found ? "<color=#6EEB82>[x]</color>" : "<color=#7A8278>[ ]</color>";
-                string label = found ? rarityLabels[i] : "??? (Unappraised Tier)";
+                string label = found ? JadeRarityUtility.GetCompendiumLabel(rarities[i]) : "??? (Unappraised Tier)";
                 if (i > 0) sbRar.Append('\n');
                 sbRar.Append(mark).Append(' ').Append(label);
             }
             if (compendiumRaritiesText != null) compendiumRaritiesText.text = sbRar.ToString();
 
-            CraftedForm[] forms = { CraftedForm.RawBoulder, CraftedForm.CutSlab, CraftedForm.CylindricalCore, CraftedForm.CarvedPendant, CraftedForm.CarvedBangle };
-            string[] formLabels = { "Raw Windowed Boulder", "Precision Cut Slab", "Drilled Jade Core", "Heirloom Carved Pendant", "Polished Jade Bangle" };
+            CraftedForm[] forms = CraftedFormUtility.AllCompendiumForms;
             System.Text.StringBuilder sbForm = new System.Text.StringBuilder();
             for (int i = 0; i < forms.Length; i++)
             {
                 bool found = cm != null && cm.IsFormDiscovered(forms[i]);
                 string mark = found ? "<color=#6EEB82>[x]</color>" : "<color=#7A8278>[ ]</color>";
                 if (i > 0) sbForm.Append('\n');
-                sbForm.Append(mark).Append(' ').Append(formLabels[i]);
+                sbForm.Append(mark).Append(' ').Append(CraftedFormUtility.GetCompendiumLabel(forms[i]));
             }
             if (compendiumFormsText != null) compendiumFormsText.text = sbForm.ToString();
+
+            JadeModifier[] mods = JadeModifierUtility.AllModifiers;
+            System.Text.StringBuilder sbMods = new System.Text.StringBuilder();
+            for (int i = 0; i < mods.Length; i++)
+            {
+                bool found = cm != null && cm.IsModifierDiscovered(mods[i]);
+                string mark = found ? "<color=#F2CB63>[x]</color>" : "<color=#7A8278>[ ]</color>";
+                string label = found ? JadeModifierUtility.GetShortEffectLabel(mods[i]) : "??? (Unlogged Trait)";
+                if (i > 0) sbMods.Append('\n');
+                sbMods.Append(mark).Append(' ').Append(label);
+            }
+            if (compendiumModifiersText != null) compendiumModifiersText.text = sbMods.ToString();
+
+            JadeDeityRelic[] relics = JadeRelicUtility.AllRelics;
+            System.Text.StringBuilder sbRelics = new System.Text.StringBuilder();
+            for (int i = 0; i < relics.Length; i++)
+            {
+                JadeDeityRelic relic = relics[i];
+                bool found = cm != null && cm.IsRelicDiscovered(relic);
+                string mark = found ? "<color=#F2CB63>[x]</color>" : "<color=#7A8278>[ ]</color>";
+                string title = found ? JadeRelicUtility.GetDisplayName(relic) : "??? Mythic Relic";
+                string aura = JadeRelicUtility.GetAuraTitle(relic);
+                if (i > 0) sbRelics.Append('\n');
+                sbRelics.Append(mark).Append(' ').Append(title)
+                        .Append("\n    <color=#88D9AA>").Append(aura).Append("</color>");
+            }
+            if (compendiumRelicsText != null) compendiumRelicsText.text = sbRelics.ToString();
 
             if (compendiumRecordsText != null)
             {
@@ -1668,11 +1707,13 @@ namespace SeekingForJade.UI
                 int mountedTotal = cm != null ? cm.TotalTrophiesMounted : 0;
                 int prestigePct = TrophyShowcaseStation.GetActivePrestigeBonusPercent();
                 int zonesUnlocked = ValleyZoneManager.Instance != null ? ValleyZoneManager.Instance.GetUnlockedExpansionCount() : 0;
+                string activeAuras = TrophyShowcaseStation.GetActiveRelicAuraSummary();
                 compendiumRecordsText.text =
                     $"Highest Single Sale: <color=#F2CB63><b>${bestSale:N0}</b></color>\n" +
-                    $"Active Trophy Prestige: <color=#6EEB82><b>+{prestigePct}%</b></color> (Max +12%)\n" +
+                    $"Trophy Prestige: <color=#6EEB82><b>+{prestigePct}%</b></color>\n" +
                     $"Total Trophies Showcased: <b>{mountedTotal}</b>\n" +
-                    $"Valley Zones Unlocked: <color=#88D9AA><b>{zonesUnlocked}/3</b></color>";
+                    $"Valley Zones Unlocked: <color=#88D9AA><b>{zonesUnlocked}/3</b></color>\n" +
+                    $"Active Relic Auras:\n<color=#F2CB63>{activeAuras}</color>";
             }
         }
 

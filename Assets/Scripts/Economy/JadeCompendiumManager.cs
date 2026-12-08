@@ -51,17 +51,33 @@ namespace SeekingForJade.Economy
             NetworkVariableWritePermission.Server
         );
 
+        private readonly NetworkVariable<int> netModifierMask = new(
+            0,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+
+        private readonly NetworkVariable<int> netRelicMask = new(
+            0,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+
         private int localOriginMask;
         private int localRarityMask;
         private int localFormMask;
         private int localHighestSingleSale;
         private int localTotalTrophiesMounted;
+        private int localModifierMask;
+        private int localRelicMask;
 
         public int OriginMask => IsSpawned ? netOriginMask.Value : localOriginMask;
         public int RarityMask => IsSpawned ? netRarityMask.Value : localRarityMask;
         public int FormMask => IsSpawned ? netFormMask.Value : localFormMask;
         public int HighestSingleSale => IsSpawned ? netHighestSingleSale.Value : localHighestSingleSale;
         public int TotalTrophiesMounted => IsSpawned ? netTotalTrophiesMounted.Value : localTotalTrophiesMounted;
+        public int ModifierMask => IsSpawned ? netModifierMask.Value : localModifierMask;
+        public int RelicMask => IsSpawned ? netRelicMask.Value : localRelicMask;
 
         private void Awake()
         {
@@ -79,6 +95,8 @@ namespace SeekingForJade.Economy
                 netFormMask.Value = localFormMask;
                 netHighestSingleSale.Value = localHighestSingleSale;
                 netTotalTrophiesMounted.Value = localTotalTrophiesMounted;
+                netModifierMask.Value = localModifierMask;
+                netRelicMask.Value = localRelicMask;
             }
             else
             {
@@ -87,6 +105,8 @@ namespace SeekingForJade.Economy
                 localFormMask = netFormMask.Value;
                 localHighestSingleSale = netHighestSingleSale.Value;
                 localTotalTrophiesMounted = netTotalTrophiesMounted.Value;
+                localModifierMask = netModifierMask.Value;
+                localRelicMask = netRelicMask.Value;
             }
         }
 
@@ -98,6 +118,8 @@ namespace SeekingForJade.Economy
         public bool IsOriginDiscovered(BoulderOrigin origin) => (OriginMask & (1 << (int)origin)) != 0;
         public bool IsRarityDiscovered(JadeRarity rarity) => (RarityMask & (1 << (int)rarity)) != 0;
         public bool IsFormDiscovered(CraftedForm form) => (FormMask & (1 << (int)form)) != 0;
+        public bool IsModifierDiscovered(JadeModifier modifierFlag) => modifierFlag != JadeModifier.None && (ModifierMask & (int)modifierFlag) != 0;
+        public bool IsRelicDiscovered(JadeDeityRelic relic) => relic != JadeDeityRelic.None && (RelicMask & (1 << ((int)relic - 1))) != 0;
 
         public void ServerRecordRockDiscovery(ProceduralRock rock, bool revealRarityAndForm = false)
         {
@@ -121,17 +143,42 @@ namespace SeekingForJade.Economy
                 {
                     localRarityMask = RarityMask | rarityBit;
                     if (IsSpawned) netRarityMask.Value = localRarityMask;
-                    if (rock.Quality.rarity >= JadeRarity.AppleGreen)
+                    if (JadeRarityUtility.IsAtLeast(rock.Quality.rarity, JadeRarity.AppleGreen))
                     {
-                        NotifyDiscovery($"COMPENDIUM: Discovered {rock.Quality.rarity} Jade!");
+                        NotifyDiscovery($"COMPENDIUM: Discovered {JadeRarityUtility.GetDisplayName(rock.Quality.rarity)} Jade!");
                     }
                 }
 
-                int formBit = 1 << Mathf.Clamp((int)rock.Form, 0, 15);
-                if ((FormMask & formBit) == 0)
+                if (rock.Form != CraftedForm.DeityRelic)
                 {
-                    localFormMask = FormMask | formBit;
-                    if (IsSpawned) netFormMask.Value = localFormMask;
+                    int formBit = 1 << Mathf.Clamp((int)rock.Form, 0, 15);
+                    if ((FormMask & formBit) == 0)
+                    {
+                        localFormMask = FormMask | formBit;
+                        if (IsSpawned) netFormMask.Value = localFormMask;
+                    }
+                }
+
+                if (rock.Modifiers != JadeModifier.None)
+                {
+                    int newModBits = (int)rock.Modifiers & ~ModifierMask;
+                    if (newModBits != 0)
+                    {
+                        localModifierMask = ModifierMask | (int)rock.Modifiers;
+                        if (IsSpawned) netModifierMask.Value = localModifierMask;
+                        NotifyDiscovery($"COMPENDIUM: Logged Rare Trait [{JadeModifierUtility.GetShortTags((JadeModifier)newModBits)}]!");
+                    }
+                }
+
+                if (rock.RelicType != JadeDeityRelic.None)
+                {
+                    int relicBit = 1 << ((int)rock.RelicType - 1);
+                    if ((RelicMask & relicBit) == 0)
+                    {
+                        localRelicMask = RelicMask | relicBit;
+                        if (IsSpawned) netRelicMask.Value = localRelicMask;
+                        NotifyDiscovery($"COMPENDIUM: Mythic Relic Logged — {JadeRelicUtility.GetDisplayName(rock.RelicType)}!");
+                    }
                 }
             }
         }
@@ -158,13 +205,17 @@ namespace SeekingForJade.Economy
             out int rarityMask,
             out int formMask,
             out int highestSale,
-            out int totalTrophies)
+            out int totalTrophies,
+            out int modifierMask,
+            out int relicMask)
         {
             originMask = OriginMask;
             rarityMask = RarityMask;
             formMask = FormMask;
             highestSale = HighestSingleSale;
             totalTrophies = TotalTrophiesMounted;
+            modifierMask = ModifierMask;
+            relicMask = RelicMask;
         }
 
         public void ServerRestoreState(
@@ -172,7 +223,9 @@ namespace SeekingForJade.Economy
             int rarityMask,
             int formMask,
             int highestSale,
-            int totalTrophies)
+            int totalTrophies,
+            int modifierMask = 0,
+            int relicMask = 0)
         {
             if (IsSpawned && !IsServer) return;
 
@@ -181,6 +234,8 @@ namespace SeekingForJade.Economy
             localFormMask = formMask;
             localHighestSingleSale = Mathf.Max(0, highestSale);
             localTotalTrophiesMounted = Mathf.Max(0, totalTrophies);
+            localModifierMask = modifierMask;
+            localRelicMask = relicMask;
 
             if (IsSpawned)
             {
@@ -189,6 +244,8 @@ namespace SeekingForJade.Economy
                 netFormMask.Value = localFormMask;
                 netHighestSingleSale.Value = localHighestSingleSale;
                 netTotalTrophiesMounted.Value = localTotalTrophiesMounted;
+                netModifierMask.Value = localModifierMask;
+                netRelicMask.Value = localRelicMask;
             }
         }
 

@@ -710,13 +710,11 @@ namespace SeekingForJade.Environment
             MeshRenderer mr = preview.AddComponent<MeshRenderer>();
             Material jadeMat = LoadJadeInternalMaterial();
 
-            bool isCrafted = state.CraftedForm == CraftedForm.CylindricalCore ||
-                             state.CraftedForm == CraftedForm.CarvedPendant ||
-                             state.CraftedForm == CraftedForm.CarvedBangle;
+            bool isSolidJade = CraftedFormUtility.IsSolidJadeForm(state.CraftedForm);
 
-            if (isCrafted)
+            if (isSolidJade)
             {
-                mf.sharedMesh = LapidaryMeshGenerator.GenerateForForm(state.CraftedForm);
+                mf.sharedMesh = LapidaryMeshGenerator.GenerateForForm(state.CraftedForm, state.RelicType);
                 mr.sharedMaterial = jadeMat;
             }
             else
@@ -737,19 +735,7 @@ namespace SeekingForJade.Environment
             }
 
             MaterialPropertyBlock block = new MaterialPropertyBlock();
-            mr.GetPropertyBlock(block, 0);
-            block.SetColor("_JadePrimaryColor", state.PrimaryColor);
-            block.SetColor("_JadeVeinColor", state.VeinColor);
-            block.SetFloat("_JadeTranslucency", state.Translucency);
-            block.SetFloat("_JadePurity", state.Purity);
-            block.SetFloat("_JadeCracks", state.CrackSeverity);
-            block.SetFloat("_Smoothness", Mathf.Lerp(0.45f, 0.98f, state.PolishLevel));
-            if (isCrafted)
-            {
-                block.SetColor("_BaseColor", state.PrimaryColor);
-                block.SetColor("_Color", state.PrimaryColor);
-            }
-            mr.SetPropertyBlock(block, 0);
+            ProceduralRock.ApplyJadeMaterialProperties(mr, 0, state, setBaseColor: isSolidJade, block);
 
             slotVisuals[slotIndex] = preview;
         }

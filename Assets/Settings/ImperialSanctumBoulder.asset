@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa3039f8bba1d14419ab6ffb9bc319d0, type: 3}
+  m_Name: ImperialSanctumBoulder
+  m_EditorClassIdentifier: Assembly-CSharp::SeekingForJade.Jade.RockData
+  rockName: Imperial Sanctum Boulder
+  origin: 5
+  description: Forbidden inner-sanctum jadeite rind. Rumored to cradle Celestial Emerald hearts and Relics of the Jade Deity.
+  originValueMultiplier: 1.5
+  translucencyBonus: 0.2
+  purityBonus: 0.18
+  crackRiskModifier: -0.12
+  isVipAuctionEligible: 1
+  minWeightKg: 3
+  maxWeightKg: 11
+  basePurchasePrice: 750
+  crustMaterial: {fileID: 2100000, guid: 05acc8786c5e68f4b84604bf34d67e8c, type: 2}
+  crustTint: {r: 0.22, g: 0.31, b: 0.25, a: 1}
+  isTapeWrappedDefault: 0
+  rarityTable:
+  - rarity: 2
+    weight: 20
+  - rarity: 5
+    weight: 15
+  - rarity: 3
+    weight: 18
+  - rarity: 6
+    weight: 20
+  - rarity: 4
+    weight: 18
+  - rarity: 7
+    weight: 9
+  modifierChanceBonus: 0.22
+  relicChanceMultiplier: 1.85

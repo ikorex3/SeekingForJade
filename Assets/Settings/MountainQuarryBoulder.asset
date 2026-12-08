@@ -28,12 +28,16 @@ MonoBehaviour:
   isTapeWrappedDefault: 0
   rarityTable:
   - rarity: 0
-    weight: 35
+    weight: 30
   - rarity: 1
-    weight: 35
+    weight: 32
   - rarity: 2
     weight: 18
+  - rarity: 5
+    weight: 10
   - rarity: 3
-    weight: 9
+    weight: 7
   - rarity: 4
     weight: 3
+  modifierChanceBonus: 0
+  relicChanceMultiplier: 1

@@ -470,10 +470,15 @@ namespace SeekingForJade.UI
                     break;
             }
 
-            string stoneName = rock.Data != null ? rock.Data.rockName : "Raw Boulder";
+            string stoneName = rock.IsDeityRelic
+                ? $"RELIC: {JadeRelicUtility.GetDisplayName(rock.RelicType)}"
+                : (rock.Data != null ? rock.Data.rockName : "Raw Boulder");
             string originTag = BoulderOriginUtility.GetShortTag(rock.Origin);
             string priceSuffix = rock.IsMarketDisplay ? $"  <color=#F2CB63>${rock.MarketPrice:N0}</color>" : "";
-            torchTitleText.text = $"{stoneName} <color=#B8C4B8>({rock.WeightKg:F1} kg)</color>{priceSuffix}\n<size=13><color=#88D9AA>ORIGIN: {originTag}</color></size>";
+            string traitLine = (!rock.IsDeityRelic && !isTapeBlocked && rock.Modifiers != JadeModifier.None)
+                ? $"\n<size=13><color=#F2CB63>TRAITS: {JadeModifierUtility.GetShortTags(rock.Modifiers)}</color></size>"
+                : "";
+            torchTitleText.text = $"{stoneName} <color=#B8C4B8>({rock.WeightKg:F1} kg)</color>{priceSuffix}\n<size=13><color=#88D9AA>ORIGIN: {originTag}</color></size>{traitLine}";
 
             bool allowUvPenetration = isTapeBlocked && hasHighPowerUv && mode == 2;
             torchTapeWarningRoot.SetActive(isTapeBlocked && !allowUvPenetration);
@@ -496,16 +501,21 @@ namespace SeekingForJade.UI
             swatchCol.a = 1f;
             torchHueSwatch.color = swatchCol;
 
-            string hueLabel = q.rarity == JadeRarity.ImperialGlass ? "Imperial Emerald (Legendary!)" :
-                              q.rarity == JadeRarity.AppleGreen ? "Fresh Apple Green" :
-                              q.rarity == JadeRarity.Lavender ? "Soft Violet / Lavender" :
-                              q.rarity == JadeRarity.BeanGreen ? "Muted Bean Green" : "Chalky Grey Stone";
+            string hueLabel = JadeRarityUtility.GetTorchHueLabel(q.rarity);
             torchHueText.text = $"Core Hue: <color=#{ColorUtility.ToHtmlStringRGB(swatchCol)}>{hueLabel}</color>";
 
-            if (allowUvPenetration)
+            if (rock.IsDeityRelic)
+            {
+                torchDetailLine1.text = $"Trophy Aura: {JadeRelicUtility.GetAuraTitle(rock.RelicType)}  ·  Est ~${rock.GetEstimatedValue():N0}";
+                torchDetailLine2.text = JadeRelicUtility.GetLoreNote(rock.RelicType);
+                torchDetailLine2.color = GoldBorderColor;
+            }
+            else if (allowUvPenetration)
             {
                 torchDetailLine1.text = $"UV Pro Deep Scan: Clarity {Mathf.RoundToInt(q.purity * 100f)}%  ·  Cut Est ~${rock.GetEstimatedValue() * 3:N0}";
-                torchDetailLine2.text = $"Fissures {Mathf.RoundToInt(q.crackSeverity * 100f)}% (penetrating opaque tape)";
+                torchDetailLine2.text = rock.Modifiers != JadeModifier.None
+                    ? $"Traits: {JadeModifierUtility.GetShortTags(rock.Modifiers)} · Fissures {Mathf.RoundToInt(q.crackSeverity * 100f)}%"
+                    : $"Fissures {Mathf.RoundToInt(q.crackSeverity * 100f)}% (penetrating opaque tape)";
                 torchDetailLine2.color = q.crackSeverity > 0.4f ? WarningRedColor : PositiveGreenColor;
             }
             else if (mode == 0)
@@ -513,8 +523,10 @@ namespace SeekingForJade.UI
                 torchDetailLine1.text = hasHighPowerUv
                     ? $"Depth: ~{Mathf.Lerp(0.3f, 3.6f, q.translucency):F1} cm optical penetration (+UV Pro)"
                     : $"Depth: ~{Mathf.Lerp(0.2f, 2.8f, q.translucency):F1} cm optical penetration";
-                torchDetailLine2.text = BoulderOriginUtility.GetSummaryHint(rock.Origin);
-                torchDetailLine2.color = MutedTextColor;
+                torchDetailLine2.text = rock.Modifiers != JadeModifier.None
+                    ? JadeModifierUtility.GetLoreNote(rock.Modifiers)
+                    : BoulderOriginUtility.GetSummaryHint(rock.Origin);
+                torchDetailLine2.color = rock.Modifiers != JadeModifier.None ? GoldBorderColor : MutedTextColor;
             }
             else if (mode == 1)
             {

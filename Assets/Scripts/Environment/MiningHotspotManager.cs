@@ -99,7 +99,7 @@ namespace SeekingForJade.Environment
             if (IsSpawned && !IsServer) return;
             if (!initialized) EnsureCollectedAndSeeded();
 
-            float dt = Time.deltaTime;
+            float dt = Time.deltaTime * SeekingForJade.Economy.TrophyShowcaseStation.GetRelicEventFrequencyMultiplier();
             for (int k = 0; k < zoneKeys.Count; k++)
             {
                 ZoneHotspotState state = zoneStates[zoneKeys[k]];
@@ -149,11 +149,13 @@ namespace SeekingForJade.Environment
                 } while (nextIdx == state.ActiveIndex && attempts < 8);
             }
 
+            bool hasPhoenixFan = SeekingForJade.Economy.TrophyShowcaseStation.HasMountedRelic(SeekingForJade.Jade.JadeDeityRelic.EmperorsPhoenixFan);
             state.ActiveIndex = nextIdx;
-            state.RemainingHotspotExtractions = Mathf.Max(1, hotspotExtractionsPerRotation);
+            state.RemainingHotspotExtractions = Mathf.Max(1, hotspotExtractionsPerRotation + (hasPhoenixFan ? 1 : 0));
             state.RotateTimer = Mathf.Max(15f, hotspotDurationSeconds);
 
-            MiningHotspotType bonusType = Random.value < 0.45f
+            float luckyChance = hasPhoenixFan ? 0.60f : 0.45f;
+            MiningHotspotType bonusType = Random.value < luckyChance
                 ? MiningHotspotType.LuckyVein
                 : MiningHotspotType.ValueSurge;
 

@@ -3933,6 +3933,7 @@ GameObject:
   m_Component:
   - component: {fileID: 61191969}
   - component: {fileID: 61191970}
+  - component: {fileID: 61191971}
   m_Layer: 0
   m_Name: ZoneLanternLight
   m_TagString: Untagged
@@ -4020,6 +4021,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &61191971
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 61191968}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &64044415
 GameObject:
   m_ObjectHideFlags: 0
@@ -8263,6 +8293,7 @@ GameObject:
   m_Component:
   - component: {fileID: 137356888}
   - component: {fileID: 137356889}
+  - component: {fileID: 137356890}
   m_Layer: 0
   m_Name: ZoneLanternLight
   m_TagString: Untagged
@@ -8350,6 +8381,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &137356890
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 137356887}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &139628513
 GameObject:
   m_ObjectHideFlags: 0
@@ -19284,10 +19344,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SeekingForJade.Environment.MiningPile
   ShowTopMostFoldoutHeaderGroup: 1
-  rawRockData: {fileID: 11400000, guid: 377213b70346ffc4789ce9617dac6c4e, type: 2}
+  rawRockData: {fileID: 11400000, guid: 1c6ef9d9392595d49b6597262a044809, type: 2}
   rockSpawnPoint: {fileID: 1912291029}
   zoneId: 2
-  nodeDisplayName: Summit Crest Vein
+  nodeDisplayName: Snow Peak Frost Vein
   hotspotBeaconRoot: {fileID: 1107228455}
   hotspotBeaconLight: {fileID: 669207628}
   hotspotCrystalRenderer: {fileID: 1074823939}
@@ -22889,6 +22949,7 @@ GameObject:
   m_Component:
   - component: {fileID: 359263198}
   - component: {fileID: 359263199}
+  - component: {fileID: 359263200}
   m_Layer: 0
   m_Name: TimeBellLanternLight
   m_TagString: Untagged
@@ -22976,6 +23037,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &359263200
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 359263197}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!43 &359868643
 Mesh:
   m_ObjectHideFlags: 0
@@ -24667,6 +24757,7 @@ GameObject:
   m_Component:
   - component: {fileID: 380831027}
   - component: {fileID: 380831028}
+  - component: {fileID: 380831029}
   m_Layer: 0
   m_Name: PylonBridgeLanternLight
   m_TagString: Untagged
@@ -24754,6 +24845,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &380831029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 380831026}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!43 &380872702
 Mesh:
   m_ObjectHideFlags: 0
@@ -25269,6 +25389,7 @@ GameObject:
   m_Component:
   - component: {fileID: 387171458}
   - component: {fileID: 387171459}
+  - component: {fileID: 387171460}
   m_Layer: 0
   m_Name: ScaleDeskLight
   m_TagString: Untagged
@@ -25356,6 +25477,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &387171460
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 387171457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &389426793
 GameObject:
   m_ObjectHideFlags: 0
@@ -36725,6 +36875,8 @@ MonoBehaviour:
   craftedForm: 0
   craftQuality: 1
   hasCoreDrilled: 0
+  modifiers: 0
+  relicType: 0
   isMarketDisplay: 0
   marketPrice: 0
   sliceLocalPoint: {x: 0, y: 0, z: 0}
@@ -36830,6 +36982,8 @@ MonoBehaviour:
       HasCoreDrilled: 0
       Origin: 0
       OriginValueMultiplier: 0
+      Modifiers: 0
+      RelicType: 0
 --- !u!54 &552282362
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -41284,6 +41438,7 @@ GameObject:
   m_Component:
   - component: {fileID: 609783444}
   - component: {fileID: 609783445}
+  - component: {fileID: 609783446}
   m_Layer: 0
   m_Name: ZoneLanternLight
   m_TagString: Untagged
@@ -41371,6 +41526,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &609783446
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 609783443}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &609976575
 GameObject:
   m_ObjectHideFlags: 0
@@ -48735,6 +48919,7 @@ GameObject:
   m_Component:
   - component: {fileID: 707459009}
   - component: {fileID: 707459010}
+  - component: {fileID: 707459011}
   m_Layer: 0
   m_Name: ZoneLanternLight
   m_TagString: Untagged
@@ -48822,6 +49007,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &707459011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 707459008}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &709195716
 GameObject:
   m_ObjectHideFlags: 0
@@ -52403,6 +52617,7 @@ GameObject:
   m_Component:
   - component: {fileID: 768223362}
   - component: {fileID: 768223363}
+  - component: {fileID: 768223364}
   m_Layer: 0
   m_Name: PylonBridgeLanternLight
   m_TagString: Untagged
@@ -52490,6 +52705,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &768223364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 768223361}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &771965969
 GameObject:
   m_ObjectHideFlags: 0
@@ -55281,6 +55525,8 @@ MonoBehaviour:
   craftedForm: 0
   craftQuality: 1
   hasCoreDrilled: 0
+  modifiers: 0
+  relicType: 0
   isMarketDisplay: 0
   marketPrice: 0
   sliceLocalPoint: {x: 0, y: 0, z: 0}
@@ -55386,6 +55632,8 @@ MonoBehaviour:
       HasCoreDrilled: 0
       Origin: 0
       OriginValueMultiplier: 0
+      Modifiers: 0
+      RelicType: 0
 --- !u!54 &812606781
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -56486,6 +56734,7 @@ GameObject:
   m_Component:
   - component: {fileID: 825077426}
   - component: {fileID: 825077427}
+  - component: {fileID: 825077428}
   m_Layer: 0
   m_Name: ZoneLanternLight
   m_TagString: Untagged
@@ -56573,6 +56822,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &825077428
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 825077425}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &825245288
 GameObject:
   m_ObjectHideFlags: 0
@@ -75159,6 +75437,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1038320288}
   - component: {fileID: 1038320289}
+  - component: {fileID: 1038320290}
   m_Layer: 0
   m_Name: PylonBridgeLanternLight
   m_TagString: Untagged
@@ -75246,6 +75525,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1038320290
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1038320287}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!43 &1040659363
 Mesh:
   m_ObjectHideFlags: 0
@@ -78225,6 +78533,8 @@ MonoBehaviour:
   craftedForm: 0
   craftQuality: 1
   hasCoreDrilled: 0
+  modifiers: 0
+  relicType: 0
   isMarketDisplay: 0
   marketPrice: 0
   sliceLocalPoint: {x: 0, y: 0, z: 0}
@@ -78330,6 +78640,8 @@ MonoBehaviour:
       HasCoreDrilled: 0
       Origin: 0
       OriginValueMultiplier: 0
+      Modifiers: 0
+      RelicType: 0
 --- !u!54 &1081289885
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -81864,6 +82176,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1140322736}
   - component: {fileID: 1140322737}
+  - component: {fileID: 1140322738}
   m_Layer: 0
   m_Name: MineLanternLight_0
   m_TagString: Untagged
@@ -81951,6 +82264,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1140322738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1140322735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!43 &1143449117
 Mesh:
   m_ObjectHideFlags: 0
@@ -83392,6 +83734,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1178391895}
   - component: {fileID: 1178391896}
+  - component: {fileID: 1178391897}
   m_Layer: 0
   m_Name: ZoneLanternLight
   m_TagString: Untagged
@@ -83479,6 +83822,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1178391897
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1178391894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1179242324
 GameObject:
   m_ObjectHideFlags: 0
@@ -83701,6 +84073,8 @@ MonoBehaviour:
   craftedForm: 0
   craftQuality: 1
   hasCoreDrilled: 0
+  modifiers: 0
+  relicType: 0
   isMarketDisplay: 0
   marketPrice: 0
   sliceLocalPoint: {x: 0, y: 0, z: 0}
@@ -83806,6 +84180,8 @@ MonoBehaviour:
       HasCoreDrilled: 0
       Origin: 0
       OriginValueMultiplier: 0
+      Modifiers: 0
+      RelicType: 0
 --- !u!54 &1181014294
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -84028,6 +84404,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1182241796}
   - component: {fileID: 1182241797}
+  - component: {fileID: 1182241798}
   m_Layer: 0
   m_Name: PylonBridgeLanternLight
   m_TagString: Untagged
@@ -84115,6 +84492,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1182241798
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1182241795}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1182951551
 GameObject:
   m_ObjectHideFlags: 0
@@ -84471,6 +84877,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1195083931}
   - component: {fileID: 1195083932}
+  - component: {fileID: 1195083933}
   m_Layer: 0
   m_Name: MineLanternLight_1
   m_TagString: Untagged
@@ -84558,6 +84965,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1195083933
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1195083930}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1196560397
 GameObject:
   m_ObjectHideFlags: 0
@@ -84650,6 +85086,8 @@ MonoBehaviour:
   craftedForm: 0
   craftQuality: 1
   hasCoreDrilled: 0
+  modifiers: 0
+  relicType: 0
   isMarketDisplay: 0
   marketPrice: 0
   sliceLocalPoint: {x: 0, y: 0, z: 0}
@@ -84755,6 +85193,8 @@ MonoBehaviour:
       HasCoreDrilled: 0
       Origin: 0
       OriginValueMultiplier: 0
+      Modifiers: 0
+      RelicType: 0
 --- !u!54 &1196560401
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -86218,6 +86658,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1225191754}
   - component: {fileID: 1225191755}
+  - component: {fileID: 1225191756}
   m_Layer: 0
   m_Name: ZoneLanternLight
   m_TagString: Untagged
@@ -86305,6 +86746,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1225191756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1225191753}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!43 &1228194339
 Mesh:
   m_ObjectHideFlags: 0
@@ -87434,6 +87904,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 70a92c1c3d417f04280f34a1b77aa506, type: 2}
   - {fileID: 11400000, guid: d52e7fb77f0ffa542bd85dd867696062, type: 2}
   - {fileID: 11400000, guid: 377213b70346ffc4789ce9617dac6c4e, type: 2}
+  - {fileID: 11400000, guid: 1c6ef9d9392595d49b6597262a044809, type: 2}
+  - {fileID: 11400000, guid: 5302b7b64c8015442bb814f11ec75fa6, type: 2}
   pedestalPoint: {fileID: 1253865574}
   deliveryPoint: {fileID: 498983746}
   biddingDuration: 26
@@ -95004,6 +95476,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1346003754}
   - component: {fileID: 1346003755}
+  - component: {fileID: 1346003756}
   m_Layer: 0
   m_Name: ZoneLanternLight
   m_TagString: Untagged
@@ -95091,6 +95564,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1346003756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1346003753}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!43 &1349020378
 Mesh:
   m_ObjectHideFlags: 0
@@ -102892,6 +103394,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1459088127}
   - component: {fileID: 1459088128}
+  - component: {fileID: 1459088129}
   m_Layer: 0
   m_Name: ZoneLanternLight
   m_TagString: Untagged
@@ -102979,6 +103482,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1459088129
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1459088126}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1460834295
 GameObject:
   m_ObjectHideFlags: 0
@@ -108409,6 +108941,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1509400491}
   - component: {fileID: 1509400492}
+  - component: {fileID: 1509400493}
   m_Layer: 0
   m_Name: ZoneLanternLight
   m_TagString: Untagged
@@ -108496,6 +109029,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1509400493
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1509400490}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1511566709
 GameObject:
   m_ObjectHideFlags: 0
@@ -109120,6 +109682,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1517120453}
   - component: {fileID: 1517120454}
+  - component: {fileID: 1517120455}
   m_Layer: 0
   m_Name: ZoneLanternLight
   m_TagString: Untagged
@@ -109207,6 +109770,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1517120455
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517120452}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1518513157
 GameObject:
   m_ObjectHideFlags: 0
@@ -118686,6 +119278,8 @@ MonoBehaviour:
   craftedForm: 0
   craftQuality: 1
   hasCoreDrilled: 0
+  modifiers: 0
+  relicType: 0
   isMarketDisplay: 0
   marketPrice: 0
   sliceLocalPoint: {x: 0, y: 0, z: 0}
@@ -118791,6 +119385,8 @@ MonoBehaviour:
       HasCoreDrilled: 0
       Origin: 0
       OriginValueMultiplier: 0
+      Modifiers: 0
+      RelicType: 0
 --- !u!54 &1618439723
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -120300,6 +120896,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1637996046}
   - component: {fileID: 1637996047}
+  - component: {fileID: 1637996048}
   m_Layer: 0
   m_Name: MineLanternLight_2
   m_TagString: Untagged
@@ -120387,6 +120984,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1637996048
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1637996045}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1638958985
 GameObject:
   m_ObjectHideFlags: 0
@@ -124019,6 +124645,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1676053999}
   - component: {fileID: 1676054000}
+  - component: {fileID: 1676054001}
   m_Layer: 0
   m_Name: TrophyShowcaseLanternLight
   m_TagString: Untagged
@@ -124106,6 +124733,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1676054001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1676053998}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1676759070
 GameObject:
   m_ObjectHideFlags: 0
@@ -135942,6 +136598,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1822628392}
   - component: {fileID: 1822628393}
+  - component: {fileID: 1822628394}
   m_Layer: 0
   m_Name: PylonBridgeLanternLight
   m_TagString: Untagged
@@ -136029,6 +136686,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1822628394
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1822628391}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1822689790
 GameObject:
   m_ObjectHideFlags: 0
@@ -138487,6 +139173,8 @@ MonoBehaviour:
   craftedForm: 0
   craftQuality: 1
   hasCoreDrilled: 0
+  modifiers: 0
+  relicType: 0
   isMarketDisplay: 0
   marketPrice: 0
   sliceLocalPoint: {x: 0, y: 0, z: 0}
@@ -138592,6 +139280,8 @@ MonoBehaviour:
       HasCoreDrilled: 0
       Origin: 0
       OriginValueMultiplier: 0
+      Modifiers: 0
+      RelicType: 0
 --- !u!54 &1855914683
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -153490,6 +154180,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2067147404}
   - component: {fileID: 2067147405}
+  - component: {fileID: 2067147406}
   m_Layer: 0
   m_Name: PylonBridgeLanternLight
   m_TagString: Untagged
@@ -153577,6 +154268,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &2067147406
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2067147403}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &2071735375
 GameObject:
   m_ObjectHideFlags: 0
@@ -156133,10 +156853,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SeekingForJade.Environment.MiningPile
   ShowTopMostFoldoutHeaderGroup: 1
-  rawRockData: {fileID: 11400000, guid: 70a92c1c3d417f04280f34a1b77aa506, type: 2}
+  rawRockData: {fileID: 11400000, guid: 5302b7b64c8015442bb814f11ec75fa6, type: 2}
   rockSpawnPoint: {fileID: 673001246}
   zoneId: 3
-  nodeDisplayName: Deep Imperial Chamber
+  nodeDisplayName: Imperial Sanctum Chamber
   hotspotBeaconRoot: {fileID: 569041667}
   hotspotBeaconLight: {fileID: 747706669}
   hotspotCrystalRenderer: {fileID: 1065116977}
