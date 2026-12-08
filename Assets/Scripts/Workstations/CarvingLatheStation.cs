@@ -100,6 +100,13 @@ namespace SeekingForJade.Workstations
         public float AverageQuality => IsSpawned ? netAverageQuality.Value : localAverageQuality;
         public bool LastResultFlawed => IsSpawned ? netLastResultFlawed.Value : localLastResultFlawed;
 
+        public bool HoldsRock(ProceduralRock rock)
+        {
+            if (rock == null || State == LatheState.Idle) return false;
+            if (mountedRock == rock) return true;
+            return IsSpawned && netMountedRock.Value.TryGet(out NetworkObject netObj) && netObj.gameObject == rock.gameObject;
+        }
+
         public static string GetRecipeDisplayName(LatheRecipe recipe)
         {
             return recipe switch
@@ -274,10 +281,11 @@ namespace SeekingForJade.Workstations
         public bool ServerLoadRock(ProceduralRock rock)
         {
             if (IsSpawned && !IsServer) return false;
-            if (State != LatheState.Idle || rock == null) return false;
+            if (State != LatheState.Idle || rock == null || rock.IsStationMounted) return false;
             if (rock.Form != CraftedForm.CutSlab && rock.Form != CraftedForm.CylindricalCore) return false;
 
             mountedRock = rock;
+            rock.ServerSetStationMounted(true);
             localPassesCompleted = 0;
             localTotalPasses = GetRecipePasses(Recipe);
             localAverageQuality = 0f;
@@ -461,6 +469,7 @@ namespace SeekingForJade.Workstations
             ResetToIdle();
 
             if (releaseRock == null) return;
+            releaseRock.ServerSetStationMounted(false);
 
             if (isNetworked &&
                 NetworkManager.Singleton != null &&

@@ -52,6 +52,7 @@ namespace SeekingForJade.Jade
         // Milestone 11: Stackable rare modifiers & Relics of the Jade Deity
         public JadeModifier Modifiers;
         public JadeDeityRelic RelicType;
+        public bool IsStationMounted;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -94,6 +95,7 @@ namespace SeekingForJade.Jade
             serializer.SerializeValue(ref OriginValueMultiplier);
             serializer.SerializeValue(ref Modifiers);
             serializer.SerializeValue(ref RelicType);
+            serializer.SerializeValue(ref IsStationMounted);
         }
 
         public bool Equals(RockNetworkState other)
@@ -127,7 +129,8 @@ namespace SeekingForJade.Jade
                    Origin == other.Origin &&
                    Mathf.Approximately(OriginValueMultiplier, other.OriginValueMultiplier) &&
                    Modifiers == other.Modifiers &&
-                   RelicType == other.RelicType;
+                   RelicType == other.RelicType &&
+                   IsStationMounted == other.IsStationMounted;
         }
     }
 
@@ -165,6 +168,7 @@ namespace SeekingForJade.Jade
         [Header("Market Display")]
         [SerializeField] private bool isMarketDisplay = false;
         [SerializeField] private int marketPrice = 0;
+        [SerializeField] private bool isStationMounted = false;
 
         [Header("Slice Synchronization")]
         [SerializeField] private Vector3 sliceLocalPoint = Vector3.zero;
@@ -207,6 +211,7 @@ namespace SeekingForJade.Jade
         public float CutEfficiency => cutEfficiency;
         public bool IsMarketDisplay => isMarketDisplay;
         public int MarketPrice => marketPrice;
+        public bool IsStationMounted => isStationMounted;
 
         public bool HasWindow => hasWindow;
         public float WindowQuality => windowQuality;
@@ -279,6 +284,7 @@ namespace SeekingForJade.Jade
             cutEfficiency = state.CutEfficiency;
             isMarketDisplay = state.IsMarketDisplay;
             marketPrice = state.MarketPrice;
+            isStationMounted = state.IsStationMounted;
             sliceLocalPoint = state.SliceLocalPoint;
             sliceLocalNormal = state.SliceLocalNormal;
             isPositiveSide = state.IsPositiveSide;
@@ -401,6 +407,7 @@ namespace SeekingForJade.Jade
                 CutEfficiency = cutEfficiency,
                 IsMarketDisplay = isMarketDisplay,
                 MarketPrice = marketPrice,
+                IsStationMounted = isStationMounted,
                 SliceLocalPoint = sliceLocalPoint,
                 SliceLocalNormal = sliceLocalNormal,
                 IsPositiveSide = isPositiveSide,
@@ -465,6 +472,14 @@ namespace SeekingForJade.Jade
             PushLocalStateToNetwork();
         }
 
+        public void ServerSetStationMounted(bool mounted)
+        {
+            if (IsSpawned && !IsServer) return;
+
+            isStationMounted = mounted;
+            PushLocalStateToNetwork();
+        }
+
         public void PurchaseFromMarket()
         {
             isMarketDisplay = false;
@@ -520,6 +535,7 @@ namespace SeekingForJade.Jade
             cutEfficiency = 1.0f;
             isMarketDisplay = false;
             marketPrice = 0;
+            isStationMounted = false;
             hasWindow = false;
             hasCoreDrilled = false;
             craftedForm = form;
@@ -683,6 +699,7 @@ namespace SeekingForJade.Jade
             cutEfficiency = 1.0f;
             isMarketDisplay = false;
             marketPrice = 0;
+            isStationMounted = false;
             sliceLocalPoint = Vector3.zero;
             sliceLocalNormal = Vector3.zero;
             isPositiveSide = true;
@@ -778,6 +795,7 @@ namespace SeekingForJade.Jade
             craftedForm = parent.craftedForm == CraftedForm.RawBoulder ? CraftedForm.CutSlab : parent.craftedForm;
             craftQuality = parent.craftQuality;
             hasCoreDrilled = parent.hasCoreDrilled;
+            isStationMounted = false;
             modifiers = parent.modifiers;
             relicType = parent.relicType;
             isInitialized = true;

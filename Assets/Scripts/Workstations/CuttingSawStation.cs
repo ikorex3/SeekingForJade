@@ -69,6 +69,13 @@ namespace SeekingForJade.Workstations
         public SawState State => IsSpawned ? netState.Value : state;
         public ProceduralRock ClampedRock => clampedRock;
 
+        public bool HoldsRock(ProceduralRock rock)
+        {
+            if (rock == null || State == SawState.Idle) return false;
+            if (clampedRock == rock) return true;
+            return IsSpawned && netClampedRock.Value.TryGet(out NetworkObject netObj) && netObj.gameObject == rock.gameObject;
+        }
+
         public event Action<ProceduralRock> OnRockLoaded;
         public event Action<GameObject, GameObject> OnRockSliced;
 
@@ -197,10 +204,11 @@ namespace SeekingForJade.Workstations
         public bool ServerLoadRock(ProceduralRock rock)
         {
             if (IsSpawned && !IsServer) return false;
-            if (State != SawState.Idle || rock == null || rock.IsSliced) return false;
+            if (State != SawState.Idle || rock == null || rock.IsSliced || rock.IsStationMounted) return false;
 
             clampedRock = rock;
             state = SawState.RockLoaded;
+            rock.ServerSetStationMounted(true);
 
             if (rock.TryGetComponent<Collider>(out var col))
             {
@@ -381,6 +389,7 @@ namespace SeekingForJade.Workstations
                 {
                     rockA.SetSliceData(sliceResult.localPlanePoint, sliceResult.localPlaneNormal, true);
                     rockA.MarkAsSawCut(efficiency);
+                    rockA.ServerSetStationMounted(false);
                 }
 
                 // Configure piece B
@@ -391,6 +400,7 @@ namespace SeekingForJade.Workstations
                 rockB.CopyFromParent(clampedRock, clampedRock.WeightKg * 0.5f);
                 rockB.SetSliceData(sliceResult.localPlanePoint, sliceResult.localPlaneNormal, false);
                 rockB.MarkAsSawCut(efficiency);
+                rockB.ServerSetStationMounted(false);
 
                 // Ensure piece B is network-spawned when running under NGO server
                 if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening && NetworkManager.Singleton.IsServer)
@@ -419,6 +429,10 @@ namespace SeekingForJade.Workstations
                 QuestManager.Instance?.ServerNotifySawCut();
                 JadeCompendiumManager.Instance?.ServerRecordRockDiscovery(clampedRock, true);
                 OnRockSliced?.Invoke(pieceA, pieceB);
+            }
+            else if (clampedRock != null)
+            {
+                clampedRock.ServerSetStationMounted(false);
             }
 
             clampedRock = null;
@@ -455,6 +469,10 @@ namespace SeekingForJade.Workstations
 
         private void ServerResetStation()
         {
+            if (clampedRock != null)
+            {
+                clampedRock.ServerSetStationMounted(false);
+            }
             state = SawState.Idle;
             clampedRock = null;
             cutProgress = 0f;

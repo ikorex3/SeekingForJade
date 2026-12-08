@@ -31,6 +31,12 @@ namespace SeekingForJade.Player
         private PlayerVisuals playerVisuals;
         private PlayerToysController toysController;
 
+        private CuttingSawStation[] cachedSaws;
+        private WindowGrindingStation[] cachedGrinders;
+        private CoreDrillingStation[] cachedDrills;
+        private CarvingLatheStation[] cachedLathes;
+        private BuffingWheelStation[] cachedBuffs;
+
         public bool IsWorkingAtStation => activeGrinderHold != null || activeDrillHold != null || activeBuffHold != null;
 
         [Header("Network State")]
@@ -458,8 +464,20 @@ namespace SeekingForJade.Player
                 // Not carrying anything
                 if (hitSomething)
                 {
-                    // Check Cutting Station
+                    ProceduralRock hitRock = hit.collider.GetComponentInParent<ProceduralRock>();
                     CuttingSawStation saw = hit.collider.GetComponentInParent<CuttingSawStation>();
+                    WindowGrindingStation grinder = hit.collider.GetComponentInParent<WindowGrindingStation>();
+                    CoreDrillingStation drill = hit.collider.GetComponentInParent<CoreDrillingStation>();
+                    CarvingLatheStation lathe = hit.collider.GetComponentInParent<CarvingLatheStation>();
+                    BuffingWheelStation buff = hit.collider.GetComponentInParent<BuffingWheelStation>();
+
+                    if (hitRock != null && hitRock.IsStationMounted &&
+                        saw == null && grinder == null && drill == null && lathe == null && buff == null)
+                    {
+                        ResolveStationFromMountedRock(hitRock, out saw, out grinder, out drill, out lathe, out buff);
+                    }
+
+                    // Check Cutting Station
                     if (saw != null)
                     {
                         if (saw.State == SawState.RockLoaded)
@@ -493,7 +511,6 @@ namespace SeekingForJade.Player
                     }
 
                     // Check Kai Chuang Window Grinder
-                    WindowGrindingStation grinder = hit.collider.GetComponentInParent<WindowGrindingStation>();
                     if (grinder != null)
                     {
                         if (grinder.State == GrinderState.Loaded || grinder.State == GrinderState.Grinding)
@@ -557,7 +574,6 @@ namespace SeekingForJade.Player
                     }
 
                     // Check Core Drilling Press
-                    CoreDrillingStation drill = hit.collider.GetComponentInParent<CoreDrillingStation>();
                     if (drill != null)
                     {
                         if (drill.State == DrillState.Loaded || drill.State == DrillState.Drilling)
@@ -618,7 +634,6 @@ namespace SeekingForJade.Player
                     }
 
                     // Check Carving Lathe
-                    CarvingLatheStation lathe = hit.collider.GetComponentInParent<CarvingLatheStation>();
                     if (lathe != null)
                     {
                         if (lathe.State == LatheState.Loaded || lathe.State == LatheState.Carving)
@@ -688,7 +703,6 @@ namespace SeekingForJade.Player
                     }
 
                     // Check Diamond Buffing Wheel
-                    BuffingWheelStation buff = hit.collider.GetComponentInParent<BuffingWheelStation>();
                     if (buff != null)
                     {
                         if (buff.State == BuffState.Loaded || buff.State == BuffState.Buffing)
@@ -1070,6 +1084,11 @@ namespace SeekingForJade.Player
                         }
                         else
                         {
+                            if (rock.IsStationMounted)
+                            {
+                                return;
+                            }
+
                             string valueText = rock.HasExposedJade ? $" (${rock.GetEstimatedValue():N0})" : "";
                             string methodText = rock.Method == CutMethod.RoughSmash ? " [Smashed -60%]" : (rock.Method == CutMethod.PrecisionSaw ? " [Clean Cut]" : "");
                             currentPrompt = $"[E] Pick Up {rock.WeightKg:F1}kg {rock.GetDisplayLabel()}{methodText}{valueText}";
@@ -1178,7 +1197,7 @@ namespace SeekingForJade.Player
 
         private void PickUpRock(ProceduralRock rock)
         {
-            if (rock == null) return;
+            if (rock == null || rock.IsStationMounted) return;
 
             carriedRock = rock;
             playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
@@ -1402,6 +1421,54 @@ namespace SeekingForJade.Player
             }
         }
 
+        private void EnsureWorkstationsCached()
+        {
+            if (cachedSaws == null) cachedSaws = Object.FindObjectsByType<CuttingSawStation>(FindObjectsInactive.Include);
+            if (cachedGrinders == null) cachedGrinders = Object.FindObjectsByType<WindowGrindingStation>(FindObjectsInactive.Include);
+            if (cachedDrills == null) cachedDrills = Object.FindObjectsByType<CoreDrillingStation>(FindObjectsInactive.Include);
+            if (cachedLathes == null) cachedLathes = Object.FindObjectsByType<CarvingLatheStation>(FindObjectsInactive.Include);
+            if (cachedBuffs == null) cachedBuffs = Object.FindObjectsByType<BuffingWheelStation>(FindObjectsInactive.Include);
+        }
+
+        private void ResolveStationFromMountedRock(
+            ProceduralRock rock,
+            out CuttingSawStation saw,
+            out WindowGrindingStation grinder,
+            out CoreDrillingStation drill,
+            out CarvingLatheStation lathe,
+            out BuffingWheelStation buff)
+        {
+            saw = null;
+            grinder = null;
+            drill = null;
+            lathe = null;
+            buff = null;
+            if (rock == null) return;
+
+            EnsureWorkstationsCached();
+
+            for (int i = 0; i < cachedSaws.Length; i++)
+            {
+                if (cachedSaws[i] != null && cachedSaws[i].HoldsRock(rock)) { saw = cachedSaws[i]; return; }
+            }
+            for (int i = 0; i < cachedGrinders.Length; i++)
+            {
+                if (cachedGrinders[i] != null && cachedGrinders[i].HoldsRock(rock)) { grinder = cachedGrinders[i]; return; }
+            }
+            for (int i = 0; i < cachedDrills.Length; i++)
+            {
+                if (cachedDrills[i] != null && cachedDrills[i].HoldsRock(rock)) { drill = cachedDrills[i]; return; }
+            }
+            for (int i = 0; i < cachedLathes.Length; i++)
+            {
+                if (cachedLathes[i] != null && cachedLathes[i].HoldsRock(rock)) { lathe = cachedLathes[i]; return; }
+            }
+            for (int i = 0; i < cachedBuffs.Length; i++)
+            {
+                if (cachedBuffs[i] != null && cachedBuffs[i].HoldsRock(rock)) { buff = cachedBuffs[i]; return; }
+            }
+        }
+
         [ServerRpc]
         private void RequestPickUpServerRpc(NetworkObjectReference rockRef)
         {
@@ -1413,7 +1480,7 @@ namespace SeekingForJade.Player
                 return;
             }
 
-            if (rockNetObj.TryGetComponent<ProceduralRock>(out var rock) && rock.IsMarketDisplay)
+            if (rockNetObj.TryGetComponent<ProceduralRock>(out var rock) && (rock.IsMarketDisplay || rock.IsStationMounted))
             {
                 return;
             }
@@ -1487,7 +1554,7 @@ namespace SeekingForJade.Player
             if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
 
             if (Vector3.Distance(transform.position, saw.transform.position) > reachDistance + 2.5f) return;
-            if (saw.State != SawState.Idle || rock.IsSliced) return;
+            if (saw.State != SawState.Idle || rock.IsSliced || rock.IsStationMounted) return;
 
             netCarriedRock.Value = default;
             SetRockColliderClientRpc(rockNetObj, true);
@@ -1503,7 +1570,7 @@ namespace SeekingForJade.Player
             if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
 
             if (Vector3.Distance(transform.position, grinder.transform.position) > reachDistance + 2.5f) return;
-            if (grinder.State != GrinderState.Idle || rock.IsSliced || rock.HasWindow || rock.Form != CraftedForm.RawBoulder) return;
+            if (grinder.State != GrinderState.Idle || rock.IsSliced || rock.HasWindow || rock.IsStationMounted || rock.Form != CraftedForm.RawBoulder) return;
 
             netCarriedRock.Value = default;
             SetRockColliderClientRpc(rockNetObj, true);
@@ -1519,7 +1586,7 @@ namespace SeekingForJade.Player
             if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
 
             if (Vector3.Distance(transform.position, drill.transform.position) > reachDistance + 2.5f) return;
-            if (drill.State != DrillState.Idle || !rock.IsSliced || rock.HasCoreDrilled || rock.Form != CraftedForm.CutSlab) return;
+            if (drill.State != DrillState.Idle || !rock.IsSliced || rock.HasCoreDrilled || rock.IsStationMounted || rock.Form != CraftedForm.CutSlab) return;
 
             netCarriedRock.Value = default;
             SetRockColliderClientRpc(rockNetObj, true);
@@ -1535,7 +1602,7 @@ namespace SeekingForJade.Player
             if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
 
             if (Vector3.Distance(transform.position, lathe.transform.position) > reachDistance + 2.5f) return;
-            if (lathe.State != LatheState.Idle || (rock.Form != CraftedForm.CutSlab && rock.Form != CraftedForm.CylindricalCore)) return;
+            if (lathe.State != LatheState.Idle || rock.IsStationMounted || (rock.Form != CraftedForm.CutSlab && rock.Form != CraftedForm.CylindricalCore)) return;
 
             netCarriedRock.Value = default;
             SetRockColliderClientRpc(rockNetObj, true);
@@ -1551,7 +1618,7 @@ namespace SeekingForJade.Player
             if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
 
             if (Vector3.Distance(transform.position, buff.transform.position) > reachDistance + 2.5f) return;
-            if (buff.State != BuffState.Idle || !rock.HasExposedJade || rock.PolishLevel >= 0.99f) return;
+            if (buff.State != BuffState.Idle || !rock.HasExposedJade || rock.IsStationMounted || rock.PolishLevel >= 0.99f) return;
 
             netCarriedRock.Value = default;
             SetRockColliderClientRpc(rockNetObj, true);

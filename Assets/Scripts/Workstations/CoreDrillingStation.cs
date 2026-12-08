@@ -78,6 +78,13 @@ namespace SeekingForJade.Workstations
         public float Pressure => IsSpawned ? netPressure.Value : localPressure;
         public float Quality => IsSpawned ? netQuality.Value : localQuality;
 
+        public bool HoldsRock(ProceduralRock rock)
+        {
+            if (rock == null || State == DrillState.Idle) return false;
+            if (mountedRock == rock) return true;
+            return IsSpawned && netMountedRock.Value.TryGet(out NetworkObject netObj) && netObj.gameObject == rock.gameObject;
+        }
+
         private DrillState localState = DrillState.Idle;
         private float localProgress;
         private float localPressure;
@@ -235,10 +242,11 @@ namespace SeekingForJade.Workstations
         public bool ServerLoadRock(ProceduralRock rock)
         {
             if (IsSpawned && !IsServer) return false;
-            if (State != DrillState.Idle || rock == null) return false;
+            if (State != DrillState.Idle || rock == null || rock.IsStationMounted) return false;
             if (!rock.IsSliced || rock.HasCoreDrilled || rock.Form != CraftedForm.CutSlab) return false;
 
             mountedRock = rock;
+            rock.ServerSetStationMounted(true);
             localProgress = 0f;
             localPressure = 0f;
             localQuality = 0.75f;
@@ -324,6 +332,7 @@ namespace SeekingForJade.Workstations
             ResetToIdle();
 
             if (releaseRock == null) return;
+            releaseRock.ServerSetStationMounted(false);
 
             if (isNetworked &&
                 NetworkManager.Singleton != null &&
@@ -371,6 +380,7 @@ namespace SeekingForJade.Workstations
 
                 // Mark original slab drilled and release it to the left tray
                 mountedRock.ServerMarkCoreDrilled();
+                mountedRock.ServerSetStationMounted(false);
                 mountedRock.transform.position = transform.TransformPoint(new Vector3(-0.42f, 1.12f, 0f));
                 if (mountedRock.TryGetComponent<Rigidbody>(out var rb)) rb.isKinematic = false;
                 if (mountedRock.TryGetComponent<Collider>(out var col)) col.enabled = true;

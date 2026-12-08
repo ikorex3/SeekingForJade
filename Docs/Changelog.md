@@ -2,6 +2,12 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-08] - Workstation Mounted-Rock Lock & Raycast Routing Fix
+**Branch**: `fannulain-branch`
+- **Station-Mounted Pickup & Desync Fix (`ProceduralRock.cs`, `PlayerInteraction.cs`, all 5 Workstations)**:
+  - Added NGO-replicated `RockNetworkState.IsStationMounted` (`ProceduralRock.IsStationMounted` + `ServerSetStationMounted`) set when clamping/mounting onto `CuttingSawStation`, `WindowGrindingStation`, `CoreDrillingStation`, `CarvingLatheStation`, or `BuffingWheelStation` and cleared on slice, drill completion, eject, collect, or station reset.
+  - Added `HoldsRock(ProceduralRock)` on all 5 workstations and routed `PlayerInteraction` raycasts hitting a mounted rock directly to its owning station, while blocking client pickup (`PickUpRock`) and server pickup RPCs (`RequestPickUpServerRpc`) so mounted rocks can never be stolen mid-process or teleported back on completion.
+
 ### [2026-12-08] - Milestone 11: Master Lapidary Forms, Rich Jade Taxonomy & Relics of the Jade Deity
 **Branch**: `fannulain-branch`
 - **Unified Master Carving Workshop & Watertight Meshes (`CarvingLatheStation.cs`, `LapidaryMeshGenerator.cs`, `PlayerInteraction.cs`)**:

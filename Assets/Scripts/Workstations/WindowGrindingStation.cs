@@ -77,6 +77,13 @@ namespace SeekingForJade.Workstations
         public float Heat => IsSpawned ? netHeat.Value : localHeat;
         public float Quality => IsSpawned ? netQuality.Value : localQuality;
 
+        public bool HoldsRock(ProceduralRock rock)
+        {
+            if (rock == null || State == GrinderState.Idle) return false;
+            if (mountedRock == rock) return true;
+            return IsSpawned && netMountedRock.Value.TryGet(out NetworkObject netObj) && netObj.gameObject == rock.gameObject;
+        }
+
         // Offline fallback state
         private GrinderState localState = GrinderState.Idle;
         private float localProgress;
@@ -233,10 +240,11 @@ namespace SeekingForJade.Workstations
         public bool ServerLoadRock(ProceduralRock rock)
         {
             if (IsSpawned && !IsServer) return false;
-            if (State != GrinderState.Idle || rock == null) return false;
+            if (State != GrinderState.Idle || rock == null || rock.IsStationMounted) return false;
             if (rock.IsSliced || rock.HasWindow || rock.Form != CraftedForm.RawBoulder) return false;
 
             mountedRock = rock;
+            rock.ServerSetStationMounted(true);
             localProgress = 0f;
             localHeat = 0f;
             localQuality = 0.75f;
@@ -322,6 +330,7 @@ namespace SeekingForJade.Workstations
             ResetToIdle();
 
             if (releaseRock == null) return;
+            releaseRock.ServerSetStationMounted(false);
 
             if (isNetworked &&
                 NetworkManager.Singleton != null &&

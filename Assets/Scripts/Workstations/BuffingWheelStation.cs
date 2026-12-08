@@ -58,6 +58,13 @@ namespace SeekingForJade.Workstations
         public BuffState State => IsSpawned ? netState.Value : localState;
         public float PolishProgress => IsSpawned ? netPolishProgress.Value : localProgress;
 
+        public bool HoldsRock(ProceduralRock rock)
+        {
+            if (rock == null || State == BuffState.Idle) return false;
+            if (mountedRock == rock) return true;
+            return IsSpawned && netMountedRock.Value.TryGet(out NetworkObject netObj) && netObj.gameObject == rock.gameObject;
+        }
+
         private void Awake()
         {
             if (audioSource == null) audioSource = GetComponent<AudioSource>();
@@ -176,10 +183,11 @@ namespace SeekingForJade.Workstations
         public bool ServerLoadRock(ProceduralRock rock)
         {
             if (IsSpawned && !IsServer) return false;
-            if (State != BuffState.Idle || rock == null) return false;
+            if (State != BuffState.Idle || rock == null || rock.IsStationMounted) return false;
             if (!rock.HasExposedJade || rock.PolishLevel >= 0.99f) return false;
 
             mountedRock = rock;
+            rock.ServerSetStationMounted(true);
             localProgress = rock.PolishLevel;
             lastSyncedRockPolish = localProgress;
             serverBuffHeld = false;
@@ -264,6 +272,7 @@ namespace SeekingForJade.Workstations
             ResetToIdle();
 
             if (releaseRock == null) return;
+            releaseRock.ServerSetStationMounted(false);
 
             if (isNetworked &&
                 NetworkManager.Singleton != null &&
