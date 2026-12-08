@@ -15,7 +15,12 @@ namespace SeekingForJade.Economy
 
         [Header("Scale & Sell Zone")]
         [SerializeField] private Transform scaleZone;
-        [SerializeField] private float scaleCheckRadius = 1.2f;
+        [SerializeField] private float scaleCheckRadius = 0.85f;
+
+        [Header("Dedicated Appraisal Scale Animation")]
+        [SerializeField] private Transform scaleBeamPivot;
+        [SerializeField] private Transform scaleLeftPan;
+        [SerializeField] private Transform scaleRightPan;
 
         [Header("Shop Catalog & Display Table")]
         [SerializeField] private RockData[] availableBoulders;
@@ -33,8 +38,13 @@ namespace SeekingForJade.Economy
         private const float RESTOCK_DELAY = 12f;
 
         private readonly HashSet<ProceduralRock> scaleRockBuffer = new();
+        private readonly Collider[] scaleOverlapBuffer = new Collider[32];
         private readonly HashSet<ulong> haggledRocksServer = new();
         private readonly HashSet<ulong> haggledRocksClient = new();
+
+        private float scaleAnimPollTimer = 0f;
+        private float targetBeamTiltDeg = 0f;
+        private float currentBeamTiltDeg = 0f;
 
         public string TraderName => traderName;
 
@@ -79,6 +89,8 @@ namespace SeekingForJade.Economy
             {
                 adviceDisplayTimer -= Time.deltaTime;
             }
+
+            UpdateAppraisalScaleVisuals(Time.deltaTime);
 
             // Only server (or offline host) manages display restock timers
             if (IsSpawned && !IsServer) return;
@@ -637,15 +649,121 @@ namespace SeekingForJade.Economy
             return "Scale Empty: Place Sliced, Windowed, or Crafted Jade here to sell";
         }
 
+        public void PlaceCarriedRockOnScaleLocal(PlayerInteraction player)
+        {
+            if (player == null || !player.IsCarryingRock) return;
+
+            if (IsSpawned)
+            {
+                RequestPlaceCarriedRockOnScaleServerRpc();
+            }
+            else if (player.ServerConsumeCarriedRock(out ProceduralRock rock) && rock != null)
+            {
+                if (!rock.HasExposedJade)
+                {
+                    player.PickUpPurchasedOffline(rock);
+                    GameHUD.EnsureExists().ShowToast("Slice, drill, or grind a Kai Chuang window before weighing!", false, 3.2f);
+                    return;
+                }
+                PositionRockOnScaleTray(rock);
+                if (audioSource != null && coinSound != null) audioSource.PlayOneShot(coinSound, 0.35f);
+            }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void RequestPlaceCarriedRockOnScaleServerRpc(RpcParams rpcParams = default)
+        {
+            ulong senderId = rpcParams.Receive.SenderClientId;
+            PlayerInteraction interaction = GetPlayerInteractionForClient(senderId);
+            if (interaction == null) return;
+
+            Vector3 refPos = scaleZone != null ? scaleZone.position : transform.position;
+            if (Vector3.Distance(interaction.transform.position, refPos) > 5.5f) return;
+
+            if (!interaction.ServerConsumeCarriedRock(out ProceduralRock rock) || rock == null) return;
+
+            if (!rock.HasExposedJade)
+            {
+                if (rock.TryGetComponent<NetworkObject>(out var netObj) && netObj.IsSpawned)
+                {
+                    interaction.ServerGiveRockToPlayer(netObj);
+                }
+                PlayerWallet.GetForClient(senderId)?.ServerNotifyToast("Slice, drill, or grind a Kai Chuang window before weighing!", false);
+                return;
+            }
+
+            PositionRockOnScaleTray(rock);
+            NotifyScalePlacedClientRpc();
+        }
+
+        [ClientRpc]
+        private void NotifyScalePlacedClientRpc()
+        {
+            if (audioSource != null && coinSound != null)
+            {
+                audioSource.PlayOneShot(coinSound, 0.35f);
+            }
+            scaleAnimPollTimer = 0f;
+        }
+
+        private void PositionRockOnScaleTray(ProceduralRock rock)
+        {
+            if (rock == null) return;
+            Vector3 trayCenter = scaleZone != null ? scaleZone.position : transform.position + Vector3.up * 0.9f;
+            Vector2 jitter = UnityEngine.Random.insideUnitCircle * 0.12f;
+            rock.transform.position = trayCenter + new Vector3(jitter.x, 0.18f, jitter.y);
+
+            if (rock.TryGetComponent<Rigidbody>(out var rb))
+            {
+                rb.isKinematic = false;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            if (rock.TryGetComponent<RockImpactBreaker>(out var breaker))
+            {
+                breaker.ResetBreaker();
+            }
+        }
+
+        private void UpdateAppraisalScaleVisuals(float dt)
+        {
+            if (scaleBeamPivot == null) return;
+
+            scaleAnimPollTimer -= dt;
+            if (scaleAnimPollTimer <= 0f)
+            {
+                scaleAnimPollTimer = 0.20f;
+                CollectScaleRocks(scaleRockBuffer);
+                float totalWeight = 0f;
+                foreach (var rock in scaleRockBuffer)
+                {
+                    if (rock != null) totalWeight += rock.WeightKg;
+                }
+                targetBeamTiltDeg = scaleRockBuffer.Count > 0
+                    ? Mathf.Clamp(4.5f + totalWeight * 1.4f, 5.5f, 16.0f)
+                    : 0f;
+            }
+
+            if (Mathf.Abs(currentBeamTiltDeg - targetBeamTiltDeg) > 0.02f)
+            {
+                currentBeamTiltDeg = Mathf.Lerp(currentBeamTiltDeg, targetBeamTiltDeg, dt * 7.0f);
+                scaleBeamPivot.localRotation = Quaternion.Euler(0f, 0f, currentBeamTiltDeg);
+                if (scaleLeftPan != null) scaleLeftPan.localRotation = Quaternion.Euler(0f, 0f, -currentBeamTiltDeg);
+                if (scaleRightPan != null) scaleRightPan.localRotation = Quaternion.Euler(0f, 0f, -currentBeamTiltDeg);
+            }
+        }
+
         private void CollectScaleRocks(HashSet<ProceduralRock> results)
         {
             results.Clear();
             Vector3 center = scaleZone != null ? scaleZone.position : transform.position;
-            Collider[] hits = Physics.OverlapSphere(center, scaleCheckRadius);
+            int hitCount = Physics.OverlapSphereNonAlloc(center, scaleCheckRadius, scaleOverlapBuffer);
 
-            for (int i = 0; i < hits.Length; i++)
+            for (int i = 0; i < hitCount; i++)
             {
-                ProceduralRock rock = hits[i].GetComponentInParent<ProceduralRock>();
+                Collider col = scaleOverlapBuffer[i];
+                if (col == null) continue;
+                ProceduralRock rock = col.GetComponentInParent<ProceduralRock>();
                 if (rock != null && !rock.IsMarketDisplay && rock.HasExposedJade)
                 {
                     results.Add(rock);

@@ -2,6 +2,40 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-08] - Milestone 10 (Follow-Up QA Polish): Tree Normals, Seamless Paths, Biome Colliders & Night Lanterns
+**Branch**: `fannulain-branch`
+- **Procedural Meshes & Terrain (`LowPolyMeshGenerator.cs`)**:
+  - Reversed inverted triangle winding on pine/deciduous tree trunks and pine cone outer/underside faces so zero inside-out backface culling occurs.
+  - Upgraded `GeneratePathRibbon` to a continuous mitered strip sharing loop/segment corner vertices, eliminating wedge gaps in the Zone 1 courtyard ring road and North Pass climb.
+  - Refined `EvaluateExpandedValleyHeight` with a flat NE courtyard cottage pocket (`(13.2, 10.8)`, `r = 6.8m`), seamless North Pass ramp crest (`2.80m`), and widened Zone 4 mine tunnel mouth (`|Z| <= 5.4m`), plus added procedural `GenerateMountainCapMesh` for an organic faceted low-poly mountain peak above Zone 4.
+- **Zone 1–4 Visual & Collider Fixes (`Milestone8Setup.cs`, `Milestone10Setup.cs`)**:
+  - **Zone 1**: Relocated `House_01_LITE` (`(13.2, 0, 10.8)`) clear of cliffs, perimeter foliage, and `TraderStall`; added `8` perimeter courtyard lantern posts (`Courtyard_PerimeterLanterns`).
+  - **Zone 2**: Removed water-overlapping `Path_RiverIslandTrails`, added grounded `RiverLandingDeck` pier + perpendicular `Bridge_EntryToIsland1` (`90°` zero-overlap junction), anchored `VineArch_Island1/2` with twin timber posts & knee braces down to the riverbed, and moved all lanterns, cattails, and bollards out of walkways.
+  - **Zone 3**: Replaced inflated `CapsuleCollider` on `PassLandingCap` & `PeakCap_0..2` with convex `MeshCollider` matching visual geometry to `0.000m`; aligned North Pass ramp flush (`0.15m` step); un-squashed `RopeTie_L/R` vertical hangers onto `bridge.transform`; added catenary segmented ropes to `BuildPrayerFlagSpan`; relocated rocks/pines/flags/signposts clear of bridge landings; added miniature night lanterns to suspension bridge pylons.
+  - **Zone 4**: Replaced boxy `Mine_MountainCrownA/B` cubes with faceted `MineMountainCapMesh.asset`, tucked `Mine_EntryBrow`/`Mine_EntryWall_N/S`, added staggered `MinePortalRock_0..9` boulders & timber lintel sealing the doorway with zero exterior holes or interior terrain wedges, and separated permanent `M_MineLantern.mat`.
+- **Night-Reactive Lantern System (`DayNightCycleManager.cs`, `M_Stylized_Lantern.mat`)**:
+  - Automatically turns off outdoor lantern lights & globe emission in daylight and smoothly ignites warm HDR golden glow across Zone 1, Zone 2, and Zone 3 lanterns during Dusk/Night via zero-GC `MaterialPropertyBlock` (excluding permanent Zone 4 mine lights & `MedievalTownLite_MAIN` atlas posts).
+- **Final Cottage, Mountain Crown & Mine Sign Refinement (`LowPolyMeshGenerator.cs`, `Milestone8Setup.cs`, `Milestone10Setup.cs`)**:
+  - Moved `House_01_LITE` slightly back to `(13.8, 0, 12.2)` inside a wider NE cottage meadow alcove (`r = 5.8m`), giving clean walking/visual clearance behind Master Chen's `TraderStall` canopy and slopes.
+  - Replaced abrupt East tunnel cliff edges with smooth flanked slopes (`|Z| in 3.3..9.5`), added closed `-X` vertical brow skirt quads (`Y = 3.90..4.25m`) to `GenerateMountainCapMesh`, and tucked `Mine_EntryWall_N/S`, `Mine_NorthWall/SouthWall`, and `Mine_EntryBrow` completely inside the broad green mountain ridge.
+  - Repositioned `MineWarningSign_0/1` to `(24.0, 0, ±2.85)` angled cleanly toward incoming miners with zero wall clipping.
+  - Replaced separate `Mine_MountainCrown` (`MineMountainCapMesh.asset`) with one continuous `FacetedTerrain` East mountain (`>= 5.45..12.5m` clearance above cavern roof), doorway cutout + vertical `-X` brow skirt (`Y = 3.80m`) and `±3.95m` flank wings, monolithic airtight stone vestibule (`Mine_VestibuleWall_N/S`, `Mine_VestibuleCeiling`), recessed `Gate_LaoKeng`, flat mine rail dirt floor (`Y = 0.02m`), and `10/10` convex `MeshCollider` `MinePortalRock` boulders.
+
+### [2026-12-08] - Milestone 10: Valley QA, Deeper Biome Stylization & Dedicated Appraisal Counter
+**Branch**: `fannulain-branch`
+- **Map Geometry, Collider & Material QA (`Milestone8Setup.cs`, `Milestone10Setup.cs`, `M_Stylized_Lantern.mat`)**:
+  - Fixed `AddZoneLanternPost` to use `localPosition`, eliminating `BridgeLantern_E`/`BridgeLantern_W` stray placement inside the central courtyard.
+  - Replaced center-crossing bridges with trimmed shore-to-shore (`BuildTrimmedTimberBridge` in Zone 2) and rim-to-rim (`BuildTrimmedSuspensionBridge` in Zone 3) bridges with shortened `SafetyGuard_L/R` walls so every island and snowy peak is completely unobstructed; fixed `PeakSnowBlanket_0..2` & `PassLandingSnow` elevation so white snow sits crisply atop the peaks.
+  - Added trunk `CapsuleCollider`s to all `33/33` pine and deciduous trees, removed degenerate zero-scale `Glass_01` `BoxCollider` inside `HouseWall_11_LITE` (`0` runtime collider warnings), grounded `House_01_LITE`, and calibrated `M_Stylized_Lantern.mat` diffuse luminance (`0.86 -> 0.59`).
+- **Dedicated Appraisal Side-Counter (`JadeTraderNPC.cs`, `PlayerInteraction.cs`, `Milestone10Setup.cs`)**:
+  - Removed the cramped `AppraisalScalePlate` and decorative prop colliders from `TraderStall`, evenly spaced `MarketSlot_0..3`, shifted `TrophyShowcaseStand` (`(7.4, 0, 10.1)`), and constructed standalone **`AppraisalSideCounter`** (`(9.45, 0, 7.85)`) with flush tabletop collider (`top = 0.925m`), emerald velvet weighing mat, desk lamp, and smoothly tilting two-pan brass balance scales (`ScaleBeamPivot` / `ScaleLeftPan` / `ScaleRightPan`).
+  - Replaced `Physics.OverlapSphere` with zero-GC `OverlapSphereNonAlloc` and added direct `[E]` placement (`RequestPlaceCarriedRockOnScaleServerRpc`) onto the velvet weighing tray while carrying jade.
+- **4-Biome Micro-Dressing (`Milestone10Setup.cs`, `M_FlagstoneGrey`, `M_MossReed`, `M_FlagCrimson`, `M_FlagTeal`)**:
+  - **Zone 1**: Aligned granite flagstone hub pads, raised `Carpet_01`, Market Plaza lantern garland, tea table + jade teapot, and stacked cargo crates.
+  - **Zone 2**: Riverside reeds with cattails, mooring bollards with rope coils, dock crates, pier lanterns, and shore stepping slabs.
+  - **Zone 3**: 3-tier alpine stone cairns, mountain prayer-flag garlands, and weathered trail signpost.
+  - **Zone 4**: Mine warning signposts, jade-filled ore wheelbarrow, spare timber beams, cable winch spool, and glowing floor/ceiling stalagmite/stalactite formations.
+
 ### [2026-12-06] - Planning Update: Milestones 10–14 Roadmap Defined
 **Branch**: `fannulain-branch`
 - **Detailed Polish, Depth & Optimization Roadmap (`Docs/Implementation Plan.md`, `README.md`)**:

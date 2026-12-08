@@ -409,6 +409,8 @@ MonoBehaviour:
   traderFocusHeight: 0.36
   upgradeFocusDistance: 0.9
   upgradeFocusHeight: 0.28
+  curiositiesFocusDistance: 0.88
+  curiositiesFocusHeight: 0.28
   cameraBlendSpeed: 10
   boulderRotateSpeed: 0.42
 --- !u!114 &6449963462506686077

@@ -47,7 +47,10 @@ namespace SeekingForJade.Editor
             Material brassMat = LoadMaterial("Assets/Materials/M_Stylized_Gold.mat", new Color(0.55f, 0.46f, 0.04f), 0.58f, 0.55f);
             Material canopyMat = LoadMaterial("Assets/Materials/M_Stylized_EmeraldCanopy.mat", new Color(0.10f, 0.29f, 0.21f), 0.26f, 0f);
             Material roofMat = LoadMaterial("Assets/Materials/M_Stylized_Roof.mat", new Color(0.52f, 0.26f, 0.16f), 0.20f, 0f);
-            Material lanternMat = LoadMaterial("Assets/Materials/M_Stylized_Lantern.mat", new Color(0.80f, 0.58f, 0.24f), 0.35f, 0.10f);
+            Material lanternMat = EnsureUrpLitMaterial("Assets/Materials/M_Stylized_Lantern.mat", new Color(0.76f, 0.58f, 0.24f), 0.35f, 0.10f, new Color(0.02f, 0.015f, 0.005f));
+            lanternMat.EnableKeyword("_EMISSION");
+            lanternMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            Material mineLanternMat = EnsureUrpLitMaterial("Assets/Materials/M_MineLantern.mat", new Color(0.76f, 0.58f, 0.24f), 0.35f, 0.10f, new Color(1.35f, 0.85f, 0.30f));
             Material grassMat = LoadMaterial("Assets/Materials/M_Stylized_Grass.mat", new Color(0.32f, 0.54f, 0.28f), 0.14f, 0f);
             Material dirtMat = LoadMaterial("Assets/Materials/M_Stylized_DirtPath.mat", new Color(0.55f, 0.44f, 0.32f), 0.12f, 0f);
 
@@ -74,8 +77,8 @@ namespace SeekingForJade.Editor
             RepositionUnobstructedCourtyard(woodMat, stoneMat);
             SetupStarterQuarryNodes(dirtMat, metalMat, lanternMat, riverData, whiteSaltData);
 
-            // TrophyShowcaseStand placed directly beside Master Chen's TraderStall on East Plaza
-            Vector3 trophyPos = new Vector3(8.6f, 0f, 9.2f);
+            // TrophyShowcaseStand placed beside Master Chen's TraderStall & dedicated AppraisalSideCounter on East Plaza
+            Vector3 trophyPos = new Vector3(7.4f, 0f, 10.1f);
             BuildTrophyShowcaseStand(
                 trophyPos,
                 FaceCourtyardCenter(trophyPos, frontIsNegativeZ: true),
@@ -101,8 +104,9 @@ namespace SeekingForJade.Editor
 
             BuildRiverbedZone(woodMat, darkWoodMat, brassMat, lanternMat, dirtMat, stoneMat, riverWaterMat, lilyPadMat, lotusPetalMat, vineMat, pineFoliageMat, riverData);
             BuildMountainQuarryZone(woodMat, darkWoodMat, brassMat, lanternMat, stoneMat, snowMat, pineFoliageMat, mountainData);
-            BuildLaoKengZone(woodMat, darkWoodMat, metalMat, brassMat, lanternMat, mineRockMat, grassMat, floodWaterMat, laoKengSeamMat, hardhatMat, oldMineData, moShaData);
+            BuildLaoKengZone(woodMat, darkWoodMat, metalMat, brassMat, mineLanternMat, mineRockMat, grassMat, floodWaterMat, laoKengSeamMat, hardhatMat, oldMineData, moShaData);
 
+            BuildCourtyardPerimeterLanterns(darkWoodMat, brassMat, lanternMat);
             RebuildCourtyardFoliageAndMountains(woodMat, pineFoliageMat, stoneMat, grassMat);
         }
 
@@ -189,16 +193,21 @@ namespace SeekingForJade.Editor
             AddPathSegment(pathsRoot.transform, "Spoke_NorthMountain", dirtMat, 1.8f, new[]
             {
                 new Vector3(0f, 0f, 6.2f),
-                new Vector3(0f, 0f, 18.5f),
-                new Vector3(0f, 0f, 21.5f),
-                new Vector3(0f, 0f, 24.8f)
-            });
+                new Vector3(0f, 0f, 18.0f),
+                new Vector3(0f, 0f, 18.8f),
+                new Vector3(0f, 0f, 19.6f),
+                new Vector3(0f, 0f, 20.4f),
+                new Vector3(0f, 0f, 21.2f),
+                new Vector3(0f, 0f, 22.0f),
+                new Vector3(0f, 0f, 22.8f),
+                new Vector3(0f, 0f, 23.55f)
+            }, 0.045f);
 
             AddPathSegment(pathsRoot.transform, "Spoke_EastMine", dirtMat, 1.8f, new[]
             {
                 new Vector3(6.2f, 0f, 0f),
                 new Vector3(13.0f, 0f, 0f),
-                new Vector3(19.6f, 0f, 0f)
+                new Vector3(19.25f, 0f, 0f)
             });
 
             AddPathSegment(pathsRoot.transform, "Spoke_SouthAuction", dirtMat, 1.8f, new[]
@@ -207,30 +216,25 @@ namespace SeekingForJade.Editor
                 new Vector3(0f, 0f, -10.8f)
             });
 
-            // Island trails in Zone 2 & Mine Rail gravel spine in Zone 4
-            AddPathSegment(pathsRoot.transform, "Path_RiverIslandTrails", dirtMat, 1.4f, new[]
+            // Flat subterranean mine tunnel gravel spine along Y = 0.02f (does not sample mountain roof height above Zone 4)
+            GameObject minePathSeg = new GameObject("Path_LaoKengTunnelFloor");
+            minePathSeg.transform.SetParent(pathsRoot.transform, false);
+            minePathSeg.AddComponent<MeshFilter>().sharedMesh = LowPolyMeshGenerator.GeneratePathRibbon(new[]
             {
-                new Vector3(-27.2f, 0f, -2.5f),
-                new Vector3(-31.0f, 0f, -5.0f),
-                new Vector3(-39.5f, 0f, 6.0f),
-                new Vector3(-46.5f, 0f, -5.5f)
-            });
-
-            AddPathSegment(pathsRoot.transform, "Path_LaoKengTunnelFloor", dirtMat, 2.2f, new[]
-            {
-                new Vector3(19.6f, 0f, 0f),
-                new Vector3(34.0f, 0f, 0f),
-                new Vector3(46.0f, 0f, 0f)
-            });
+                new Vector3(19.15f, 0.02f, 0f),
+                new Vector3(34.0f, 0.02f, 0f),
+                new Vector3(46.0f, 0.02f, 0f)
+            }, 2.2f);
+            minePathSeg.AddComponent<MeshRenderer>().sharedMaterial = dirtMat;
         }
 
-        private static void AddPathSegment(Transform parent, string name, Material mat, float width, Vector3[] rawWaypoints)
+        private static void AddPathSegment(Transform parent, string name, Material mat, float width, Vector3[] rawWaypoints, float extraY = 0.01f)
         {
             Vector3[] sampled = new Vector3[rawWaypoints.Length];
             for (int i = 0; i < rawWaypoints.Length; i++)
             {
                 float h = LowPolyMeshGenerator.EvaluateExpandedValleyHeight(rawWaypoints[i].x, rawWaypoints[i].z);
-                sampled[i] = new Vector3(rawWaypoints[i].x, h + 0.01f, rawWaypoints[i].z);
+                sampled[i] = new Vector3(rawWaypoints[i].x, h + extraY, rawWaypoints[i].z);
             }
 
             GameObject seg = new GameObject(name);
@@ -542,18 +546,36 @@ namespace SeekingForJade.Editor
             // Broken/Restored River Entry Bridge (-19.2 -> -27.2 along Z=0)
             BuildBrokenBridgeBarrier(zone.transform, new Vector3(-23.2f, 0f, 0f), woodMat, darkWoodMat, brassMat, lanternMat);
 
-            // Connecting Bridges linking the 3 Riverbed Islands (and Bridge from Entry to Island 1)
-            BuildTimberBridge(zone.transform, "Bridge_EntryToIsland1", new Vector3(-27.0f, 0.14f, 0f), new Vector3(-31.0f, 0.22f, -5.0f), 2.4f, woodMat, darkWoodMat, brassMat);
-            BuildTimberBridge(zone.transform, "Bridge_Island1ToIsland2", new Vector3(-31.0f, 0.22f, -5.0f), new Vector3(-39.5f, 0.22f, 6.0f), 2.4f, woodMat, darkWoodMat, brassMat);
-            BuildTimberBridge(zone.transform, "Bridge_Island2ToIsland3", new Vector3(-39.5f, 0.22f, 6.0f), new Vector3(-46.5f, 0.22f, -5.5f), 2.4f, woodMat, darkWoodMat, brassMat);
-            BuildTimberBridge(zone.transform, "Bridge_Island1ToIsland3", new Vector3(-31.0f, 0.22f, -5.0f), new Vector3(-46.5f, 0.22f, -5.5f), 2.2f, woodMat, darkWoodMat, brassMat);
+            // Restored West Landing Pier meeting Gorge Bridge flush (E & S sides open; N & W outer rails + submerged pilings)
+            GameObject landingPier = new GameObject("RiverLandingDeck");
+            landingPier.transform.SetParent(zone.transform, false);
+            landingPier.transform.position = new Vector3(-28.2f, 0.14f, 0f);
+            CreatePart(PrimitiveType.Cube, "Deck", landingPier.transform, Vector3.zero, Quaternion.identity, new Vector3(3.0f, 0.18f, 3.0f), woodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Rail_North", landingPier.transform, new Vector3(0f, 0.55f, 1.38f), Quaternion.identity, new Vector3(2.85f, 0.10f, 0.10f), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Rail_West", landingPier.transform, new Vector3(-1.38f, 0.55f, 0f), Quaternion.identity, new Vector3(0.10f, 0.10f, 2.85f), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Post_NW", landingPier.transform, new Vector3(-1.38f, 0.45f, 1.38f), Quaternion.identity, new Vector3(0.16f, 1.05f, 0.16f), brassMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "Post_NE", landingPier.transform, new Vector3(1.38f, 0.45f, 1.38f), Quaternion.identity, new Vector3(0.16f, 1.05f, 0.16f), brassMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "Post_SW", landingPier.transform, new Vector3(-1.38f, 0.45f, -1.38f), Quaternion.identity, new Vector3(0.16f, 1.05f, 0.16f), brassMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "Post_SE", landingPier.transform, new Vector3(1.38f, 0.45f, -1.38f), Quaternion.identity, new Vector3(0.16f, 1.05f, 0.16f), brassMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "Piling_NW", landingPier.transform, new Vector3(-1.35f, -1.05f, 1.35f), Quaternion.identity, new Vector3(0.22f, 2.1f, 0.22f), darkWoodMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "Piling_NE", landingPier.transform, new Vector3(1.35f, -1.05f, 1.35f), Quaternion.identity, new Vector3(0.22f, 2.1f, 0.22f), darkWoodMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "Piling_SW", landingPier.transform, new Vector3(-1.35f, -1.05f, -1.35f), Quaternion.identity, new Vector3(0.22f, 2.1f, 0.22f), darkWoodMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "Piling_SE", landingPier.transform, new Vector3(1.35f, -1.05f, -1.35f), Quaternion.identity, new Vector3(0.22f, 2.1f, 0.22f), darkWoodMat, removeCollider: true);
 
-            // Hanging Vine Arches & Riverside Trees with Scalloped Vines
-            AddVineArch(zone.transform, "VineArch_Island1", new Vector3(-35.2f, 0f, 0.5f), Quaternion.Euler(0f, -52f, 0f), woodMat, vineMat, lanternMat);
-            AddVineArch(zone.transform, "VineArch_Island2", new Vector3(-43.0f, 0f, 0.2f), Quaternion.Euler(0f, 58f, 0f), woodMat, vineMat, lanternMat);
-            AddZoneLanternPost(zone.transform, "RiverLantern_Island1", new Vector3(-29.2f, 0.15f, -3.5f), darkWoodMat, brassMat, lanternMat);
-            AddZoneLanternPost(zone.transform, "RiverLantern_Island2", new Vector3(-37.8f, 0.15f, 4.2f), darkWoodMat, brassMat, lanternMat);
-            AddZoneLanternPost(zone.transform, "RiverLantern_Island3", new Vector3(-44.8f, 0.15f, -4.0f), darkWoodMat, brassMat, lanternMat);
+            // Clean perpendicular N-S footbridge from RiverLandingDeck (-28.2, -1.45) onto Island 1 dry flat bank (-28.2, -3.65)
+            BuildTimberBridge(zone.transform, "Bridge_EntryToIsland1", new Vector3(-28.2f, 0.14f, -1.45f), new Vector3(-28.2f, 0.16f, -3.65f), 2.5f, woodMat, darkWoodMat, brassMat);
+            BuildTrimmedTimberBridge(zone.transform, "Bridge_Island1ToIsland2", new Vector3(-31.0f, 0.22f, -5.0f), new Vector3(-39.5f, 0.22f, 6.0f), 4.25f, 4.25f, 2.4f, woodMat, darkWoodMat, brassMat);
+            BuildTrimmedTimberBridge(zone.transform, "Bridge_Island2ToIsland3", new Vector3(-39.5f, 0.22f, 6.0f), new Vector3(-46.5f, 0.22f, -5.5f), 4.25f, 4.25f, 2.4f, woodMat, darkWoodMat, brassMat);
+            BuildTrimmedTimberBridge(zone.transform, "Bridge_Island1ToIsland3", new Vector3(-31.0f, 0.22f, -5.0f), new Vector3(-46.5f, 0.22f, -5.5f), 4.25f, 4.25f, 2.2f, woodMat, darkWoodMat, brassMat);
+
+            // Grounded Vine Arches framing the two main island footbridges + outer-rim Lantern Posts (zero path blocking)
+            Quaternion arch1Rot = Quaternion.LookRotation(new Vector3(-39.5f - (-31.0f), 0f, 6.0f - (-5.0f)).normalized, Vector3.up);
+            Quaternion arch2Rot = Quaternion.LookRotation(new Vector3(-46.5f - (-39.5f), 0f, -5.5f - 6.0f).normalized, Vector3.up);
+            AddVineArch(zone.transform, "VineArch_Island1", new Vector3(-35.25f, 0.22f, 0.50f), arch1Rot, woodMat, darkWoodMat, brassMat, vineMat, lanternMat);
+            AddVineArch(zone.transform, "VineArch_Island2", new Vector3(-43.00f, 0.22f, 0.25f), arch2Rot, woodMat, darkWoodMat, brassMat, vineMat, lanternMat);
+            AddZoneLanternPost(zone.transform, "RiverLantern_Island1", new Vector3(-28.0f, 0.15f, -7.2f), 135f, darkWoodMat, brassMat, lanternMat);
+            AddZoneLanternPost(zone.transform, "RiverLantern_Island2", new Vector3(-39.5f, 0.15f, 9.6f), 90f, darkWoodMat, brassMat, lanternMat);
+            AddZoneLanternPost(zone.transform, "RiverLantern_Island3", new Vector3(-49.6f, 0.15f, -5.5f), 0f, darkWoodMat, brassMat, lanternMat);
 
             // Floating Lily Pads & Lotus Blossoms across the water
             Vector3[] lilyPositions =
@@ -625,12 +647,12 @@ namespace SeekingForJade.Editor
             CreatePart(PrimitiveType.Cube, "CollapsedDeck_East", lockedGroup.transform, new Vector3(2.2f, -0.35f, 0f), Quaternion.Euler(0f, 0f, 24f), new Vector3(3.2f, 0.14f, 2.6f), woodMat, removeCollider: true);
             CreatePart(PrimitiveType.Cube, "CollapsedDeck_West", lockedGroup.transform, new Vector3(-2.6f, -0.45f, 0.15f), Quaternion.Euler(4f, 8f, -28f), new Vector3(3.0f, 0.14f, 2.5f), woodMat, removeCollider: true);
 
-            // Unlocked group: full sturdy restored timber footbridge from (-19.2) to (-27.2)
+            // Unlocked group: full sturdy restored timber footbridge flush from East bank (-19.0) to RiverLandingDeck (-26.75)
             GameObject unlockedGroup = new GameObject("Unlocked_RestoredBridge");
             unlockedGroup.transform.SetParent(gateRoot.transform, false);
-            BuildTimberBridge(unlockedGroup.transform, "RestoredGorgeBridgeDeck", new Vector3(4.2f, 0.12f, 0f), new Vector3(-4.2f, 0.14f, 0f), 2.8f, woodMat, darkWoodMat, brassMat);
-            AddZoneLanternPost(unlockedGroup.transform, "BridgeLantern_E", new Vector3(3.6f, 0f, 1.6f), darkWoodMat, brassMat, lanternMat);
-            AddZoneLanternPost(unlockedGroup.transform, "BridgeLantern_W", new Vector3(-3.6f, 0f, -1.6f), darkWoodMat, brassMat, lanternMat);
+            BuildTimberBridge(unlockedGroup.transform, "RestoredGorgeBridgeDeck", new Vector3(4.2f, 0.14f, 0f), new Vector3(-3.55f, 0.14f, 0f), 2.8f, woodMat, darkWoodMat, brassMat);
+            AddZoneLanternPost(unlockedGroup.transform, "BridgeLantern_E", new Vector3(3.6f, 0.08f, 1.80f), 90f, darkWoodMat, brassMat, lanternMat);
+            AddZoneLanternPost(unlockedGroup.transform, "BridgeLantern_W", new Vector3(-3.0f, 0.08f, 1.80f), 90f, darkWoodMat, brassMat, lanternMat);
             unlockedGroup.SetActive(false);
 
             ValleyZoneGate gateComp = gateRoot.AddComponent<ValleyZoneGate>();
@@ -665,7 +687,7 @@ namespace SeekingForJade.Editor
             // Chasm hazard respawn floor -> safely returns fallen climbers to North Pass landing ledge
             GameObject safeLedge = new GameObject("Quarry_SafeReturnPoint");
             safeLedge.transform.SetParent(zone.transform, false);
-            safeLedge.transform.position = new Vector3(0f, 3.0f, 25.0f);
+            safeLedge.transform.position = new Vector3(0f, 2.95f, 25.0f);
 
             GameObject chasmHazard = new GameObject("Quarry_ChasmHazardTrigger");
             chasmHazard.transform.SetParent(zone.transform, false);
@@ -682,43 +704,51 @@ namespace SeekingForJade.Editor
             // Rockslide Barrier blocking North Mountain Pass at Z=23.2
             BuildRockslideBarrier(zone.transform, new Vector3(0f, 2.3f, 23.2f), woodMat, stoneMat, snowMat);
 
-            // 3 High-Altitude Hanging Rope Suspension Bridges connecting the 3 Rocky Peaks
-            CreatePart(PrimitiveType.Cylinder, "PassLandingCap", zone.transform, new Vector3(0f, 2.74f, 25.0f), Quaternion.identity, new Vector3(5.6f, 0.24f, 4.0f), stoneMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cylinder, "PassLandingSnow", zone.transform, new Vector3(0f, 2.86f, 25.0f), Quaternion.identity, new Vector3(5.0f, 0.04f, 3.4f), snowMat, removeCollider: true);
+            // North Pass Landing Cap (top at Y=2.81m, flush with 2.80m ramp crest -> zero jump required!)
+            GameObject passCap = CreatePart(PrimitiveType.Cylinder, "PassLandingCap", zone.transform, new Vector3(0f, 2.57f, 25.2f), Quaternion.identity, new Vector3(5.6f, 0.24f, 3.8f), stoneMat, removeCollider: false);
+            ReplaceCylinderColliderWithMeshCollider(passCap);
+            CreatePart(PrimitiveType.Cylinder, "PassLandingSnow", zone.transform, new Vector3(0f, 2.82f, 25.2f), Quaternion.identity, new Vector3(5.0f, 0.015f, 3.2f), snowMat, removeCollider: true);
 
-            BuildSuspensionBridge(zone.transform, "SuspensionBridge_PassToPeak1", new Vector3(0f, 2.85f, 25.6f), new Vector3(-8.5f, 3.65f, 34.5f), woodMat, darkWoodMat, brassMat);
-            BuildSuspensionBridge(zone.transform, "SuspensionBridge_Peak1ToPeak2", new Vector3(-8.5f, 3.65f, 34.5f), new Vector3(8.5f, 4.45f, 40.5f), woodMat, darkWoodMat, brassMat);
-            BuildSuspensionBridge(zone.transform, "SuspensionBridge_Peak2ToPeak3", new Vector3(8.5f, 4.45f, 40.5f), new Vector3(-1.0f, 5.25f, 50.0f), woodMat, darkWoodMat, brassMat);
+            // 3 High-Altitude Rim-to-Rim Hanging Rope Suspension Bridges with Pylon Night Lanterns
+            BuildTrimmedSuspensionBridge(zone.transform, "SuspensionBridge_PassToPeak1", new Vector3(0f, 2.82f, 25.2f), new Vector3(-8.5f, 3.76f, 34.5f), 1.75f, 4.15f, woodMat, darkWoodMat, brassMat, lanternMat);
+            BuildTrimmedSuspensionBridge(zone.transform, "SuspensionBridge_Peak1ToPeak2", new Vector3(-8.5f, 3.76f, 34.5f), new Vector3(8.5f, 4.56f, 40.5f), 4.15f, 4.15f, woodMat, darkWoodMat, brassMat, lanternMat);
+            BuildTrimmedSuspensionBridge(zone.transform, "SuspensionBridge_Peak2ToPeak3", new Vector3(8.5f, 4.56f, 40.5f), new Vector3(-1.0f, 5.36f, 50.0f), 4.15f, 4.15f, woodMat, darkWoodMat, brassMat, lanternMat);
 
-            // Snowy Alpine Peak caps, Snowdrifts, Frost Boulders & Braziers
+            // Snowy Alpine Peak caps, Snowdrifts, Frost Boulders & Night Lanterns placed in strictly bridge-clear safe sectors
             Vector3[] peaks =
             {
                 new Vector3(-8.5f, 3.6f, 34.5f),
                 new Vector3(8.5f, 4.4f, 40.5f),
                 new Vector3(-1.0f, 5.2f, 50.0f)
             };
+            Vector3[] rockAOffsets = { new Vector3(-3.1f, 0.45f, 1.5f), new Vector3(3.1f, 0.45f, 1.4f), new Vector3(-3.1f, 0.45f, 1.2f) };
+            Vector3[] rockBOffsets = { new Vector3(-2.7f, 0.35f, -2.0f), new Vector3(2.6f, 0.35f, -2.3f), new Vector3(-2.7f, 0.35f, -2.0f) };
+            Vector3[] pineOffsets = { new Vector3(-3.4f, 0.16f, -0.3f), new Vector3(3.4f, 0.16f, -0.6f), new Vector3(-3.4f, 0.16f, -0.5f) };
+            Vector3[] lanternOffsets = { new Vector3(-2.2f, 0.16f, -2.6f), new Vector3(0.6f, 0.16f, -3.4f), new Vector3(-0.6f, 0.16f, -3.4f) };
+            float[] lanternYaws = { 45f, -90f, -90f };
+
             for (int p = 0; p < peaks.Length; p++)
             {
-                // Flat snow-dusted granite cap ensuring crisp edge footing
-                CreatePart(PrimitiveType.Cylinder, $"PeakCap_{p}", zone.transform, peaks[p] - Vector3.up * 0.14f, Quaternion.identity, new Vector3(9.4f, 0.30f, 9.4f), stoneMat, removeCollider: false);
-                CreatePart(PrimitiveType.Cylinder, $"PeakSnowBlanket_{p}", zone.transform, peaks[p] + Vector3.up * 0.02f, Quaternion.identity, new Vector3(8.6f, 0.04f, 8.6f), snowMat, removeCollider: true);
+                // Flat snow-dusted granite cap with exact MeshCollider (fixes inflated CapsuleCollider floating!)
+                GameObject peakCap = CreatePart(PrimitiveType.Cylinder, $"PeakCap_{p}", zone.transform, peaks[p] - Vector3.up * 0.14f, Quaternion.identity, new Vector3(9.4f, 0.30f, 9.4f), stoneMat, removeCollider: false);
+                ReplaceCylinderColliderWithMeshCollider(peakCap);
+                CreatePart(PrimitiveType.Cylinder, $"PeakSnowBlanket_{p}", zone.transform, peaks[p] + Vector3.up * 0.15f, Quaternion.identity, new Vector3(8.6f, 0.02f, 8.6f), snowMat, removeCollider: true);
 
-                CreateDecorationBoulder(zone.transform, $"SnowRock_{p}_A", peaks[p] + new Vector3(-2.6f, 0.35f, 2.4f), 320 + p * 3, 0.78f, snowMat);
-                CreateDecorationBoulder(zone.transform, $"SnowRock_{p}_B", peaks[p] + new Vector3(2.8f, 0.25f, -2.0f), 321 + p * 3, 0.65f, stoneMat);
-                AddZoneLanternPost(zone.transform, $"PeakLantern_{p}", peaks[p] + new Vector3(2.1f, 0f, 2.1f), darkWoodMat, brassMat, lanternMat);
+                CreateDecorationBoulder(zone.transform, $"SnowRock_{p}_A", peaks[p] + rockAOffsets[p], 320 + p * 3, 0.72f, snowMat);
+                CreateDecorationBoulder(zone.transform, $"SnowRock_{p}_B", peaks[p] + rockBOffsets[p], 321 + p * 3, 0.58f, stoneMat);
+                AddZoneLanternPost(zone.transform, $"PeakLantern_{p}", peaks[p] + lanternOffsets[p], lanternYaws[p], darkWoodMat, brassMat, lanternMat);
 
-                // Snow-dusted high-altitude pine on outer peak edge
-                GameObject pine = CreatePineTree(zone.transform, $"AlpinePine_{p}", peaks[p] + new Vector3(-3.2f, 0f, -2.6f), 410 + p, 4.4f, woodMat, snowMat);
-                pine.transform.localScale = Vector3.one * 0.88f;
+                GameObject pine = CreatePineTree(zone.transform, $"AlpinePine_{p}", peaks[p] + pineOffsets[p], 410 + p, 4.4f, woodMat, snowMat);
+                pine.transform.localScale = Vector3.one * 0.86f;
             }
 
-            // Additional alpine pines & snow boulders along outer chasm cliffs
+            // Alpine pines & shrubs planted on the high outer ridge crests (outside the deep chasm floor)
             Vector3[] cliffPines =
             {
-                new Vector3(-15.5f, LowPolyMeshGenerator.EvaluateExpandedValleyHeight(-15.5f, 29f), 29f),
-                new Vector3(15.5f, LowPolyMeshGenerator.EvaluateExpandedValleyHeight(15.5f, 33f), 33f),
-                new Vector3(-16.0f, LowPolyMeshGenerator.EvaluateExpandedValleyHeight(-16.0f, 46f), 46f),
-                new Vector3(16.0f, LowPolyMeshGenerator.EvaluateExpandedValleyHeight(16.0f, 49f), 49f)
+                new Vector3(-20.8f, LowPolyMeshGenerator.EvaluateExpandedValleyHeight(-20.8f, 30f), 30f),
+                new Vector3(20.8f, LowPolyMeshGenerator.EvaluateExpandedValleyHeight(20.8f, 35f), 35f),
+                new Vector3(-20.8f, LowPolyMeshGenerator.EvaluateExpandedValleyHeight(-20.8f, 45f), 45f),
+                new Vector3(20.8f, LowPolyMeshGenerator.EvaluateExpandedValleyHeight(20.8f, 52f), 52f)
             };
             for (int i = 0; i < cliffPines.Length; i++)
             {
@@ -794,22 +824,41 @@ namespace SeekingForJade.Editor
 
             GameObject zone = new GameObject("Zone_OldMineLaoKeng");
 
-            // Flooded & Sealed Mine Entrance Barrier at X = 20.4
-            BuildFloodedMineBarrier(zone.transform, new Vector3(20.4f, 0f, 0f), darkWoodMat, floodWaterMat, mineRockMat, brassMat, lanternMat);
+            // Flooded & Sealed Mine Entrance Barrier recessed inside stone vestibule (X = 21.0)
+            BuildFloodedMineBarrier(zone.transform, new Vector3(21.0f, 0f, 0f), darkWoodMat, floodWaterMat, mineRockMat, brassMat, lanternMat);
 
-            // 100% Enclosed Mountain Shell & Dark Slate Cavern Interior (zero green grass & zero sky leak!)
-            CreatePart(PrimitiveType.Cube, "Mine_FloorSlab", zone.transform, new Vector3(35.2f, -0.02f, 0f), Quaternion.identity, new Vector3(30.8f, 0.08f, 20.6f), mineRockMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_CeilingSlab", zone.transform, new Vector3(35.4f, 4.65f, 0f), Quaternion.identity, new Vector3(31.2f, 0.9f, 21.0f), mineRockMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_MountainCrownA", zone.transform, new Vector3(36.0f, 9.8f, 0f), Quaternion.Euler(4f, 12f, -3f), new Vector3(29.0f, 6.8f, 23.0f), grassMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_MountainCrownB", zone.transform, new Vector3(39.0f, 11.2f, 1.5f), Quaternion.Euler(-5f, 34f, 6f), new Vector3(20.0f, 6.2f, 16.0f), grassMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_NorthWall", zone.transform, new Vector3(35.2f, 2.4f, 9.8f), Quaternion.identity, new Vector3(31.6f, 5.0f, 1.8f), mineRockMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_SouthWall", zone.transform, new Vector3(35.2f, 2.4f, -9.8f), Quaternion.identity, new Vector3(31.6f, 5.0f, 1.8f), mineRockMat, removeCollider: false);
+            // 100% Enclosed Mountain Shell & Airtight Recessed Stone Vestibule (embedded seamlessly into FacetedTerrain mountain)
+            CreatePart(PrimitiveType.Cube, "Mine_FloorSlab", zone.transform, new Vector3(34.6f, 0.0f, 0f), Quaternion.identity, new Vector3(31.0f, 0.08f, 20.6f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_CeilingSlab", zone.transform, new Vector3(36.0f, 4.65f, 0f), Quaternion.identity, new Vector3(27.6f, 0.90f, 20.6f), mineRockMat, removeCollider: false);
+
+            CreatePart(PrimitiveType.Cube, "Mine_NorthWall", zone.transform, new Vector3(36.0f, 2.4f, 9.8f), Quaternion.identity, new Vector3(27.6f, 5.0f, 1.8f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_SouthWall", zone.transform, new Vector3(36.0f, 2.4f, -9.8f), Quaternion.identity, new Vector3(27.6f, 5.0f, 1.8f), mineRockMat, removeCollider: false);
             CreatePart(PrimitiveType.Cube, "Mine_BackWall", zone.transform, new Vector3(47.6f, 2.4f, 0f), Quaternion.identity, new Vector3(2.4f, 5.0f, 21.0f), mineRockMat, removeCollider: false);
 
-            // Entrance tunnel side walls framing the doorway cleanly (leaving Z in [-3.4..+3.4] clear for walking)
-            CreatePart(PrimitiveType.Cube, "Mine_EntryWall_N", zone.transform, new Vector3(20.6f, 2.4f, 7.2f), Quaternion.identity, new Vector3(3.0f, 5.0f, 7.2f), mineRockMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_EntryWall_S", zone.transform, new Vector3(20.6f, 2.4f, -7.2f), Quaternion.identity, new Vector3(3.0f, 5.0f, 7.2f), mineRockMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Mine_EntryBrow", zone.transform, new Vector3(20.4f, 4.9f, 0f), Quaternion.identity, new Vector3(3.0f, 2.4f, 16.4f), mineRockMat, removeCollider: false);
+            // Buried backing entry walls + monolithic continuous vestibule throat walls spanning X=19.1..23.2 (zero gaps!)
+            CreatePart(PrimitiveType.Cube, "Mine_EntryWall_N", zone.transform, new Vector3(23.0f, 2.35f, 6.8f), Quaternion.identity, new Vector3(2.0f, 4.7f, 6.4f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_EntryWall_S", zone.transform, new Vector3(23.0f, 2.35f, -6.8f), Quaternion.identity, new Vector3(2.0f, 4.7f, 6.4f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_VestibuleWall_N", zone.transform, new Vector3(21.15f, 2.55f, 3.85f), Quaternion.identity, new Vector3(4.1f, 5.1f, 1.4f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_VestibuleWall_S", zone.transform, new Vector3(21.15f, 2.55f, -3.85f), Quaternion.identity, new Vector3(4.1f, 5.1f, 1.4f), mineRockMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Mine_VestibuleCeiling", zone.transform, new Vector3(21.9f, 4.65f, 0f), Quaternion.identity, new Vector3(3.0f, 1.15f, 8.4f), mineRockMat, removeCollider: false);
+
+            CreatePart(PrimitiveType.Cube, "MinePortalPost_N", zone.transform, new Vector3(19.15f, 2.05f, 3.15f), Quaternion.identity, new Vector3(0.42f, 4.1f, 0.42f), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "MinePortalPost_S", zone.transform, new Vector3(19.15f, 2.05f, -3.15f), Quaternion.identity, new Vector3(0.42f, 4.1f, 0.42f), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "MinePortalLintel", zone.transform, new Vector3(19.15f, 4.00f, 0f), Quaternion.identity, new Vector3(0.52f, 0.46f, 7.2f), darkWoodMat, removeCollider: false);
+
+            // Solid-collider stone portal boulders sealing outer vestibule corners & cave brow cleanly into FacetedTerrain
+            Vector3[] portalRocks =
+            {
+                new Vector3(19.55f, 1.25f, 4.15f), new Vector3(19.85f, 2.85f, 4.35f), new Vector3(19.95f, 4.55f, 3.85f),
+                new Vector3(19.55f, 1.25f, -4.15f), new Vector3(19.85f, 2.85f, -4.35f), new Vector3(19.95f, 4.55f, -3.85f),
+                new Vector3(20.05f, 4.95f, -2.0f), new Vector3(20.15f, 5.10f, 0.0f), new Vector3(20.05f, 4.95f, 2.0f),
+                new Vector3(19.35f, 0.55f, 4.65f)
+            };
+            float[] portalRockRadii = { 1.15f, 1.25f, 1.35f, 1.15f, 1.25f, 1.35f, 1.45f, 1.55f, 1.45f, 0.90f };
+            for (int r = 0; r < portalRocks.Length; r++)
+            {
+                CreateDecorationBoulder(zone.transform, $"MinePortalRock_{r}", portalRocks[r], 620 + r, portalRockRadii[r], mineRockMat, addCollider: true);
+            }
 
             // Heavy Timber Mine Support Arches along the tunnel + hanging warm lanterns
             for (int a = 0; a < 5; a++)
@@ -890,13 +939,13 @@ namespace SeekingForJade.Editor
             GameObject lockedGroup = new GameObject("Locked_FloodedTunnel");
             lockedGroup.transform.SetParent(gateRoot.transform, false);
 
-            // Rising murky floodwater blocking the sunken tunnel floor + heavy crossed timber barricade
-            CreatePart(PrimitiveType.Cube, "FloodPool", lockedGroup.transform, new Vector3(0f, 1.15f, 0f), Quaternion.identity, new Vector3(3.2f, 2.3f, 7.0f), floodWaterMat, removeCollider: true);
-            CreatePart(PrimitiveType.Cube, "BarricadePlank_1", lockedGroup.transform, new Vector3(-1.35f, 1.35f, 0f), Quaternion.Euler(14f, 0f, 0f), new Vector3(0.22f, 0.28f, 6.8f), darkWoodMat, removeCollider: true);
-            CreatePart(PrimitiveType.Cube, "BarricadePlank_2", lockedGroup.transform, new Vector3(-1.35f, 2.35f, 0f), Quaternion.Euler(-12f, 0f, 0f), new Vector3(0.22f, 0.28f, 6.8f), darkWoodMat, removeCollider: true);
+            // Rising murky floodwater seated strictly inside the stone vestibule + crossed timber barricade
+            CreatePart(PrimitiveType.Cube, "FloodPool", lockedGroup.transform, new Vector3(0f, 1.10f, 0f), Quaternion.identity, new Vector3(2.4f, 2.2f, 6.2f), floodWaterMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "BarricadePlank_1", lockedGroup.transform, new Vector3(-1.35f, 1.35f, 0f), Quaternion.Euler(14f, 0f, 0f), new Vector3(0.22f, 0.28f, 6.3f), darkWoodMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "BarricadePlank_2", lockedGroup.transform, new Vector3(-1.35f, 2.35f, 0f), Quaternion.Euler(-12f, 0f, 0f), new Vector3(0.22f, 0.28f, 6.3f), darkWoodMat, removeCollider: true);
             CreatePart(PrimitiveType.Cube, "MineLockPlaque", lockedGroup.transform, new Vector3(-1.50f, 1.85f, 0f), Quaternion.identity, new Vector3(0.18f, 0.65f, 1.1f), brassMat, removeCollider: true);
-            CreatePart(PrimitiveType.Cube, "SubmergedBoulders", lockedGroup.transform, new Vector3(0.3f, 0.6f, 0f), Quaternion.Euler(10f, 22f, 5f), new Vector3(2.0f, 1.2f, 4.5f), mineRockMat, removeCollider: true);
-            CreatePart(PrimitiveType.Cube, "WarningLantern", lockedGroup.transform, new Vector3(-1.55f, 2.95f, -2.5f), Quaternion.identity, new Vector3(0.2f, 0.24f, 0.2f), lanternMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "SubmergedBoulders", lockedGroup.transform, new Vector3(0.2f, 0.6f, 0f), Quaternion.Euler(10f, 22f, 5f), new Vector3(1.8f, 1.2f, 4.2f), mineRockMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "WarningLantern", lockedGroup.transform, new Vector3(-1.45f, 2.95f, -2.4f), Quaternion.identity, new Vector3(0.2f, 0.24f, 0.2f), lanternMat, removeCollider: true);
 
             ValleyZoneGate gateComp = gateRoot.AddComponent<ValleyZoneGate>();
             SerializedObject so = new SerializedObject(gateComp);
@@ -951,6 +1000,24 @@ namespace SeekingForJade.Editor
         // SHARED BRIDGE BUILDERS & VEGETATION
         // =========================================================================
 
+        private static void BuildTrimmedTimberBridge(
+            Transform parent,
+            string name,
+            Vector3 centerA,
+            Vector3 centerB,
+            float trimStart,
+            float trimEnd,
+            float width,
+            Material woodMat,
+            Material darkWoodMat,
+            Material brassMat)
+        {
+            Vector3 flat = centerB - centerA;
+            flat.y = 0f;
+            Vector3 dir = flat.sqrMagnitude > 0.001f ? flat.normalized : Vector3.forward;
+            BuildTimberBridge(parent, name, centerA + dir * trimStart, centerB - dir * trimEnd, width, woodMat, darkWoodMat, brassMat);
+        }
+
         private static void BuildTimberBridge(
             Transform parent,
             string name,
@@ -970,17 +1037,36 @@ namespace SeekingForJade.Editor
             bridge.transform.localPosition = mid;
             bridge.transform.localRotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
 
+            float railLen = Mathf.Max(0.4f, length - 0.50f);
             CreatePart(PrimitiveType.Cube, "Deck", bridge.transform, Vector3.zero, Quaternion.identity, new Vector3(width, 0.16f, length), woodMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Rail_L", bridge.transform, new Vector3(-width * 0.46f, 0.55f, 0f), Quaternion.identity, new Vector3(0.10f, 0.10f, length), darkWoodMat, removeCollider: false);
-            CreatePart(PrimitiveType.Cube, "Rail_R", bridge.transform, new Vector3(width * 0.46f, 0.55f, 0f), Quaternion.identity, new Vector3(0.10f, 0.10f, length), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Rail_L", bridge.transform, new Vector3(-width * 0.46f, 0.55f, 0f), Quaternion.identity, new Vector3(0.10f, 0.10f, railLen), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "Rail_R", bridge.transform, new Vector3(width * 0.46f, 0.55f, 0f), Quaternion.identity, new Vector3(0.10f, 0.10f, railLen), darkWoodMat, removeCollider: false);
 
             int posts = Mathf.Max(2, Mathf.RoundToInt(length / 3.2f) + 1);
             for (int p = 0; p < posts; p++)
             {
-                float z = Mathf.Lerp(-length * 0.46f, length * 0.46f, p / (float)(posts - 1));
+                float z = Mathf.Lerp(-length * 0.44f, length * 0.44f, p / (float)(posts - 1));
                 CreatePart(PrimitiveType.Cube, $"Post_L_{p}", bridge.transform, new Vector3(-width * 0.46f, 0.45f, z), Quaternion.identity, new Vector3(0.14f, 1.05f, 0.14f), brassMat, removeCollider: true);
                 CreatePart(PrimitiveType.Cube, $"Post_R_{p}", bridge.transform, new Vector3(width * 0.46f, 0.45f, z), Quaternion.identity, new Vector3(0.14f, 1.05f, 0.14f), brassMat, removeCollider: true);
             }
+        }
+
+        private static void BuildTrimmedSuspensionBridge(
+            Transform parent,
+            string name,
+            Vector3 centerA,
+            Vector3 centerB,
+            float trimStart,
+            float trimEnd,
+            Material woodMat,
+            Material darkWoodMat,
+            Material brassMat,
+            Material lanternMat)
+        {
+            Vector3 flat = centerB - centerA;
+            flat.y = 0f;
+            Vector3 dir = flat.sqrMagnitude > 0.001f ? flat.normalized : Vector3.forward;
+            BuildSuspensionBridge(parent, name, centerA + dir * trimStart, centerB - dir * trimEnd, woodMat, darkWoodMat, brassMat, lanternMat);
         }
 
         private static void BuildSuspensionBridge(
@@ -990,7 +1076,8 @@ namespace SeekingForJade.Editor
             Vector3 endPos,
             Material woodMat,
             Material darkWoodMat,
-            Material brassMat)
+            Material brassMat,
+            Material lanternMat)
         {
             GameObject bridge = new GameObject(name);
             bridge.transform.SetParent(parent, false);
@@ -999,23 +1086,26 @@ namespace SeekingForJade.Editor
             float flatLen = Vector3.Distance(startPos, endPos);
             int plankCount = Mathf.Max(10, Mathf.RoundToInt(flatLen * 2.1f));
 
-            // Tall timber anchor pylons at start & end
+            // Tall timber anchor pylons with miniature night-reactive lanterns at start & end
             Vector3 dir = (endPos - startPos).normalized;
             Quaternion alignRot = Quaternion.LookRotation(dir, Vector3.up);
-            BuildSuspensionPylon(bridge.transform, "Pylon_Start", startPos, alignRot, width, darkWoodMat, brassMat);
-            BuildSuspensionPylon(bridge.transform, "Pylon_End", endPos, alignRot, width, darkWoodMat, brassMat);
+            Vector3 right = Vector3.Cross(Vector3.up, new Vector3(dir.x, 0f, dir.z)).normalized;
+            BuildSuspensionPylon(bridge.transform, "Pylon_Start", startPos, alignRot, width, darkWoodMat, brassMat, lanternMat);
+            BuildSuspensionPylon(bridge.transform, "Pylon_End", endPos, alignRot, width, darkWoodMat, brassMat, lanternMat);
 
-            // Smooth stepped planks + continuous collider + side guard colliders
+            // Smooth stepped planks + vertical rope hangers parented cleanly to bridge (unscaled)
             for (int i = 0; i < plankCount; i++)
             {
                 float t = (i + 0.5f) / plankCount;
                 float sag = -Mathf.Sin(t * Mathf.PI) * 0.28f;
                 Vector3 plankPos = Vector3.Lerp(startPos, endPos, t) + Vector3.up * sag;
-                GameObject plank = CreatePart(PrimitiveType.Cube, $"Plank_{i}", bridge.transform, plankPos, alignRot, new Vector3(width, 0.12f, 0.42f), woodMat, removeCollider: true);
+                CreatePart(PrimitiveType.Cube, $"Plank_{i}", bridge.transform, plankPos, alignRot, new Vector3(width, 0.12f, 0.42f), woodMat, removeCollider: true);
                 if (i % 3 == 0)
                 {
-                    CreatePart(PrimitiveType.Cube, $"RopeTie_{i}", plank.transform, new Vector3(-width * 0.46f, 0.42f, 0f), Quaternion.identity, new Vector3(0.05f, 0.85f, 0.05f), brassMat, removeCollider: true);
-                    CreatePart(PrimitiveType.Cube, $"RopeTieR_{i}", plank.transform, new Vector3(width * 0.46f, 0.42f, 0f), Quaternion.identity, new Vector3(0.05f, 0.85f, 0.05f), brassMat, removeCollider: true);
+                    float tieHeight = Mathf.Max(0.25f, 0.92f - sag);
+                    Vector3 tieCenterOffset = Vector3.up * (0.46f - sag * 0.5f);
+                    CreatePart(PrimitiveType.Cube, $"RopeTie_L_{i}", bridge.transform, plankPos - right * (width * 0.46f) + tieCenterOffset, alignRot, new Vector3(0.045f, tieHeight, 0.045f), brassMat, removeCollider: true);
+                    CreatePart(PrimitiveType.Cube, $"RopeTie_R_{i}", bridge.transform, plankPos + right * (width * 0.46f) + tieCenterOffset, alignRot, new Vector3(0.045f, tieHeight, 0.045f), brassMat, removeCollider: true);
                 }
             }
 
@@ -1029,13 +1119,14 @@ namespace SeekingForJade.Editor
             CreatePart(PrimitiveType.Cube, "Cable_L", spanHolder.transform, new Vector3(-width * 0.46f, 0.92f, 0f), Quaternion.identity, new Vector3(0.07f, 0.07f, flatLen), darkWoodMat, removeCollider: true);
             CreatePart(PrimitiveType.Cube, "Cable_R", spanHolder.transform, new Vector3(width * 0.46f, 0.92f, 0f), Quaternion.identity, new Vector3(0.07f, 0.07f, flatLen), darkWoodMat, removeCollider: true);
 
-            GameObject guardL = CreatePart(PrimitiveType.Cube, "SafetyGuard_L", spanHolder.transform, new Vector3(-width * 0.50f, 0.65f, 0f), Quaternion.identity, new Vector3(0.14f, 1.35f, flatLen), darkWoodMat, removeCollider: false);
+            float guardLen = Mathf.Max(0.5f, flatLen - 0.85f);
+            GameObject guardL = CreatePart(PrimitiveType.Cube, "SafetyGuard_L", spanHolder.transform, new Vector3(-width * 0.50f, 0.65f, 0f), Quaternion.identity, new Vector3(0.14f, 1.35f, guardLen), darkWoodMat, removeCollider: false);
             guardL.GetComponent<Renderer>().enabled = false;
-            GameObject guardR = CreatePart(PrimitiveType.Cube, "SafetyGuard_R", spanHolder.transform, new Vector3(width * 0.50f, 0.65f, 0f), Quaternion.identity, new Vector3(0.14f, 1.35f, flatLen), darkWoodMat, removeCollider: false);
+            GameObject guardR = CreatePart(PrimitiveType.Cube, "SafetyGuard_R", spanHolder.transform, new Vector3(width * 0.50f, 0.65f, 0f), Quaternion.identity, new Vector3(0.14f, 1.35f, guardLen), darkWoodMat, removeCollider: false);
             guardR.GetComponent<Renderer>().enabled = false;
         }
 
-        private static void BuildSuspensionPylon(Transform parent, string name, Vector3 pos, Quaternion rot, float width, Material darkWoodMat, Material brassMat)
+        private static void BuildSuspensionPylon(Transform parent, string name, Vector3 pos, Quaternion rot, float width, Material darkWoodMat, Material brassMat, Material lanternMat)
         {
             GameObject p = new GameObject(name);
             p.transform.SetParent(parent, false);
@@ -1045,23 +1136,57 @@ namespace SeekingForJade.Editor
             CreatePart(PrimitiveType.Cube, "Post_R", p.transform, new Vector3(width * 0.46f, 0.72f, 0f), Quaternion.identity, new Vector3(0.20f, 1.65f, 0.20f), darkWoodMat, removeCollider: true);
             CreatePart(PrimitiveType.Cube, "Cap_L", p.transform, new Vector3(-width * 0.46f, 1.58f, 0f), Quaternion.identity, new Vector3(0.25f, 0.12f, 0.25f), brassMat, removeCollider: true);
             CreatePart(PrimitiveType.Cube, "Cap_R", p.transform, new Vector3(width * 0.46f, 1.58f, 0f), Quaternion.identity, new Vector3(0.25f, 0.12f, 0.25f), brassMat, removeCollider: true);
+
+            // Miniature hanging pylon lanterns illuminating bridge crossings at night
+            CreatePart(PrimitiveType.Cube, "PylonLanternArm_L", p.transform, new Vector3(-width * 0.46f + 0.18f, 1.46f, 0f), Quaternion.identity, new Vector3(0.32f, 0.06f, 0.06f), brassMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "PylonLanternArm_R", p.transform, new Vector3(width * 0.46f - 0.18f, 1.46f, 0f), Quaternion.identity, new Vector3(0.32f, 0.06f, 0.06f), brassMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "PylonLantern_L", p.transform, new Vector3(-width * 0.46f + 0.28f, 1.32f, 0f), Quaternion.identity, new Vector3(0.14f, 0.18f, 0.14f), lanternMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "PylonLantern_R", p.transform, new Vector3(width * 0.46f - 0.28f, 1.32f, 0f), Quaternion.identity, new Vector3(0.14f, 0.18f, 0.14f), lanternMat, removeCollider: true);
+
+            GameObject lObj = new GameObject("PylonBridgeLanternLight");
+            lObj.transform.SetParent(p.transform, false);
+            lObj.transform.localPosition = new Vector3(0f, 1.45f, 0f);
+            Light l = lObj.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = new Color(1.0f, 0.78f, 0.46f);
+            l.intensity = 2.6f;
+            l.range = 6.5f;
+            l.shadows = LightShadows.None;
         }
 
-        private static void AddVineArch(Transform parent, string name, Vector3 pos, Quaternion rot, Material woodMat, Material vineMat, Material lanternMat)
+        private static void AddVineArch(Transform parent, string name, Vector3 pos, Quaternion rot, Material woodMat, Material darkWoodMat, Material brassMat, Material vineMat, Material lanternMat)
         {
             GameObject arch = new GameObject(name);
             arch.transform.SetParent(parent, false);
             arch.transform.position = pos;
             arch.transform.rotation = rot;
 
+            // Twin grounded timber columns reaching riverbed/bank cleanly outside the 2.4m bridge deck
+            CreatePart(PrimitiveType.Cube, "ArchPost_L", arch.transform, new Vector3(-1.55f, 0.55f, 0f), Quaternion.identity, new Vector3(0.22f, 4.70f, 0.22f), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "ArchPost_R", arch.transform, new Vector3(1.55f, 0.55f, 0f), Quaternion.identity, new Vector3(0.22f, 4.70f, 0.22f), darkWoodMat, removeCollider: false);
+            CreatePart(PrimitiveType.Cube, "PostCap_L", arch.transform, new Vector3(-1.55f, 2.94f, 0f), Quaternion.identity, new Vector3(0.28f, 0.12f, 0.28f), brassMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "PostCap_R", arch.transform, new Vector3(1.55f, 2.94f, 0f), Quaternion.identity, new Vector3(0.28f, 0.12f, 0.28f), brassMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "Brace_L", arch.transform, new Vector3(-1.26f, 2.52f, 0f), Quaternion.Euler(0f, 0f, -45f), new Vector3(0.14f, 0.75f, 0.14f), woodMat, removeCollider: true);
+            CreatePart(PrimitiveType.Cube, "Brace_R", arch.transform, new Vector3(1.26f, 2.52f, 0f), Quaternion.Euler(0f, 0f, 45f), new Vector3(0.14f, 0.75f, 0.14f), woodMat, removeCollider: true);
+
             CreatePart(PrimitiveType.Cube, "ArchBeam", arch.transform, new Vector3(0f, 2.85f, 0f), Quaternion.identity, new Vector3(3.4f, 0.20f, 0.22f), woodMat, removeCollider: true);
             for (int v = 0; v < 5; v++)
             {
-                float vx = -1.2f + v * 0.6f;
-                float len = 0.75f + (v % 3) * 0.35f;
+                float vx = -1.1f + v * 0.55f;
+                float len = 0.65f + (v % 3) * 0.28f;
                 CreatePart(PrimitiveType.Cube, $"VineStrand_{v}", arch.transform, new Vector3(vx, 2.75f - len * 0.5f, 0.12f), Quaternion.identity, new Vector3(0.09f, len, 0.09f), vineMat, removeCollider: true);
             }
             CreatePart(PrimitiveType.Cube, "VineLantern", arch.transform, new Vector3(0f, 2.52f, 0f), Quaternion.identity, new Vector3(0.18f, 0.22f, 0.18f), lanternMat, removeCollider: true);
+
+            GameObject lObj = new GameObject("VineArchLanternLight");
+            lObj.transform.SetParent(arch.transform, false);
+            lObj.transform.localPosition = new Vector3(0f, 2.40f, 0f);
+            Light l = lObj.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = new Color(1.0f, 0.80f, 0.50f);
+            l.intensity = 2.6f;
+            l.range = 6.5f;
+            l.shadows = LightShadows.None;
         }
 
         private static void BuildOutcropNode(
@@ -1188,8 +1313,8 @@ namespace SeekingForJade.Editor
                     }
                     else if (n.StartsWith("House_01"))
                     {
-                        child.position = new Vector3(14.5f, 0.1f, 11.2f);
-                        child.rotation = Quaternion.Euler(0f, -135f, 0f);
+                        child.position = new Vector3(13.8f, 0.0f, 12.2f);
+                        child.rotation = Quaternion.Euler(0f, -138f, 0f);
                     }
                     else if (n.StartsWith("Floor_01") || n == "Pointer_01" || n.StartsWith("Barrel") || n.StartsWith("FlowerPot") || n.StartsWith("Furniture"))
                     {
@@ -1205,12 +1330,12 @@ namespace SeekingForJade.Editor
             var rng = new System.Random(888);
             int idx = 0;
 
-            // Zone 1 Lush Perimeter Trees, Bushes & Boulders strictly around outer edge (r = 15.8..18.0m, avoiding passes & hubs)
-            float[] edgeAngles = { 16f, 28f, 70f, 80f, 170f, 195f, 228f, 250f, 290f, 336f, 348f };
+            // Zone 1 Lush Perimeter Trees, Bushes & Boulders strictly around outer edge (clear of House_01_LITE, passes & hubs)
+            float[] edgeAngles = { 14f, 60f, 118f, 144f, 165f, 198f, 248f, 296f, 326f, 348f };
             for (int i = 0; i < edgeAngles.Length; i++)
             {
                 float rad = edgeAngles[i] * Mathf.Deg2Rad;
-                float r = 16.4f + (i % 2) * 1.1f;
+                float r = 16.4f + (i % 2) * 0.8f;
                 float x = Mathf.Cos(rad) * r;
                 float z = Mathf.Sin(rad) * r;
                 float y = LowPolyMeshGenerator.EvaluateExpandedValleyHeight(x, z);
@@ -1218,8 +1343,8 @@ namespace SeekingForJade.Editor
                 if (i % 2 == 0) CreatePineTree(vegRoot.transform, $"YardPine_{i}", new Vector3(x, y, z), 700 + i, 4.8f, woodMat, canopyMat);
                 else CreateDeciduousTree(vegRoot.transform, $"YardOak_{i}", new Vector3(x, y, z), 730 + i, 4.1f, woodMat, grassMat);
 
-                CreateBush(vegRoot.transform, $"YardBush_{i}", new Vector3(x * 0.92f, y, z * 0.92f), 760 + i, 0.72f, canopyMat);
-                CreateDecorationBoulder(vegRoot.transform, $"YardStone_{i}", new Vector3(x * 0.96f + 0.8f, y + 0.14f, z * 0.96f - 0.6f), 790 + i, 0.52f, stoneMat);
+                CreateBush(vegRoot.transform, $"YardBush_{i}", new Vector3(x * 0.93f - Mathf.Sin(rad) * 0.9f, y, z * 0.93f + Mathf.Cos(rad) * 0.9f), 760 + i, 0.68f, canopyMat);
+                CreateDecorationBoulder(vegRoot.transform, $"YardStone_{i}", new Vector3(x * 0.96f + Mathf.Sin(rad) * 1.1f, y + 0.14f, z * 0.96f - Mathf.Cos(rad) * 1.1f), 790 + i, 0.50f, stoneMat);
             }
 
             // Outer Mountain Rim Trees crowning the impassable cliffs
@@ -1258,6 +1383,11 @@ namespace SeekingForJade.Editor
             MeshRenderer mr = t.AddComponent<MeshRenderer>();
             mf.sharedMesh = LowPolyMeshGenerator.GeneratePineTree(seed, height);
             mr.sharedMaterials = new[] { trunkMat, foliageMat };
+            CapsuleCollider trunkCol = t.AddComponent<CapsuleCollider>();
+            trunkCol.center = new Vector3(0f, height * 0.36f, 0f);
+            trunkCol.radius = Mathf.Clamp(height * 0.085f, 0.28f, 0.48f);
+            trunkCol.height = height * 0.72f;
+            trunkCol.direction = 1;
             return t;
         }
 
@@ -1271,6 +1401,11 @@ namespace SeekingForJade.Editor
             MeshRenderer mr = t.AddComponent<MeshRenderer>();
             mf.sharedMesh = LowPolyMeshGenerator.GenerateDeciduousTree(seed, height);
             mr.sharedMaterials = new[] { trunkMat, foliageMat };
+            CapsuleCollider trunkCol = t.AddComponent<CapsuleCollider>();
+            trunkCol.center = new Vector3(0f, height * 0.36f, 0f);
+            trunkCol.radius = Mathf.Clamp(height * 0.095f, 0.30f, 0.50f);
+            trunkCol.height = height * 0.72f;
+            trunkCol.direction = 1;
             return t;
         }
 
@@ -1285,11 +1420,56 @@ namespace SeekingForJade.Editor
             mr.sharedMaterial = mat;
         }
 
+        private static void BuildCourtyardPerimeterLanterns(Material darkWoodMat, Material brassMat, Material lanternMat)
+        {
+            const string groupName = "Courtyard_PerimeterLanterns";
+            GameObject existing = GameObject.Find(groupName);
+            if (existing != null) Object.DestroyImmediate(existing);
+
+            GameObject root = new GameObject(groupName);
+
+            AddZoneLanternPost(root.transform, "CourtyardLantern_W_N", new Vector3(-9.2f, 0f, 1.85f), 90f, darkWoodMat, brassMat, lanternMat);
+            AddZoneLanternPost(root.transform, "CourtyardLantern_W_S", new Vector3(-9.2f, 0f, -1.85f), -90f, darkWoodMat, brassMat, lanternMat);
+
+            AddZoneLanternPost(root.transform, "CourtyardLantern_N_W", new Vector3(-1.85f, 0f, 9.4f), 0f, darkWoodMat, brassMat, lanternMat);
+            AddZoneLanternPost(root.transform, "CourtyardLantern_N_E", new Vector3(1.85f, 0f, 9.4f), 180f, darkWoodMat, brassMat, lanternMat);
+
+            AddZoneLanternPost(root.transform, "CourtyardLantern_E_N", new Vector3(9.2f, 0f, 1.85f), 90f, darkWoodMat, brassMat, lanternMat);
+            AddZoneLanternPost(root.transform, "CourtyardLantern_E_S", new Vector3(9.2f, 0f, -1.85f), -90f, darkWoodMat, brassMat, lanternMat);
+
+            AddZoneLanternPost(root.transform, "CourtyardLantern_S_W", new Vector3(-1.85f, 0f, -9.2f), 0f, darkWoodMat, brassMat, lanternMat);
+            AddZoneLanternPost(root.transform, "CourtyardLantern_S_E", new Vector3(1.85f, 0f, -9.2f), 180f, darkWoodMat, brassMat, lanternMat);
+        }
+
+        private static void ReplaceCylinderColliderWithMeshCollider(GameObject go)
+        {
+            if (go == null) return;
+            if (go.TryGetComponent<CapsuleCollider>(out var cap))
+            {
+                Object.DestroyImmediate(cap);
+            }
+            if (go.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null)
+            {
+                if (!go.TryGetComponent<MeshCollider>(out var mc))
+                {
+                    mc = go.AddComponent<MeshCollider>();
+                }
+                mc.sharedMesh = mf.sharedMesh;
+                mc.convex = true;
+            }
+        }
+
         private static void AddZoneLanternPost(Transform parent, string name, Vector3 pos, Material darkWoodMat, Material brassMat, Material lanternMat)
+        {
+            AddZoneLanternPost(parent, name, pos, 0f, darkWoodMat, brassMat, lanternMat);
+        }
+
+        private static void AddZoneLanternPost(Transform parent, string name, Vector3 pos, float yawDeg, Material darkWoodMat, Material brassMat, Material lanternMat)
         {
             GameObject post = new GameObject(name);
             post.transform.SetParent(parent, false);
-            post.transform.position = pos;
+            post.transform.localPosition = pos;
+            post.transform.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
 
             CreatePart(PrimitiveType.Cube, "Post", post.transform, new Vector3(0f, 1.35f, 0f), Quaternion.identity, new Vector3(0.14f, 2.7f, 0.14f), darkWoodMat, removeCollider: false);
             CreatePart(PrimitiveType.Cube, "Arm", post.transform, new Vector3(0.24f, 2.55f, 0f), Quaternion.identity, new Vector3(0.55f, 0.10f, 0.10f), brassMat, removeCollider: true);
@@ -1306,15 +1486,22 @@ namespace SeekingForJade.Editor
             l.shadows = LightShadows.None;
         }
 
-        private static void CreateDecorationBoulder(Transform parent, string name, Vector3 pos, int seed, float radius, Material mat)
+        private static void CreateDecorationBoulder(Transform parent, string name, Vector3 pos, int seed, float radius, Material mat, bool addCollider = false)
         {
             GameObject b = new GameObject(name);
             b.transform.SetParent(parent, false);
             b.transform.localPosition = pos;
             MeshFilter mf = b.AddComponent<MeshFilter>();
             MeshRenderer mr = b.AddComponent<MeshRenderer>();
-            mf.sharedMesh = LowPolyMeshGenerator.GenerateLowPolyBoulder(seed, radius);
+            Mesh m = LowPolyMeshGenerator.GenerateLowPolyBoulder(seed, radius);
+            mf.sharedMesh = m;
             mr.sharedMaterial = mat;
+            if (addCollider)
+            {
+                MeshCollider mc = b.AddComponent<MeshCollider>();
+                mc.sharedMesh = m;
+                mc.convex = true;
+            }
         }
 
         private static void MoveRoot(string objectName, Vector3 targetPos, Quaternion targetRot)

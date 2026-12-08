@@ -38,7 +38,7 @@ namespace SeekingForJade.Environment
                 Vector3 t0 = new Vector3(Mathf.Cos(angleA) * trunkTopRadius, trunkHeight, Mathf.Sin(angleA) * trunkTopRadius);
                 Vector3 t1 = new Vector3(Mathf.Cos(angleB) * trunkTopRadius, trunkHeight, Mathf.Sin(angleB) * trunkTopRadius);
 
-                AddFlatQuad(vertices, normals, uvs, trunkTriangles, b0, b1, t1, t0);
+                AddFlatQuad(vertices, normals, uvs, trunkTriangles, b1, b0, t0, t1);
             }
 
             // --- 2. Foliage Tiers (3 to 4 conical tiers) ---
@@ -74,10 +74,10 @@ namespace SeekingForJade.Environment
                     Vector3 p0 = new Vector3(Mathf.Cos(a0) * r0, bottomY + yJitter0, Mathf.Sin(a0) * r0);
                     Vector3 p1 = new Vector3(Mathf.Cos(a1) * r1, bottomY + yJitter1, Mathf.Sin(a1) * r1);
 
-                    // Outer cone face
-                    AddFlatTriangle(vertices, normals, uvs, foliageTriangles, p0, p1, apex);
+                    // Outer cone face (outward-facing clockwise winding in Unity's left-handed space)
+                    AddFlatTriangle(vertices, normals, uvs, foliageTriangles, p1, p0, apex);
                     // Underside skirt face
-                    AddFlatTriangle(vertices, normals, uvs, foliageTriangles, p1, p0, baseCenter);
+                    AddFlatTriangle(vertices, normals, uvs, foliageTriangles, p0, p1, baseCenter);
                 }
             }
 
@@ -129,7 +129,7 @@ namespace SeekingForJade.Environment
                 Vector3 t0 = trunkOffset + new Vector3(Mathf.Cos(a0) * topR, 0f, Mathf.Sin(a0) * topR);
                 Vector3 t1 = trunkOffset + new Vector3(Mathf.Cos(a1) * topR, 0f, Mathf.Sin(a1) * topR);
 
-                AddFlatQuad(vertices, normals, uvs, trunkTriangles, b0, b1, t1, t0);
+                AddFlatQuad(vertices, normals, uvs, trunkTriangles, b1, b0, t0, t1);
             }
 
             // Foliage puffs: 3 to 4 faceted low-poly spheres positioned around crown
@@ -288,34 +288,67 @@ namespace SeekingForJade.Environment
         }
 
         /// <summary>
-        /// Generates a stylized winding dirt path ribbon mesh.
+        /// Generates a continuous mitered dirt path ribbon mesh without corner wedge gaps.
         /// </summary>
         public static Mesh GeneratePathRibbon(Vector3[] waypoints, float width = 1.35f)
         {
             Mesh mesh = new Mesh { name = "LowPolyDirtPath" };
             if (waypoints == null || waypoints.Length < 2) return mesh;
 
+            int count = waypoints.Length;
+            bool isClosed = count >= 3 && (waypoints[0] - waypoints[count - 1]).sqrMagnitude < 0.0025f;
+            float halfW = width * 0.5f;
+
+            Vector3[] leftPts = new Vector3[count];
+            Vector3[] rightPts = new Vector3[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 curr = waypoints[i];
+                Vector3 prev = i > 0 ? waypoints[i - 1] : (isClosed ? waypoints[count - 2] : curr);
+                Vector3 next = i < count - 1 ? waypoints[i + 1] : (isClosed ? waypoints[1] : curr);
+
+                Vector3 segPrev = new Vector3(curr.x - prev.x, 0f, curr.z - prev.z);
+                Vector3 segNext = new Vector3(next.x - curr.x, 0f, next.z - curr.z);
+
+                Vector3 dirPrev = segPrev.sqrMagnitude > 0.0001f ? segPrev.normalized : segNext.normalized;
+                Vector3 dirNext = segNext.sqrMagnitude > 0.0001f ? segNext.normalized : segPrev.normalized;
+
+                Vector3 rightPrev = Vector3.Cross(Vector3.up, dirPrev).normalized;
+                Vector3 rightNext = Vector3.Cross(Vector3.up, dirNext).normalized;
+
+                Vector3 miter = rightPrev + rightNext;
+                if (miter.sqrMagnitude < 0.0001f)
+                {
+                    miter = rightNext;
+                }
+                else
+                {
+                    miter.Normalize();
+                }
+
+                float cosHalfAngle = Mathf.Max(0.35f, Vector3.Dot(miter, rightNext));
+                float miterHalfW = halfW / cosHalfAngle;
+
+                Vector3 raised = curr + Vector3.up * 0.04f;
+                leftPts[i] = raised - miter * miterHalfW;
+                rightPts[i] = raised + miter * miterHalfW;
+            }
+
+            if (isClosed)
+            {
+                leftPts[count - 1] = leftPts[0];
+                rightPts[count - 1] = rightPts[0];
+            }
+
             List<Vector3> vertices = new List<Vector3>();
             List<Vector3> normals = new List<Vector3>();
             List<Vector2> uvs = new List<Vector2>();
             List<int> triangles = new List<int>();
 
-            for (int i = 0; i < waypoints.Length - 1; i++)
+            for (int i = 0; i < count - 1; i++)
             {
-                Vector3 p0 = waypoints[i];
-                Vector3 p1 = waypoints[i + 1];
-
-                Vector3 forward = (p1 - p0).normalized;
-                Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
-
-                float halfW = width * 0.5f;
-
-                Vector3 l0 = p0 - right * halfW + Vector3.up * 0.04f;
-                Vector3 r0 = p0 + right * halfW + Vector3.up * 0.04f;
-                Vector3 l1 = p1 - right * halfW + Vector3.up * 0.04f;
-                Vector3 r1 = p1 + right * halfW + Vector3.up * 0.04f;
-
-                AddFlatQuad(vertices, normals, uvs, triangles, l0, l1, r1, r0);
+                AddFlatQuad(vertices, normals, uvs, triangles, leftPts[i], leftPts[i + 1], rightPts[i + 1], rightPts[i]);
             }
 
             mesh.SetVertices(vertices);
@@ -405,9 +438,10 @@ namespace SeekingForJade.Environment
         /// </summary>
         public static float EvaluateExpandedValleyHeight(float worldX, float worldZ)
         {
-            // 1. Central Valley Clearing (flat Y = 0 up to r = 18.5m)
+            // 1. Central Valley Clearing (flat Y = 0 up to r = 18.5m, plus broad NE Cottage Alcove at (13.8, 12.2))
             float radialDist = Mathf.Sqrt(worldX * worldX + worldZ * worldZ);
-            if (radialDist <= 18.5f)
+            float housePocketDist = Mathf.Sqrt((worldX - 13.8f) * (worldX - 13.8f) + (worldZ - 12.2f) * (worldZ - 12.2f));
+            if (radialDist <= 18.5f || housePocketDist <= 5.4f)
             {
                 return 0f;
             }
@@ -422,19 +456,19 @@ namespace SeekingForJade.Environment
             }
 
             // North Mountain Pass Climb to Rockslide Barrier & Peak 1 Ledge
-            if (Mathf.Abs(worldX) <= 3.8f && worldZ >= 17.0f && worldZ <= 26.2f)
+            if (Mathf.Abs(worldX) <= 3.8f && worldZ >= 17.0f && worldZ <= 26.5f)
             {
                 if (worldZ <= 18.5f) return 0f;
-                if (worldZ <= 24.5f)
+                if (worldZ <= 23.4f)
                 {
-                    float rampT = Mathf.Clamp01((worldZ - 18.5f) / 6.0f);
-                    return 2.8f * (rampT * rampT * (3f - 2f * rampT));
+                    float rampT = Mathf.Clamp01((worldZ - 18.5f) / 4.9f);
+                    return 2.80f * (rampT * rampT * (3f - 2f * rampT));
                 }
-                return 2.8f;
+                return 2.80f;
             }
 
-            // East Tunnel Mouth Entry to Old Mine Lao Keng
-            if (worldX >= 17.0f && worldX <= 22.5f && Mathf.Abs(worldZ) <= 3.6f)
+            // East Tunnel Mouth threshold flat strictly up to the portal frame (X <= 19.3)
+            if (worldX >= 17.0f && worldX <= 19.3f && Mathf.Abs(worldZ) <= 3.3f)
             {
                 return 0f;
             }
@@ -479,26 +513,25 @@ namespace SeekingForJade.Environment
                 return h;
             }
 
-            // 5. Zone 4 (East): Subterranean Old Mine Cavern Floor (Y=0f inside [21..49, -11..+11])
-            if (worldX >= 21.0f && worldX <= 51.0f && Mathf.Abs(worldZ) <= 12.5f)
-            {
-                float wallX = worldX > 48.0f ? (worldX - 48.0f) : 0f;
-                float wallZ = Mathf.Abs(worldZ) > 10.2f ? (Mathf.Abs(worldZ) - 10.2f) : 0f;
-                float edge = Mathf.Max(wallX, wallZ);
-                if (edge > 0f)
-                {
-                    return Mathf.Clamp01(edge / 2.2f) * 12.0f;
-                }
-                return 0f;
-            }
-
-            // 6. Impassable Surrounding Mountain Ring around Central Courtyard & All Passes
+            // 5 & 6. Continuous Surrounding Mountain Mass (covers the entire East Zone 4 cavern cleanly above roof height!)
             float distOutsideCourtyard = radialDist - 18.5f;
-            float climbFactor = Mathf.Clamp01(distOutsideCourtyard / 3.8f); // >70 degree impassable mountain wall!
+            if (worldX > 5.0f && worldZ > 5.0f)
+            {
+                distOutsideCourtyard = Mathf.Min(distOutsideCourtyard, housePocketDist - 5.4f);
+            }
+            float climbFactor = Mathf.Clamp01(distOutsideCourtyard / 5.5f);
             float noise = Mathf.PerlinNoise(worldX * 0.09f + 13f, worldZ * 0.09f + 29f);
             float mountainBase = Mathf.Lerp(0f, 11.2f, climbFactor * (2f - climbFactor));
-            float outerRidge = Mathf.Clamp01((distOutsideCourtyard - 3.8f) / 18f) * (2.5f + noise * 5.2f);
-            return mountainBase + outerRidge;
+            float outerRidge = Mathf.Clamp01((distOutsideCourtyard - 5.5f) / 18f) * (2.5f + noise * 5.2f);
+            float hMountain = mountainBase + outerRidge;
+
+            // Guarantee the continuous green mountain stays strictly above Zone 4's underground cavern roof
+            if (worldX >= 20.6f && worldX <= 52.0f && Mathf.Abs(worldZ) <= 13.0f)
+            {
+                float minRoofClearance = Mathf.Lerp(5.45f, 12.5f, Mathf.Clamp01((worldX - 20.6f) / 4.2f));
+                hMountain = Mathf.Max(hMountain, minRoofClearance);
+            }
+            return hMountain;
         }
 
         private static float EvaluateFlatMesaHeight(
@@ -551,6 +584,31 @@ namespace SeekingForJade.Environment
                     Vector3 v10 = grid[x + 1, z];
                     Vector3 v01 = grid[x, z + 1];
                     Vector3 v11 = grid[x + 1, z + 1];
+
+                    float cx = (v00.x + v11.x) * 0.5f;
+                    float cz = (v00.z + v11.z) * 0.5f;
+                    if (cx > 19.2f && cx < 20.8f && Mathf.Abs(cz) < 3.2f)
+                    {
+                        // Seal mountain doorway brow straight down using exact shared edge v10..v11 (zero top seam!)
+                        Vector3 b0 = new Vector3(v10.x, 3.80f, v10.z);
+                        Vector3 b1 = new Vector3(v11.x, 3.80f, v11.z);
+                        AddFlatQuad(vertices, normals, uvs, triangles, b0, b1, v11, v10);
+
+                        // Extra perspective-overlapping wing behind the diagonal cliff edges at Z = ±3.2
+                        if (v10.z <= -3.19f)
+                        {
+                            Vector3 wTop = new Vector3(v10.x, v10.y + 0.45f, -3.95f);
+                            Vector3 wBot = new Vector3(v10.x, 3.80f, -3.95f);
+                            AddFlatQuad(vertices, normals, uvs, triangles, wBot, b0, v10, wTop);
+                        }
+                        if (v11.z >= 3.19f)
+                        {
+                            Vector3 wTop = new Vector3(v11.x, v11.y + 0.45f, 3.95f);
+                            Vector3 wBot = new Vector3(v11.x, 3.80f, 3.95f);
+                            AddFlatQuad(vertices, normals, uvs, triangles, b1, wBot, wTop, v11);
+                        }
+                        continue;
+                    }
 
                     AddFlatTriangle(vertices, normals, uvs, triangles, v00, v01, v11);
                     AddFlatTriangle(vertices, normals, uvs, triangles, v00, v11, v10);

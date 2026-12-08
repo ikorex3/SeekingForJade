@@ -140,6 +140,10 @@ Core design pillars:
   - `[K]` fires server-validated sky rockets detonating into glowing low-poly URP `ParticleSystem` bursts (`Imperial Emerald`, `Lavender`, `Golden Dragon`), decaying flash lights, and spatial whistle/boom SFX.
   - `BazaarHandcart` stores up to `5` `RockNetworkState` boulders/slabs (`[E]` load/push, `[R]` unload), replicates smooth terrain-hugging movement via `NetworkTransform`, auto-recovers via `ValleyHazardRespawn`, and lets shrunken (`0.45x`) teammates hop in (`[B]`) to ride.
 
+### FR-14: Dedicated Appraisal Counter, Valley Geometry QA & Biome Micro-Dressing
+- **FR-14.1 Dedicated Appraisal Side-Counter (`JadeTraderNPC`, `PlayerInteraction`, `Milestone10Setup`)**: Separate `AppraisalSideCounter` at `(9.45, 0, 7.85)` featuring a velvet weighing tray, desk lamp, and animated two-pan brass balance scale (`ScaleBeamPivot` tilting proportionally to weighed kg using zero-GC `OverlapSphereNonAlloc`). Carrying exposed/crafted jade and pressing `[E]` places it directly onto the velvet mat (`RequestPlaceCarriedRockOnScaleServerRpc`); empty-handed `[E]` appraises and sells without overlapping Master Chen's boulder shop counter.
+- **FR-14.2 Geometry, Collider & Material QA (`Milestone8Setup`, `Milestone10Setup`)**: Shore-to-shore Zone 2 and rim-to-rim Zone 3 bridges clear all island/peak centers; trunk `CapsuleCollider`s grounded on all `33` valley trees; zero degenerate `BoxCollider`s; calibrated URP material luminance (`M_Stylized_Lantern` `0.59`); rich thematic micro-dressing across Zones 1–4.
+
 ---
 
 ## 4. Non-Functional Requirements
