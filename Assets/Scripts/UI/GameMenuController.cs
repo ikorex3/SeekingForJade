@@ -119,6 +119,7 @@ namespace SeekingForJade.UI
         private TextMeshProUGUI compendiumPageBadgeText;
         private GameObject compendiumBestiaryPageObj;
         private GameObject compendiumGalleryPageObj;
+        private GameObject compendiumSpreadColumnsObj;
         private TextMeshProUGUI compendiumGalleryEmptyText;
         private TextMeshProUGUI compendiumOriginsText;
         private TextMeshProUGUI compendiumRaritiesText;
@@ -168,10 +169,14 @@ namespace SeekingForJade.UI
         {
             public GameObject Root;
             public UnityEngine.UI.Image CardBorder;
+            public GameObject BadgeRoot;
+            public UnityEngine.UI.Image BadgeBg;
+            public TextMeshProUGUI BadgeText;
             public TextMeshProUGUI HeaderText;
             public TextMeshProUGUI ReqText;
             public TextMeshProUGUI ProgressText;
             public UnityEngine.UI.Button PinButton;
+            public UnityEngine.UI.Image PinButtonBg;
             public TextMeshProUGUI PinLabel;
             public UnityEngine.UI.Button AbandonButton;
         }
@@ -1745,13 +1750,13 @@ namespace SeekingForJade.UI
 
         private void BuildCompendiumPanel(Transform parent)
         {
-            compendiumPanel = CreateFramedCard(parent, "CompendiumPanel", out RectTransform rt, out RectTransform inner, 1160f, 670f, PanelBgDeepColor, GoldBorderColor, 2.5f);
+            compendiumPanel = CreateFramedCard(parent, "CompendiumPanel", out RectTransform rt, out RectTransform inner, 1160f, 680f, PanelBgDeepColor, GoldBorderColor, 2.5f);
             CenterRect(rt);
-            AddPreferredVerticalFitter(compendiumPanel);
 
             ConfigureInnerVlg(inner, new RectOffset(28, 28, 20, 20), 10f);
 
             GameObject hdrRow = CreateHorizontalRow(inner, "BookHeaderRow", 12f, 34f);
+            SetFixedHeight(hdrRow, 34f);
             compendiumHeaderTitleText = CreateTMPText(hdrRow.transform, "Header", "COLLECTOR'S JADE COMPENDIUM BOOK", 22f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
             compendiumHeaderTitleText.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
             compendiumPageBadgeText = CreateTMPText(hdrRow.transform, "PageBadge", "PAGE 1 / 1  ·  FIELD BESTIARY", 15f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Right);
@@ -1759,8 +1764,11 @@ namespace SeekingForJade.UI
             CreateDivider(inner, 2f);
 
             // Page 1: Field Bestiary (3-column interactive completion matrix)
-            compendiumBestiaryPageObj = CreateHorizontalRow(inner, "CompendiumBestiaryPage", 16f, 0f);
-            compendiumBestiaryPageObj.GetComponent<UnityEngine.UI.LayoutElement>().preferredHeight = -1f;
+            compendiumBestiaryPageObj = CreateHorizontalRow(inner, "CompendiumBestiaryPage", 16f, 520f);
+            SetFixedHeight(compendiumBestiaryPageObj, 520f);
+            UnityEngine.UI.HorizontalLayoutGroup bestHlg = compendiumBestiaryPageObj.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            bestHlg.childForceExpandHeight = true;
+            bestHlg.childAlignment = TextAnchor.UpperLeft;
 
             GameObject leftCol = CreateInsetColumn(compendiumBestiaryPageObj.transform, "DiscoveryCol", out RectTransform leftInner);
             leftCol.GetComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
@@ -1798,11 +1806,12 @@ namespace SeekingForJade.UI
             compendiumRecordsText.lineSpacing = 6f;
             compendiumRecordsText.textWrappingMode = TextWrappingModes.Normal;
 
-            // Pages 2+: Two-page 3D Photo Gallery Spread (6 cards per spread: 3 left page + 3 right page)
+            // Pages 2+: Two-page 3D Photo Gallery Spread (strictly locked to 520px so cards never overlap footer)
             compendiumGalleryPageObj = new GameObject("CompendiumGallerySpread");
             compendiumGalleryPageObj.transform.SetParent(inner, false);
+            SetFixedHeight(compendiumGalleryPageObj, 520f);
             UnityEngine.UI.VerticalLayoutGroup galVlg = compendiumGalleryPageObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-            galVlg.spacing = 10f;
+            galVlg.spacing = 8f;
             galVlg.childControlWidth = true;
             galVlg.childControlHeight = true;
             galVlg.childForceExpandWidth = true;
@@ -1818,14 +1827,21 @@ namespace SeekingForJade.UI
                 TextAlignmentOptions.Center
             );
             compendiumGalleryEmptyText.textWrappingMode = TextWrappingModes.Normal;
+            SetFixedHeight(compendiumGalleryEmptyText.gameObject, 140f);
 
-            GameObject spreadColumns = CreateHorizontalRow(compendiumGalleryPageObj.transform, "SpreadPagesRow", 16f, 0f);
-            spreadColumns.GetComponent<UnityEngine.UI.LayoutElement>().preferredHeight = -1f;
+            compendiumSpreadColumnsObj = CreateHorizontalRow(compendiumGalleryPageObj.transform, "SpreadPagesRow", 16f, 512f);
+            SetFixedHeight(compendiumSpreadColumnsObj, 512f);
+            UnityEngine.UI.HorizontalLayoutGroup spreadHlg = compendiumSpreadColumnsObj.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            spreadHlg.childForceExpandHeight = true;
+            spreadHlg.childAlignment = TextAnchor.UpperLeft;
 
-            GameObject leftBookPage = CreateInsetColumn(spreadColumns.transform, "LeftBookPage", out RectTransform leftPageInner);
+            GameObject leftBookPage = CreateInsetColumn(compendiumSpreadColumnsObj.transform, "LeftBookPage", out RectTransform leftPageInner);
             leftBookPage.GetComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
-            GameObject rightBookPage = CreateInsetColumn(spreadColumns.transform, "RightBookPage", out RectTransform rightPageInner);
+            ConfigureBookPageVlg(leftPageInner);
+
+            GameObject rightBookPage = CreateInsetColumn(compendiumSpreadColumnsObj.transform, "RightBookPage", out RectTransform rightPageInner);
             rightBookPage.GetComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
+            ConfigureBookPageVlg(rightPageInner);
 
             for (int c = 0; c < 6; c++)
             {
@@ -1837,33 +1853,34 @@ namespace SeekingForJade.UI
             CreateDivider(inner, 2f);
 
             GameObject footerRow = CreateHorizontalRow(inner, "CompendiumNavRow", 10f, 44f);
+            SetFixedHeight(footerRow, 44f);
             GameObject prevBtn = CreateButton(footerRow.transform, "PrevPageBtn", "< Prev Page", SecondaryBtnNormal, GoldBorderColor, 42f, out _, () =>
             {
                 PlayClick();
                 SetCompendiumPage(compendiumPageIndex - 1);
             });
-            prevBtn.GetComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 148f;
+            SetFixedSize(prevBtn, 150f, 42f);
 
             GameObject bestiaryTabBtn = CreateButton(footerRow.transform, "BestiaryTabBtn", "Bestiary (P.1)", PrimaryBtnNormal, GoldBorderColor, 42f, out _, () =>
             {
                 PlayClick();
                 SetCompendiumPage(0);
             });
-            bestiaryTabBtn.GetComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 158f;
+            SetFixedSize(bestiaryTabBtn, 160f, 42f);
 
             GameObject galleryTabBtn = CreateButton(footerRow.transform, "GalleryTabBtn", "Photo Gallery (P.2+)", SecondaryBtnNormal, JadeAccentColor, 42f, out _, () =>
             {
                 PlayClick();
                 SetCompendiumPage(1);
             });
-            galleryTabBtn.GetComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 198f;
+            SetFixedSize(galleryTabBtn, 200f, 42f);
 
             GameObject nextBtn = CreateButton(footerRow.transform, "NextPageBtn", "Next Page >", SecondaryBtnNormal, GoldBorderColor, 42f, out _, () =>
             {
                 PlayClick();
                 SetCompendiumPage(compendiumPageIndex + 1);
             });
-            nextBtn.GetComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 148f;
+            SetFixedSize(nextBtn, 150f, 42f);
 
             GameObject closeBtn = CreateButton(footerRow.transform, "CloseCompendiumBtn", "Close  [C]", PrimaryBtnNormal, GoldBorderColor, 42f, out _, () =>
             {
@@ -1873,46 +1890,63 @@ namespace SeekingForJade.UI
             closeBtn.GetComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
         }
 
+        private static void ConfigureBookPageVlg(RectTransform innerRt)
+        {
+            if (innerRt.TryGetComponent<UnityEngine.UI.VerticalLayoutGroup>(out var vlg))
+            {
+                vlg.padding = new RectOffset(14, 14, 12, 12);
+                vlg.spacing = 10f;
+                vlg.childControlWidth = true;
+                vlg.childControlHeight = true;
+                vlg.childForceExpandWidth = true;
+                vlg.childForceExpandHeight = false;
+                vlg.childAlignment = TextAnchor.UpperLeft;
+            }
+        }
+
         private CompendiumCardView BuildGalleryCardView(Transform parent, int idx)
         {
-            GameObject card = CreateFramedCard(parent, $"PhotoCard_{idx}", out _, out RectTransform innerRt, 0f, 134f, PanelBgDeepColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.45f), 1.5f);
-            UnityEngine.UI.LayoutElement le = card.AddComponent<UnityEngine.UI.LayoutElement>();
-            le.minHeight = 134f;
-            le.preferredHeight = 134f;
+            GameObject card = CreateFramedCard(parent, $"PhotoCard_{idx}", out _, out RectTransform innerRt, 0f, 152f, PanelBgDeepColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.45f), 1.5f);
+            SetFixedHeight(card, 152f);
 
             UnityEngine.UI.HorizontalLayoutGroup hlg = innerRt.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(10, 12, 8, 8);
-            hlg.spacing = 12f;
+            hlg.padding = new RectOffset(10, 12, 10, 10);
+            hlg.spacing = 14f;
             hlg.childAlignment = TextAnchor.MiddleLeft;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = false;
 
-            GameObject imgFrame = new GameObject("PhotoFrame");
-            imgFrame.transform.SetParent(innerRt, false);
-            UnityEngine.UI.LayoutElement imgLe = imgFrame.AddComponent<UnityEngine.UI.LayoutElement>();
-            imgLe.minWidth = 112f;
-            imgLe.preferredWidth = 112f;
-            imgLe.minHeight = 112f;
-            imgLe.preferredHeight = 112f;
-            UnityEngine.UI.RawImage rawImg = imgFrame.AddComponent<UnityEngine.UI.RawImage>();
+            GameObject photoBorder = CreateFramedCard(innerRt, "PhotoBorder", out _, out RectTransform photoInner, 128f, 128f, CardInsetColor, GoldBorderColor, 1.5f);
+            SetFixedSize(photoBorder, 128f, 128f);
+            UnityEngine.UI.HorizontalLayoutGroup pHlg = photoInner.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            pHlg.padding = new RectOffset(2, 2, 2, 2);
+            pHlg.childControlWidth = true;
+            pHlg.childControlHeight = true;
+            pHlg.childForceExpandWidth = true;
+            pHlg.childForceExpandHeight = true;
+
+            GameObject imgObj = new GameObject("PhotoRaw");
+            imgObj.transform.SetParent(photoInner, false);
+            UnityEngine.UI.RawImage rawImg = imgObj.AddComponent<UnityEngine.UI.RawImage>();
             rawImg.color = Color.white;
 
             GameObject textCol = new GameObject("TextCol");
             textCol.transform.SetParent(innerRt, false);
             textCol.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
             UnityEngine.UI.VerticalLayoutGroup vlg = textCol.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-            vlg.spacing = 4f;
+            vlg.spacing = 5f;
+            vlg.childAlignment = TextAnchor.MiddleLeft;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
             vlg.childForceExpandHeight = false;
 
-            TextMeshProUGUI titleTmp = CreateTMPText(textCol.transform, "Title", "Jade Piece", 15.5f, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Left);
-            TextMeshProUGUI metaTmp = CreateTMPText(textCol.transform, "Meta", "Origin · Rarity", 13f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Left);
+            TextMeshProUGUI titleTmp = CreateTMPText(textCol.transform, "Title", "Jade Piece", 16f, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Left);
+            TextMeshProUGUI metaTmp = CreateTMPText(textCol.transform, "Meta", "Origin · Rarity", 13.5f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Left);
             metaTmp.textWrappingMode = TextWrappingModes.Normal;
-            metaTmp.lineSpacing = 3f;
+            metaTmp.lineSpacing = 4f;
             TextMeshProUGUI priceTmp = CreateTMPText(textCol.transform, "Price", "$0", 14.5f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
 
             return new CompendiumCardView
@@ -2049,6 +2083,7 @@ namespace SeekingForJade.UI
             int total = entries != null ? entries.Count : 0;
             bool hasAny = total > 0;
             if (compendiumGalleryEmptyText != null) compendiumGalleryEmptyText.gameObject.SetActive(!hasAny);
+            if (compendiumSpreadColumnsObj != null) compendiumSpreadColumnsObj.SetActive(hasAny);
 
             int spreadIndex = Mathf.Max(0, compendiumPageIndex - 1);
             int startIndex = spreadIndex * 6;
@@ -2139,12 +2174,79 @@ namespace SeekingForJade.UI
             closeBtn.GetComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
         }
 
+        private GameObject CreateCategoryBadgePill(Transform parent, out UnityEngine.UI.Image bg, out TextMeshProUGUI label)
+        {
+            GameObject badgeCard = CreateFramedCard(parent, "Badge", out _, out RectTransform badgeInner, 146f, 34f, SecondaryBtnNormal, GoldBorderColor, 1f);
+            SetFixedSize(badgeCard, 146f, 34f);
+
+            UnityEngine.UI.HorizontalLayoutGroup bHlg = badgeInner.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            bHlg.padding = new RectOffset(6, 6, 2, 2);
+            bHlg.childAlignment = TextAnchor.MiddleCenter;
+            bHlg.childControlWidth = true;
+            bHlg.childControlHeight = true;
+            bHlg.childForceExpandWidth = true;
+            bHlg.childForceExpandHeight = true;
+
+            label = CreateTMPText(badgeInner, "BadgeLabel", "CONTRACT", 12f, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Center);
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            bg = badgeInner.GetComponent<UnityEngine.UI.Image>();
+            return badgeCard;
+        }
+
+        private void ApplyCategoryBadgeStyle(UnityEngine.UI.Image bg, TextMeshProUGUI label, ContractCategory cat)
+        {
+            if (label != null) label.text = QuestManager.GetCategoryBadge(cat);
+            if (bg != null)
+            {
+                bg.color = cat switch
+                {
+                    ContractCategory.TimedRush => new Color(0.38f, 0.25f, 0.08f, 0.95f),
+                    ContractCategory.RareModifier => new Color(0.11f, 0.30f, 0.21f, 0.95f),
+                    _ => new Color(0.24f, 0.16f, 0.36f, 0.95f)
+                };
+            }
+        }
+
+        private static void SetFixedWidth(GameObject obj, float width)
+        {
+            if (!obj.TryGetComponent<UnityEngine.UI.LayoutElement>(out var le))
+            {
+                le = obj.AddComponent<UnityEngine.UI.LayoutElement>();
+            }
+            le.minWidth = width;
+            le.preferredWidth = width;
+            le.flexibleWidth = 0f;
+        }
+
+        private static void SetFixedHeight(GameObject obj, float height)
+        {
+            if (!obj.TryGetComponent<UnityEngine.UI.LayoutElement>(out var le))
+            {
+                le = obj.AddComponent<UnityEngine.UI.LayoutElement>();
+            }
+            le.minHeight = height;
+            le.preferredHeight = height;
+            le.flexibleHeight = 0f;
+        }
+
+        private static void SetFixedSize(GameObject obj, float width, float height)
+        {
+            if (!obj.TryGetComponent<UnityEngine.UI.LayoutElement>(out var le))
+            {
+                le = obj.AddComponent<UnityEngine.UI.LayoutElement>();
+            }
+            le.minWidth = width;
+            le.preferredWidth = width;
+            le.flexibleWidth = 0f;
+            le.minHeight = height;
+            le.preferredHeight = height;
+            le.flexibleHeight = 0f;
+        }
+
         private BoardRowView BuildBoardOfferRow(Transform parent, int index)
         {
-            GameObject card = CreateFramedCard(parent, $"BoardOffer_{index}", out _, out RectTransform innerRt, 0f, 68f, CardInsetColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.35f), 1.5f);
-            UnityEngine.UI.LayoutElement le = card.AddComponent<UnityEngine.UI.LayoutElement>();
-            le.minHeight = 68f;
-            le.preferredHeight = 68f;
+            GameObject card = CreateFramedCard(parent, $"BoardOffer_{index}", out _, out RectTransform innerRt, 0f, 76f, CardInsetColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.35f), 1.5f);
+            SetFixedHeight(card, 76f);
 
             UnityEngine.UI.HorizontalLayoutGroup hlg = innerRt.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
             hlg.padding = new RectOffset(14, 14, 8, 8);
@@ -2155,20 +2257,13 @@ namespace SeekingForJade.UI
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = false;
 
-            GameObject badgeCard = CreateFramedCard(innerRt, "Badge", out _, out RectTransform badgeInner, 138f, 36f, SecondaryBtnNormal, GoldBorderColor, 1f);
-            UnityEngine.UI.LayoutElement bLe = badgeCard.AddComponent<UnityEngine.UI.LayoutElement>();
-            bLe.minWidth = 138f;
-            bLe.preferredWidth = 138f;
-            bLe.preferredHeight = 36f;
-            UnityEngine.UI.HorizontalLayoutGroup bHlg = badgeInner.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            bHlg.childAlignment = TextAnchor.MiddleCenter;
-            bHlg.childControlWidth = true;
-            bHlg.childControlHeight = true;
-            TextMeshProUGUI badgeTmp = CreateTMPText(badgeInner, "BadgeLabel", "CONTRACT", 12f, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Center);
+            CreateCategoryBadgePill(innerRt, out UnityEngine.UI.Image badgeBg, out TextMeshProUGUI badgeTmp);
 
             GameObject infoCol = new GameObject("InfoCol");
             infoCol.transform.SetParent(innerRt, false);
-            infoCol.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
+            UnityEngine.UI.LayoutElement infoLe = infoCol.AddComponent<UnityEngine.UI.LayoutElement>();
+            infoLe.minWidth = 240f;
+            infoLe.flexibleWidth = 1f;
             UnityEngine.UI.VerticalLayoutGroup infoVlg = infoCol.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
             infoVlg.spacing = 3f;
             infoVlg.childControlWidth = true;
@@ -2180,9 +2275,8 @@ namespace SeekingForJade.UI
             TextMeshProUGUI detailTmp = CreateTMPText(infoCol.transform, "Detail", "", 13f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Left);
 
             TextMeshProUGUI rewardTmp = CreateTMPText(innerRt, "Reward", "", 14.5f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Right);
-            UnityEngine.UI.LayoutElement rLe = rewardTmp.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
-            rLe.minWidth = 148f;
-            rLe.preferredWidth = 148f;
+            rewardTmp.textWrappingMode = TextWrappingModes.NoWrap;
+            SetFixedWidth(rewardTmp.gameObject, 138f);
 
             int capturedIdx = index;
             GameObject accObj = CreateButton(innerRt, "AcceptBtn", "Accept", PrimaryBtnNormal, JadeAccentColor, 38f, out TextMeshProUGUI accLabel, () =>
@@ -2190,14 +2284,13 @@ namespace SeekingForJade.UI
                 PlayClick();
                 QuestManager.Instance?.RequestAcceptBoardContractLocal(capturedIdx);
             });
-            UnityEngine.UI.LayoutElement aLe = accObj.GetComponent<UnityEngine.UI.LayoutElement>();
-            aLe.minWidth = 112f;
-            aLe.preferredWidth = 112f;
+            SetFixedSize(accObj, 122f, 38f);
+            accLabel.fontSize = 15f;
 
             return new BoardRowView
             {
                 Root = card,
-                BadgeBg = badgeInner.GetComponent<UnityEngine.UI.Image>(),
+                BadgeBg = badgeBg,
                 BadgeText = badgeTmp,
                 TitleText = titleTmp,
                 DetailText = detailTmp,
@@ -2245,17 +2338,7 @@ namespace SeekingForJade.UI
                 }
 
                 row.Root.SetActive(true);
-                string badge = QuestManager.GetCategoryBadge(offer.Category);
-                if (row.BadgeText != null) row.BadgeText.text = badge;
-                if (row.BadgeBg != null)
-                {
-                    row.BadgeBg.color = offer.Category switch
-                    {
-                        ContractCategory.TimedRush => new Color(0.38f, 0.25f, 0.08f, 0.95f),
-                        ContractCategory.RareModifier => new Color(0.11f, 0.30f, 0.21f, 0.95f),
-                        _ => new Color(0.24f, 0.16f, 0.36f, 0.95f)
-                    };
-                }
+                ApplyCategoryBadgeStyle(row.BadgeBg, row.BadgeText, offer.Category);
 
                 if (row.TitleText != null)
                 {
@@ -2285,21 +2368,19 @@ namespace SeekingForJade.UI
 
         private void BuildQuestJournalPanel(Transform parent)
         {
-            questJournalPanel = CreateFramedCard(parent, "QuestJournalPanel", out RectTransform rt, out RectTransform inner, 1040f, 640f, PanelBgDeepColor, GoldBorderColor, 2.5f);
+            questJournalPanel = CreateFramedCard(parent, "QuestJournalPanel", out RectTransform rt, out RectTransform inner, 1080f, 650f, PanelBgDeepColor, GoldBorderColor, 2.5f);
             CenterRect(rt);
-            AddPreferredVerticalFitter(questJournalPanel);
 
             ConfigureInnerVlg(inner, new RectOffset(28, 28, 20, 20), 10f);
 
             GameObject hdrRow = CreateHorizontalRow(inner, "JournalHeaderRow", 12f, 34f);
+            SetFixedHeight(hdrRow, 34f);
             TextMeshProUGUI titleTmp = CreateTMPText(hdrRow.transform, "Title", "CO-OP WORKSHOP QUEST JOURNAL  [J]", 23f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
             titleTmp.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
 
             // Detailed Promotion Exam Card
             GameObject examCard = CreateFramedCard(inner, "ExamCard", out _, out RectTransform examInner, 0f, 134f, CardInsetColor, GoldBorderColor, 1.5f);
-            UnityEngine.UI.LayoutElement eLe = examCard.AddComponent<UnityEngine.UI.LayoutElement>();
-            eLe.minHeight = 134f;
-            eLe.preferredHeight = 134f;
+            SetFixedHeight(examCard, 134f);
             ConfigureInnerVlg(examInner, new RectOffset(16, 16, 12, 12), 5f);
             qjExamHeaderText = CreateTMPText(examInner, "ExamHdr", "PROMOTION EXAM", 16f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
             qjExamBodyText = CreateTMPText(examInner, "ExamBody", "", 13.5f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
@@ -2316,6 +2397,7 @@ namespace SeekingForJade.UI
             CreateDivider(inner, 2f);
 
             GameObject footer = CreateHorizontalRow(inner, "JournalFooter", 10f, 44f);
+            SetFixedHeight(footer, 44f);
             GameObject hudBtn = CreateButton(footer.transform, "ToggleHudBtn", "HUD Tracker: ON", SecondaryBtnNormal, JadeAccentColor, 42f, out qjHudToggleBtnText, () =>
             {
                 PlayClick();
@@ -2325,7 +2407,7 @@ namespace SeekingForJade.UI
                     RefreshQuestJournalPanel();
                 }
             });
-            hudBtn.GetComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 220f;
+            SetFixedSize(hudBtn, 240f, 42f);
 
             GameObject closeBtn = CreateButton(footer.transform, "CloseJournalBtn", "Close  [J]", PrimaryBtnNormal, GoldBorderColor, 42f, out _, () =>
             {
@@ -2337,10 +2419,8 @@ namespace SeekingForJade.UI
 
         private JournalSlotView BuildJournalSlotCard(Transform parent, int slot)
         {
-            GameObject card = CreateFramedCard(parent, $"JournalSlot_{slot}", out _, out RectTransform innerRt, 0f, 84f, CardInsetColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.35f), 1.5f);
-            UnityEngine.UI.LayoutElement le = card.AddComponent<UnityEngine.UI.LayoutElement>();
-            le.minHeight = 84f;
-            le.preferredHeight = 84f;
+            GameObject card = CreateFramedCard(parent, $"JournalSlot_{slot}", out _, out RectTransform innerRt, 0f, 86f, CardInsetColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.35f), 1.5f);
+            SetFixedHeight(card, 86f);
 
             UnityEngine.UI.HorizontalLayoutGroup hlg = innerRt.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
             hlg.padding = new RectOffset(14, 14, 10, 10);
@@ -2351,9 +2431,13 @@ namespace SeekingForJade.UI
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = false;
 
+            GameObject badgeObj = CreateCategoryBadgePill(innerRt, out UnityEngine.UI.Image badgeBg, out TextMeshProUGUI badgeTmp);
+
             GameObject textCol = new GameObject("InfoCol");
             textCol.transform.SetParent(innerRt, false);
-            textCol.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
+            UnityEngine.UI.LayoutElement infoLe = textCol.AddComponent<UnityEngine.UI.LayoutElement>();
+            infoLe.minWidth = 240f;
+            infoLe.flexibleWidth = 1f;
             UnityEngine.UI.VerticalLayoutGroup vlg = textCol.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
             vlg.spacing = 3f;
             vlg.childControlWidth = true;
@@ -2371,23 +2455,34 @@ namespace SeekingForJade.UI
                 PlayClick();
                 QuestManager.Instance?.RequestPinActiveContractLocal(capturedSlot);
             });
-            pinObj.GetComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 112f;
+            SetFixedSize(pinObj, 122f, 38f);
+            pinLbl.fontSize = 15f;
+            UnityEngine.UI.Button pinBtnComp = pinObj.GetComponent<UnityEngine.UI.Button>();
+            UnityEngine.UI.ColorBlock pinColors = pinBtnComp.colors;
+            pinColors.disabledColor = Color.white;
+            pinBtnComp.colors = pinColors;
+            UnityEngine.UI.Image pinBgImg = pinBtnComp.targetGraphic as UnityEngine.UI.Image;
 
-            GameObject abObj = CreateButton(innerRt, "AbandonBtn", "Abandon", DangerBtnNormal, WarningRedColor, 38f, out _, () =>
+            GameObject abObj = CreateButton(innerRt, "AbandonBtn", "Abandon", DangerBtnNormal, WarningRedColor, 38f, out TextMeshProUGUI abLbl, () =>
             {
                 PlayClick();
                 QuestManager.Instance?.RequestAbandonActiveContractLocal(capturedSlot);
             });
-            abObj.GetComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 112f;
+            SetFixedSize(abObj, 122f, 38f);
+            abLbl.fontSize = 15f;
 
             return new JournalSlotView
             {
                 Root = card,
                 CardBorder = card.GetComponent<UnityEngine.UI.Image>(),
+                BadgeRoot = badgeObj,
+                BadgeBg = badgeBg,
+                BadgeText = badgeTmp,
                 HeaderText = hdrTmp,
                 ReqText = reqTmp,
                 ProgressText = progTmp,
-                PinButton = pinObj.GetComponent<UnityEngine.UI.Button>(),
+                PinButton = pinBtnComp,
+                PinButtonBg = pinBgImg,
                 PinLabel = pinLbl,
                 AbandonButton = abObj.GetComponent<UnityEngine.UI.Button>()
             };
@@ -2426,6 +2521,7 @@ namespace SeekingForJade.UI
 
                 if (!hasContract)
                 {
+                    if (view.BadgeRoot != null) view.BadgeRoot.SetActive(false);
                     if (view.HeaderText != null) view.HeaderText.text = $"<color=#7A8278>Contract Slot #{i + 1} — Empty</color>";
                     if (view.ReqText != null) view.ReqText.text = "Visit the Bazaar Contract Board [E] to accept a new Timed, Specialty, or Chain contract.";
                     if (view.ProgressText != null) view.ProgressText.text = "";
@@ -2434,13 +2530,15 @@ namespace SeekingForJade.UI
                     continue;
                 }
 
+                if (view.BadgeRoot != null) view.BadgeRoot.SetActive(true);
+                ApplyCategoryBadgeStyle(view.BadgeBg, view.BadgeText, c.Category);
                 if (view.PinButton != null) view.PinButton.gameObject.SetActive(true);
                 if (view.AbandonButton != null) view.AbandonButton.gameObject.SetActive(true);
 
                 string pinTag = isPinned ? "  <color=#52D98F>[PINNED]</color>" : "";
                 if (view.HeaderText != null)
                 {
-                    view.HeaderText.text = $"[{QuestManager.GetCategoryBadge(c.Category)}] {c.BuyerName}  ·  +{c.BonusPercent}% +${c.FlatBonusCash:N0}{pinTag}";
+                    view.HeaderText.text = $"{c.BuyerName}  ·  +{c.BonusPercent}% +${c.FlatBonusCash:N0}{pinTag}";
                 }
                 if (view.ReqText != null)
                 {
@@ -2450,9 +2548,14 @@ namespace SeekingForJade.UI
                 {
                     view.ProgressText.text = QuestManager.FormatContractProgress(c);
                 }
+                if (view.PinButtonBg != null)
+                {
+                    view.PinButtonBg.color = isPinned ? PrimaryBtnNormal : SecondaryBtnNormal;
+                }
                 if (view.PinLabel != null)
                 {
                     view.PinLabel.text = isPinned ? "Pinned" : "Pin HUD";
+                    view.PinLabel.color = isPinned ? PositiveGreenColor : CreamTextColor;
                 }
                 if (view.PinButton != null)
                 {
