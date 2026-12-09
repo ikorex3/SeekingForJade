@@ -26,6 +26,10 @@ public class PlayerMovement : NetworkBehaviour
     private Vector3 verticalVelocity;
     private float jumpCooldownTimer = 0f;
     private float footstepDistanceAccumulator = 0f;
+    private bool isSeated = false;
+    private float seatedInputCooldown = 0f;
+    private Vector3 seatedAnchorPos;
+    private SeekingForJade.Environment.CourtyardBenchSeat activeBenchSeat;
 
     public float LocalMoveX { get; private set; }
     public float LocalMoveZ { get; private set; }
@@ -33,6 +37,35 @@ public class PlayerMovement : NetworkBehaviour
     public bool IsGrounded { get; private set; } = true;
     public bool IsSprinting { get; private set; }
     public float LookPitch => xRotation;
+    public bool IsSeated => isSeated;
+
+    public void EnterSeatedState(Vector3 seatPos, Quaternion seatRot, SeekingForJade.Environment.CourtyardBenchSeat benchSeat)
+    {
+        isSeated = true;
+        seatedInputCooldown = 0.25f;
+        seatedAnchorPos = seatPos;
+        activeBenchSeat = benchSeat;
+        verticalVelocity = Vector3.zero;
+        LocalMoveX = 0f;
+        LocalMoveZ = 0f;
+        HorizontalSpeed = 0f;
+        IsSprinting = false;
+        IsGrounded = true;
+
+        if (controller != null) controller.enabled = false;
+        transform.position = seatPos;
+        transform.rotation = seatRot;
+    }
+
+    public void ExitSeatedState(Vector3 standPos)
+    {
+        if (!isSeated) return;
+        isSeated = false;
+        activeBenchSeat = null;
+        verticalVelocity = Vector3.zero;
+        transform.position = standPos;
+        if (controller != null) controller.enabled = true;
+    }
 
     private void Awake()
     {
@@ -145,6 +178,26 @@ public class PlayerMovement : NetworkBehaviour
             {
                 playerCamera.localEulerAngles = new Vector3(xRotation, 0f, 0f);
             }
+        }
+
+        if (isSeated)
+        {
+            if (seatedInputCooldown > 0f) seatedInputCooldown = Mathf.Max(0f, seatedInputCooldown - Time.deltaTime);
+            transform.position = seatedAnchorPos;
+            LocalMoveX = 0f;
+            LocalMoveZ = 0f;
+            HorizontalSpeed = 0f;
+            IsSprinting = false;
+            IsGrounded = true;
+            verticalVelocity.y = 0f;
+
+            if (IsOwner && seatedInputCooldown <= 0f && keyboard != null &&
+                (keyboard.spaceKey.wasPressedThisFrame || keyboard.eKey.wasPressedThisFrame))
+            {
+                if (activeBenchSeat != null) activeBenchSeat.RequestStandLocal();
+                else ExitSeatedState(seatedAnchorPos + transform.forward * 0.9f);
+            }
+            return;
         }
 
         if (isRidingCart)

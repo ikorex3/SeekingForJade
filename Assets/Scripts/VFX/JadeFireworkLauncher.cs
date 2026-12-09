@@ -115,6 +115,17 @@ namespace SeekingForJade.VFX
             GameHUD.EnsureExists().ShowToast($"{launcherLabel} launched a Jade Firework! ({remainingCharges} left)", true, 2.6f);
         }
 
+        public static void SpawnMiniCelebrationBurst(Vector3 burstPos)
+        {
+            GameObject burstObj = new GameObject("HoopMiniFirework");
+            burstObj.transform.position = burstPos;
+            FireworkRocketRunner runner = burstObj.AddComponent<FireworkRocketRunner>();
+            runner.InitializeMiniBurst(
+                GetSharedSparkMesh(),
+                Instance != null ? Instance.explosionBoomSound : null
+            );
+        }
+
         private void SpawnFireworkEffectLocal(Vector3 origin, Vector3 forward, byte variant)
         {
             GameObject rocketObj = new GameObject($"JadeFirework_{variant}");
@@ -170,6 +181,11 @@ namespace SeekingForJade.VFX
 
         private sealed class FireworkRocketRunner : MonoBehaviour
         {
+            public void InitializeMiniBurst(Mesh sparkMesh, AudioClip boomClip)
+            {
+                StartCoroutine(RunMiniBurstRoutine(sparkMesh, boomClip));
+            }
+
             public void Initialize(
                 Vector3 startPos,
                 Vector3 forward,
@@ -179,6 +195,54 @@ namespace SeekingForJade.VFX
                 AudioClip boomClip)
             {
                 StartCoroutine(RunFireworkRoutine(startPos, forward, variant, sparkMesh, whistleClip, boomClip));
+            }
+
+            private IEnumerator RunMiniBurstRoutine(Mesh sparkMesh, AudioClip boomClip)
+            {
+                Material emeraldMat = GetSharedSparkMaterial(new Color(0.24f, 0.92f, 0.54f, 1f));
+                Material goldMat = GetSharedSparkMaterial(new Color(0.95f, 0.78f, 0.24f, 1f));
+
+                if (boomClip != null)
+                {
+                    AudioSource src = gameObject.AddComponent<AudioSource>();
+                    src.spatialBlend = 1.0f;
+                    src.minDistance = 4.0f;
+                    src.maxDistance = 40.0f;
+                    src.playOnAwake = false;
+                    src.PlayOneShot(boomClip, 0.55f);
+                }
+
+                ParticleSystem mainPs = CreateParticleEmitter("HoopBurst", transform, sparkMesh, emeraldMat, 0.14f, 0.95f, loopTrail: false);
+                var mainCfg = mainPs.main;
+                mainCfg.startSpeed = new ParticleSystem.MinMaxCurve(2.2f, 5.2f);
+                mainPs.Emit(24);
+
+                ParticleSystem accentPs = CreateParticleEmitter("HoopGold", transform, sparkMesh, goldMat, 0.11f, 0.85f, loopTrail: false);
+                var accentCfg = accentPs.main;
+                accentCfg.startSpeed = new ParticleSystem.MinMaxCurve(1.8f, 4.4f);
+                accentPs.Emit(14);
+
+                GameObject flashObj = new GameObject("HoopFlash");
+                flashObj.transform.SetParent(transform, false);
+                Light l = flashObj.AddComponent<Light>();
+                l.type = LightType.Point;
+                l.color = new Color(0.28f, 0.92f, 0.58f, 1f);
+                l.intensity = 4.5f;
+                l.range = 8f;
+                l.shadows = LightShadows.None;
+
+                float elapsed = 0f;
+                while (elapsed < 0.35f)
+                {
+                    elapsed += Time.deltaTime;
+                    float k = 1f - Mathf.Clamp01(elapsed / 0.35f);
+                    if (l != null) l.intensity = 4.5f * k * k;
+                    yield return null;
+                }
+                if (l != null) l.intensity = 0f;
+
+                yield return new WaitForSeconds(1.25f);
+                Destroy(gameObject);
             }
 
             private IEnumerator RunFireworkRoutine(
