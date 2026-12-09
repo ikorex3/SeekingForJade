@@ -36,6 +36,7 @@ namespace SeekingForJade.Player
         private CoreDrillingStation[] cachedDrills;
         private CarvingLatheStation[] cachedLathes;
         private BuffingWheelStation[] cachedBuffs;
+        private PlayerMovement playerMovement;
 
         public bool IsWorkingAtStation => activeGrinderHold != null || activeDrillHold != null || activeBuffHold != null;
 
@@ -58,6 +59,7 @@ namespace SeekingForJade.Player
         {
             playerVisuals = GetComponent<PlayerVisuals>();
             TryGetComponent(out toysController);
+            TryGetComponent(out playerMovement);
             if (playerCamera == null)
             {
                 Camera cam = GetComponentInChildren<Camera>();
@@ -172,6 +174,13 @@ namespace SeekingForJade.Player
             {
                 ReleaseActiveHoldStations();
                 GameHUD.Instance?.SetPrompt("");
+                return;
+            }
+
+            if (playerMovement != null && playerMovement.IsSeated)
+            {
+                ReleaseActiveHoldStations();
+                GameHUD.EnsureExists().SetPrompt("[Space / E] Stand Up from Campfire Bench  ·  [Mouse] Free Look");
                 return;
             }
 
@@ -444,7 +453,10 @@ namespace SeekingForJade.Player
                 if (string.IsNullOrEmpty(currentPrompt))
                 {
                     string valueText = carriedRock.HasExposedJade ? $" (${carriedRock.GetEstimatedValue():N0})" : "";
-                    currentPrompt = $"Holding: {carriedRock.WeightKg:F1}kg {carriedRock.GetDisplayLabel()}{valueText} | [L-Click] Throw & Smash | [Q] Drop";
+                    string throwAction = StoneBasketballCourt.IsInsideNonShatterCourt(transform.position)
+                        ? "[L-Click] Shoot Hoop (No-Smash Court!)"
+                        : "[L-Click] Throw & Smash";
+                    currentPrompt = $"Holding: {carriedRock.WeightKg:F1}kg {carriedRock.GetDisplayLabel()}{valueText} | {throwAction} | [Q] Drop";
                 }
 
                 if (isCursorLocked && mouse != null && mouse.leftButton.wasPressedThisFrame)
@@ -938,6 +950,33 @@ namespace SeekingForJade.Player
                         {
                             playerVisuals?.TriggerMiningAnimation();
                             motherlode.TryMineLocal();
+                            return;
+                        }
+                    }
+
+                    // Check Campfire Bench Seating
+                    CourtyardBenchSeat benchSeat = hit.collider.GetComponentInParent<CourtyardBenchSeat>();
+                    if (benchSeat != null)
+                    {
+                        currentPrompt = benchSeat.GetPromptForCollider(hit.collider, hit.point);
+                        int seatIdx = benchSeat.GetSeatIndexForCollider(hit.collider, hit.point);
+                        if (interactPressed && seatIdx >= 0)
+                        {
+                            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                            benchSeat.RequestSitLocal(seatIdx);
+                            return;
+                        }
+                    }
+
+                    // Check Stone Basketball Court Scoreboard Reset
+                    StoneBasketballCourt hoopCourt = hit.collider.GetComponentInParent<StoneBasketballCourt>();
+                    if (hoopCourt != null && hit.collider.name.Contains("Scoreboard"))
+                    {
+                        currentPrompt = hoopCourt.GetScoreboardPrompt();
+                        if (interactPressed)
+                        {
+                            playerVisuals?.TriggerAction(PlayerActionAnim.Interact);
+                            hoopCourt.RequestResetScoreLocal();
                             return;
                         }
                     }

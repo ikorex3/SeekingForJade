@@ -17,7 +17,8 @@ namespace SeekingForJade.Environment
     /// <summary>
     /// Server-authoritative manager tracking unlocked Valley expansion areas
     /// (Hpakant Riverbed, Highland Mountain Quarry, and Old Mine Lao Keng).
-    /// Zones unlock seamlessly when either the matching Promotion Exam completes OR a peer reaches the matching Rank.
+    /// Zones unlock strictly when the corresponding Promotion Exam completes
+    /// (each exam incorporates its required Lapidary Rank threshold as an explicit step).
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class ValleyZoneManager : NetworkBehaviour
@@ -142,9 +143,9 @@ namespace SeekingForJade.Environment
         {
             return zone switch
             {
-                ValleyZoneId.HpakantRiverbed => "Complete Exam I (Cutter) or reach Cutter Rank to unlock",
-                ValleyZoneId.HighlandMountainQuarry => "Complete Exam II (Master Appraiser) or reach Master Appraiser Rank to unlock",
-                ValleyZoneId.OldMineLaoKeng => "Complete Exam III (Jade Tycoon) or reach Jade Tycoon Rank to unlock",
+                ValleyZoneId.HpakantRiverbed => "Complete Promotion Exam I (Cutter) to unlock",
+                ValleyZoneId.HighlandMountainQuarry => "Complete Promotion Exam II (Master Appraiser) to unlock",
+                ValleyZoneId.OldMineLaoKeng => "Complete Promotion Exam III (Jade Tycoon) to unlock",
                 _ => ""
             };
         }
@@ -164,27 +165,17 @@ namespace SeekingForJade.Environment
                 examTycoonDone = QuestManager.Instance.AllExamsCompleted;
             }
 
-            LapidaryRank bestRank = LapidaryRank.Apprentice;
-            PlayerProgression[] progressions = FindObjectsByType<PlayerProgression>();
-            for (int i = 0; i < progressions.Length; i++)
-            {
-                if (progressions[i] != null && progressions[i].Rank > bestRank)
-                {
-                    bestRank = progressions[i].Rank;
-                }
-            }
-
-            if (!RiverbedUnlocked && (examCutterDone || bestRank >= LapidaryRank.Cutter))
+            if (!RiverbedUnlocked && examCutterDone)
             {
                 SetZoneUnlocked(ValleyZoneId.HpakantRiverbed, true, !suppressBroadcast);
             }
 
-            if (!QuarryUnlocked && (examAppraiserDone || bestRank >= LapidaryRank.MasterAppraiser))
+            if (!QuarryUnlocked && examAppraiserDone)
             {
                 SetZoneUnlocked(ValleyZoneId.HighlandMountainQuarry, true, !suppressBroadcast);
             }
 
-            if (!LaoKengUnlocked && (examTycoonDone || bestRank >= LapidaryRank.JadeTycoon))
+            if (!LaoKengUnlocked && examTycoonDone)
             {
                 SetZoneUnlocked(ValleyZoneId.OldMineLaoKeng, true, !suppressBroadcast);
             }

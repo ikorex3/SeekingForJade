@@ -159,20 +159,21 @@
   - Expanded `WorkshopUpgradeStation` to 8 catalog slots with 3 purchasable Master Appraiser bench charms (**Jade Appraiser Seal** `+12%` appraisal, **Lucky Cicada Charm** `+12%` trait luck & `1.25x` Relic odds, **Leyline Compass Charm** `+30%` event/hotspot speed) and 4 tabletop front-shelf wooden plinths + exhibits on `UpgradeBenchStation`.
   - Added 2 **Night Shadow Auction (`20:00+`)** exclusive relics (**Eclipse Dragon Amulet** `+15%` appraisal / `+15%` trait luck / `1.5x` Relic odds and **Moonlit Merchant Talisman** halving Time Bell cost to `\$200` + `+15%` Night Market sale value) plus Night Shadow Auction `DeityRelic` lots, persisted via `workshopCharmMask` in `SaveSlotManager`.
 
-## Milestone 13: Quest Board & Journal Overhaul, Illustrated Compendium Book & Courtyard Hangouts ⏳
+## Milestone 13: Quest Board & Journal Overhaul, Illustrated Compendium Book & Courtyard Hangouts ✅
 > **Goal**: Elevate progression readability, turn the Compendium into an heirloom keepsake, lock expansion zones strictly behind exams, and add playful co-op social hangouts.
 
-- [ ] **Exam-Gated Progression Only (`ValleyZoneManager.cs`, `QuestManager.cs`)**:
-  - Remove standalone `LapidaryRank` gate bypasses so expansion zones (Riverbed, Snowy Peaks, Old Mine *Lao Keng*) unlock strictly upon completing their respective **Promotion Exam**, incorporating rank thresholds as an explicit step within each exam.
-- [ ] **Multi-Contract Co-op Quest Board & `[J]` Quest Journal Window (`QuestManager.cs`, `GameHUD.cs`, `GameMenuController.cs`)**:
-  - Interacting (`[E]`) with `QuestBoardStation` opens a cozy modal presenting `4–5` room-wide contracts spanning **Timed Rush Contracts**, **Quantitative / Rare Modifier Contracts**, and **Multi-Stage Chain Quests**; the co-op room can accept **`1–3` active contracts simultaneously**.
-  - Pressing **`[J]`** opens a full **Co-op Quest Journal Window** detailing active contracts, live countdown timers, chain stage progress, rewards, and pin/abandon controls (complementing a compact HUD pinned tracker).
-- [ ] **Illustrated Collector's Jade Compendium Book (`JadeCompendiumManager.cs`, `[C]`)**:
-  - Transform `CompendiumPanel` into a two-section hardcover book: **Page 1 (Field Bestiary)** displaying an interactive completion matrix of Origins × Rarities × Modifiers × Relics, and **Pages 2+ (3D Photo Gallery)** capturing lightweight `256×256` `RenderTexture` PNG snapshots (capped at ~30 featured entries per save slot) of sold & showcased masterpieces with origin, form, modifiers, and sale price.
-- [ ] **Courtyard Social Hangouts (`BazaarMirror.cs`, `StoneBasketballCourt.cs`, `CourtyardBenchSeat.cs`)**:
-  - **Proximity Dressing Mirror** beside `CuriositiesStall` powered by a `RenderTexture` mirror camera that renders strictly when a player is within `4.5m` (`0` FPS cost while exploring elsewhere).
-  - **Stone Basketball Hoop Court** in an open courtyard pocket with backboard, brass rim trigger, synced NGO scoreboard, emerald mini-firework celebration VFX on basket, and non-shattering throw rules inside the court zone.
-  - **Campfire Bench Sitting**: Press `[E]` on `CourtyardSeating` benches around `Campfire_Hearth` to sit smoothly with free camera look and synced seated avatar posture (`[Space]`/`[E]` to stand).
+- [x] **Exam-Gated Progression Only (`ValleyZoneManager.cs`, `QuestManager.cs`)**:
+  - Removed standalone `LapidaryRank` gate bypasses so expansion zones (*Hpakant Riverbed*, *Highland Mountain Quarry*, *Old Mine Lao Keng*) unlock strictly upon completing their respective **Promotion Exam** (`Exam I / II / III`), embedding each rank threshold (`Cutter` `\$1,200`, `MasterAppraiser` `\$4,500`, `JadeTycoon` `\$12,000`) directly as the 4th step inside the exam.
+- [x] **Multi-Contract Co-op Quest Board & `[J]` Quest Journal Window (`QuestManager.cs`, `GameMenuController.cs`, `PlayerInteraction.cs`, `SaveSlotManager.cs`)**:
+  - Interacting (`[E]`) with `QuestBoardStation` opens `QuestBoardPanel` (`MenuState.QuestBoard`) presenting `5` NGO-replicated room-wide contracts across **Timed Rush** (`180–270s`), **Specialty / Rare Modifier** (`1–3` qty or modifier requirement), and **3-Stage Chain Orders** (`Cut/Grind -> Carve/Polish -> Sell`); the co-op room can accept **`1–3` active contracts simultaneously**.
+  - Pressing **`[J]`** opens `QuestJournalPanel` (`MenuState.QuestJournal`) displaying detailed Promotion Exam steps + zone unlock target, all 3 active contract slots with live countdown timers/stage progress, **Pin to HUD**, **Abandon**, and HUD side-tracker toggle.
+- [x] **Illustrated Collector's Jade Compendium Book (`CompendiumPhotoStudio.cs`, `JadeCompendiumManager.cs`, `JadeTraderNPC.cs`, `TrophyShowcaseStation.cs`, `GameMenuController.cs`)**:
+  - Upgraded `CompendiumPanel` (`[C]`) into a paginated hardcover book with **Page 1 (Field Bestiary)** and **Pages 2+ (Masterpiece Photo Gallery)** (`6` cards per spread, up to `30` entries per save slot).
+  - Created off-world `CompendiumPhotoStudio` rendering lightweight `256×256` `RenderTexture` PNG snapshots to `Saves/Photos/<slotId>/` on scale sales and Trophy Showcase mounts, synced cleanly across NGO via scalar metadata without sending PNG bytes over the network.
+- [x] **Courtyard Social Hangouts (`BazaarMirror.cs`, `StoneBasketballCourt.cs`, `CourtyardBenchSeat.cs`, `PlayerMovement.cs`, `PlayerVisuals.cs`, `RockImpactBreaker.cs`, `JadeFireworkLauncher.cs`)**:
+  - **Proximity Dressing Mirror (`BazaarMirrorStation`)**: `512×768` `RenderTexture` reflection rendering strictly within `4.5m` (`0` GPU render cost outside range), surfacing local 3rd-person avatar and head/torso cosmetics in real time.
+  - **Stone Basketball Hoop Court (`StoneBasketballCourt`)**: Half-court pad at `(10.60, 0, -10.80)` with wooden backboard, octagonal brass rim, central trigger (`HoopRimTrigger`), synced NGO scoreboard + reset plaque (`[E]`), non-shatter court radius (`5.6m`), and emerald-gold mini-firework bursts (`SpawnMiniCelebrationBurst`).
+  - **Campfire Bench Sitting (`CourtyardBenchSeat`)**: `4` synced seats on `CourtyardSeating` around `Campfire_Hearth` (`[E]` to sit, mouse free-look, procedural seated leg/hip posture via `PlayerVisuals`, disconnect cleanup, `[Space]`/`[E]` to stand).
 
 ## Milestone 14: Performance Profiling & Unity 6 / URP / NGO Optimization Pass ⏳
 > **Goal**: Maximize frame pacing, GPU batching efficiency, and network bandwidth cleanliness across the completed valley.

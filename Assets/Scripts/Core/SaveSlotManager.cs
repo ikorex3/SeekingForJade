@@ -137,6 +137,23 @@ namespace SeekingForJade.Core
         }
 
         [Serializable]
+        public class SavedContractRecord
+        {
+            public int contractId;
+            public int category;
+            public string buyerName;
+            public CraftedForm requiredForm;
+            public JadeRarity minRarity;
+            public ushort requiredModifier;
+            public bool requireMirrorPolish;
+            public byte targetCount;
+            public byte currentCount;
+            public float timeRemaining;
+            public int bonusPercent;
+            public int flatBonusCash;
+        }
+
+        [Serializable]
         public class GameSaveData
         {
             public string slotId;
@@ -161,6 +178,9 @@ namespace SeekingForJade.Core
             public bool questAllExamsCompleted;
             public int questOrdersCompleted;
             public int questActiveOrderSeed;
+            public int questPinnedSlot;
+            public List<SavedContractRecord> questActiveContracts = new List<SavedContractRecord>();
+            public List<SavedContractRecord> questBoardContracts = new List<SavedContractRecord>();
             public bool zoneRiverbedUnlocked;
             public bool zoneQuarryUnlocked;
             public bool zoneLaoKengUnlocked;
@@ -171,6 +191,7 @@ namespace SeekingForJade.Core
             public int compendiumTotalTrophies;
             public int compendiumModifierMask;
             public int compendiumRelicMask;
+            public List<CompendiumGalleryEntry> compendiumGallery = new List<CompendiumGalleryEntry>();
             public float timeOfDay01 = 0.36f;
             public int curiositiesUnlockedMask;
             public int fireworkCharges;
@@ -298,8 +319,10 @@ namespace SeekingForJade.Core
             if (File.Exists(path))
             {
                 File.Delete(path);
+                CompendiumPhotoStudio.DeleteSlotPhotos(slotId);
                 return true;
             }
+            CompendiumPhotoStudio.DeleteSlotPhotos(slotId);
             return false;
         }
 
@@ -344,6 +367,11 @@ namespace SeekingForJade.Core
                     out ActiveSave.questOrdersCompleted,
                     out ActiveSave.questActiveOrderSeed
                 );
+                QuestManager.Instance.CaptureContractsSaveData(
+                    out ActiveSave.questActiveContracts,
+                    out ActiveSave.questBoardContracts,
+                    out ActiveSave.questPinnedSlot
+                );
             }
 
             if (ValleyZoneManager.Instance != null)
@@ -366,6 +394,7 @@ namespace SeekingForJade.Core
                     out ActiveSave.compendiumModifierMask,
                     out ActiveSave.compendiumRelicMask
                 );
+                ActiveSave.compendiumGallery = JadeCompendiumManager.Instance.CaptureGallerySaveData();
             }
 
             if (DayNightCycleManager.Instance != null)
@@ -482,6 +511,11 @@ namespace SeekingForJade.Core
                     ActiveSave.questOrdersCompleted,
                     ActiveSave.questActiveOrderSeed
                 );
+                QuestManager.Instance.ServerRestoreContracts(
+                    ActiveSave.questActiveContracts,
+                    ActiveSave.questBoardContracts,
+                    ActiveSave.questPinnedSlot
+                );
             }
 
             if (ValleyZoneManager.Instance != null)
@@ -504,6 +538,7 @@ namespace SeekingForJade.Core
                     ActiveSave.compendiumModifierMask,
                     ActiveSave.compendiumRelicMask
                 );
+                JadeCompendiumManager.Instance.ServerRestoreGallery(ActiveSave.compendiumGallery);
             }
 
             if (DayNightCycleManager.Instance != null && ActiveSave.timeOfDay01 > 0.001f)
@@ -602,6 +637,7 @@ namespace SeekingForJade.Core
         {
             ActiveSave = null;
             IsLoadingExistingSave = false;
+            CompendiumPhotoStudio.ClearMemoryCache();
         }
 
         public static string FormatPlayTime(float seconds)

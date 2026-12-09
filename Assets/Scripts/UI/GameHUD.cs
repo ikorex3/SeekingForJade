@@ -1739,8 +1739,8 @@ namespace SeekingForJade.UI
             questOrderBodyText.richText = true;
             questOrderBodyText.textWrappingMode = TextWrappingModes.Normal;
 
-            TextMeshProUGUI toggleHint = CreateTMPText(innerRt, "QuestHint", "[J] Hide Quest Tracker", 11.5f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Right);
-            toggleHint.text = FormatKeyBadges("[J] Hide Tracker");
+            TextMeshProUGUI toggleHint = CreateTMPText(innerRt, "QuestHint", "[J] Quest Journal", 11.5f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Right);
+            toggleHint.text = FormatKeyBadges("[J] Quest Journal");
             toggleHint.richText = true;
 
             questTrackerRoot.SetActive(false);

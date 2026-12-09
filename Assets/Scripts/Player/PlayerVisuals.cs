@@ -90,6 +90,11 @@ namespace SeekingForJade.Player
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Owner
         );
+        private readonly NetworkVariable<bool> netIsSeated = new(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
 
         // Animator parameter hashes
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
@@ -117,11 +122,19 @@ namespace SeekingForJade.Player
         // Cached humanoid bones for procedural LateUpdate pitch & emote overlays
         private Transform neckBone;
         private Transform headBone;
+        private Transform hipsBone;
         private Transform rightUpperArmBone;
         private Transform rightLowerArmBone;
         private Transform leftUpperArmBone;
         private Transform leftLowerArmBone;
+        private Transform leftUpperLegBone;
+        private Transform rightUpperLegBone;
+        private Transform leftLowerLegBone;
+        private Transform rightLowerLegBone;
         private Transform rightHandBone;
+        private Renderer[] cachedThirdPersonRenderers;
+        private Vector3 hipsBaseLocalPos;
+        private bool hipsBaseCached;
 
         // First-person viewmodel initial resting transforms
         private Vector3 fpBaseLocalPos;
@@ -206,15 +219,26 @@ namespace SeekingForJade.Player
             if (thirdPersonAvatar == null) return;
 
             avatarAnimator = thirdPersonAvatar.GetComponentInChildren<Animator>(true);
+            cachedThirdPersonRenderers = thirdPersonAvatar.GetComponentsInChildren<Renderer>(true);
             if (avatarAnimator != null && avatarAnimator.isHuman)
             {
                 neckBone = avatarAnimator.GetBoneTransform(HumanBodyBones.Neck);
                 headBone = avatarAnimator.GetBoneTransform(HumanBodyBones.Head);
+                hipsBone = avatarAnimator.GetBoneTransform(HumanBodyBones.Hips);
                 rightUpperArmBone = avatarAnimator.GetBoneTransform(HumanBodyBones.RightUpperArm);
                 rightLowerArmBone = avatarAnimator.GetBoneTransform(HumanBodyBones.RightLowerArm);
                 leftUpperArmBone = avatarAnimator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
                 leftLowerArmBone = avatarAnimator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                leftUpperLegBone = avatarAnimator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+                rightUpperLegBone = avatarAnimator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+                leftLowerLegBone = avatarAnimator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+                rightLowerLegBone = avatarAnimator.GetBoneTransform(HumanBodyBones.RightLowerLeg);
                 rightHandBone = avatarAnimator.GetBoneTransform(HumanBodyBones.RightHand);
+                if (hipsBone != null)
+                {
+                    hipsBaseLocalPos = hipsBone.localPosition;
+                    hipsBaseCached = true;
+                }
             }
 
             if (thirdPersonTorchRoot == null && rightHandBone != null)
@@ -338,7 +362,28 @@ namespace SeekingForJade.Player
                 }
             }
 
-            // 3. Orient visible third-person beam along the player's look direction
+            // 3. Procedural seated posture when sitting on Courtyard Campfire Benches
+            bool isSeatedNow = (IsOwner || !IsSpawned)
+                ? (playerMovement != null && playerMovement.IsSeated)
+                : netIsSeated.Value;
+            if (isSeatedNow)
+            {
+                Vector3 rightAxis = transform.right;
+                if (hipsBone != null && hipsBaseCached)
+                {
+                    hipsBone.localPosition = hipsBaseLocalPos + new Vector3(0f, -0.32f, 0f);
+                }
+                if (leftUpperLegBone != null) leftUpperLegBone.rotation = Quaternion.AngleAxis(-82f, rightAxis) * leftUpperLegBone.rotation;
+                if (rightUpperLegBone != null) rightUpperLegBone.rotation = Quaternion.AngleAxis(-82f, rightAxis) * rightUpperLegBone.rotation;
+                if (leftLowerLegBone != null) leftLowerLegBone.rotation = Quaternion.AngleAxis(82f, rightAxis) * leftLowerLegBone.rotation;
+                if (rightLowerLegBone != null) rightLowerLegBone.rotation = Quaternion.AngleAxis(82f, rightAxis) * rightLowerLegBone.rotation;
+            }
+            else if (hipsBone != null && hipsBaseCached && hipsBone.localPosition != hipsBaseLocalPos)
+            {
+                hipsBone.localPosition = hipsBaseLocalPos;
+            }
+
+            // 4. Orient visible third-person beam along the player's look direction
             if (lastTorchVisible)
             {
                 Vector3 aimDir = (Quaternion.AngleAxis(smoothedPitch, transform.right) * transform.forward).normalized;
@@ -413,6 +458,7 @@ namespace SeekingForJade.Player
             localIsWorking = (playerInteraction != null && playerInteraction.IsWorkingAtStation) ||
                              (IsOwner && ShopCameraController.IsInShopFocus);
 
+            bool targetSeated = playerMovement != null && playerMovement.IsSeated;
             if (IsSpawned && IsOwner)
             {
                 if (Mathf.Abs(netMoveX.Value - targetMoveX) > 0.02f) netMoveX.Value = targetMoveX;
@@ -423,6 +469,7 @@ namespace SeekingForJade.Player
                 if (netIsCarrying.Value != localIsCarrying) netIsCarrying.Value = localIsCarrying;
                 if (netIsWorking.Value != localIsWorking) netIsWorking.Value = localIsWorking;
                 if (Mathf.Abs(netLookPitch.Value - targetPitch) > 0.4f) netLookPitch.Value = targetPitch;
+                if (netIsSeated.Value != targetSeated) netIsSeated.Value = targetSeated;
             }
 
             UpdateFirstPersonHandsMotion(targetSpeed, targetGrounded, dt);
@@ -610,6 +657,43 @@ namespace SeekingForJade.Player
             if (IsOwner)
             {
                 RequestPlayEmoteServerRpc(emote);
+            }
+        }
+
+        public void BeginMirrorCapture(out bool prevHandsActive)
+        {
+            prevHandsActive = firstPersonHands != null && firstPersonHands.activeSelf;
+            if (firstPersonHands != null) firstPersonHands.SetActive(false);
+
+            if (cachedThirdPersonRenderers != null)
+            {
+                for (int i = 0; i < cachedThirdPersonRenderers.Length; i++)
+                {
+                    if (cachedThirdPersonRenderers[i] != null)
+                    {
+                        cachedThirdPersonRenderers[i].shadowCastingMode = ShadowCastingMode.On;
+                        cachedThirdPersonRenderers[i].enabled = true;
+                    }
+                }
+            }
+        }
+
+        public void EndMirrorCapture(bool prevHandsActive)
+        {
+            if (firstPersonHands != null && (IsOwner || !IsSpawned))
+            {
+                firstPersonHands.SetActive(prevHandsActive);
+            }
+
+            if (cachedThirdPersonRenderers != null && !forcePreviewThirdPerson && (IsOwner || !IsSpawned))
+            {
+                for (int i = 0; i < cachedThirdPersonRenderers.Length; i++)
+                {
+                    if (cachedThirdPersonRenderers[i] != null)
+                    {
+                        cachedThirdPersonRenderers[i].shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                    }
+                }
             }
         }
 

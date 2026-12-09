@@ -52,6 +52,12 @@ namespace SeekingForJade.Jade
 
             if (hasBroken || !isArmed || rock.IsSliced) return;
 
+            if (SeekingForJade.Environment.StoneBasketballCourt.IsInsideNonShatterCourt(transform.position))
+            {
+                isArmed = false;
+                return;
+            }
+
             float impactSpeed = collision.relativeVelocity.magnitude;
 
             if (impactSpeed >= minImpactVelocity && collision.contactCount > 0)
