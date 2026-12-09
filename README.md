@@ -44,7 +44,7 @@
 | **Milestone 10** | ✅ Complete | Valley QA (Trimmed Z2/Z3 Bridges, `33/33` Tree Colliders, `0` Bad Colliders & Calibrated Lanterns), 4-Biome Micro-Dressing & Dedicated Animated `AppraisalSideCounter` |
 | **Milestone 11** | ✅ Complete | Expanded 6-Form Carving Workshop (+ Flawed Failure), Stackable Jade Modifiers, 8 Rarities, 6 Origins & Relics of the Jade Deity (Trophy Auras) |
 | **Milestone 12** | ✅ Complete | Rare Tiered/Timed Hotspots, Temporary Motherlodes, Elemental World Events & Charm/Night-Auction Gold Sinks |
-| **Milestone 13** | ⏳ Planned | Exam-Only Zone Unlocks, 1–3 Shared Contracts + `[J]` Journal, Photo Compendium Book, Mirror, Stone Basketball & Benches |
+| **Milestone 13** | ✅ Complete | Exam-Only Zone Unlocks, 1–3 Shared Contracts + `[J]` Journal, Photo Compendium Book, Mirror, Stone Basketball & Benches |
 | **Milestone 14** | ⏳ Planned | Performance Audit: Static Mesh Batching, Shadow/Light Culling, Zero-GC Loops & NGO Bandwidth Tuning |
 
 ---
@@ -60,11 +60,11 @@
 | :--- | :--- |
 | **`[W] [A] [S] [D]`** | Move |
 | **`[Space]` / `[Shift]`** | Jump / Sprint |
-| **`[E]` / `[Hold E]`** | Interact / Open Close-Up Shop Camera (Stall & Upgrade Bench) / Mount & Collect at Stations / **Hold `[E]`** to Grind, Drill, or Buff / Bid in VIP Auction / **Hand Off or Swap rock with another player** |
+| **`[E]` / `[Hold E]`** | Interact / Open Close-Up Shop Camera (Stall & Upgrade Bench) / Open **Guild Contract Board** / Sit on **Campfire Benches** / Reset **Basketball Scoreboard** / Mount & Collect at Stations / **Hold `[E]`** to Grind, Drill, or Buff / Bid in VIP Auction / **Hand Off or Swap rock with another player** |
 | **`[A]`/`[D]` / `[L-Click]` / `[Q]`** | Inside Close-Up Shop Focus: Switch Lot (`[A]`/`[D]`/Scroll), Rotate Boulder `360°` (`[L-Click]` drag), Haggle Price (`[H]`), Buy Boulder (`[B]`), Exit Focus (`[Q]`/`[R-Click]`/`[Esc]`) |
-| **`[R]`** (or **`[Space]`** on Lathe) | Talk to Master Chen (`[R]`) / Strike Carving Lathe chisel pass (`[Space]`) / Cycle 6 Carving Lathe blueprints (`[R]`) / **Cycle Upgrade Catalogue or Refresh Quest Board Contract (`[R]`)** |
-| **`[H]` / `[J]`** | **Haggle** with Master Chen in Close-Up Shop Focus (`[H]`) / Toggle **Quest & Co-op Order Tracker** (`[J]`) |
-| **`[G]` / `[1–4]` / `[C]`** | Open Co-op Emote Bar (`[G]`) and trigger Wave, Point, Applaud, or Celebrate / **Open Collector's Jade Compendium (`[C]`)** |
+| **`[R]`** (or **`[Space]`** on Lathe) | Talk to Master Chen (`[R]`) / Strike Carving Lathe chisel pass (`[Space]`) / Cycle 6 Carving Lathe blueprints (`[R]`) / **Cycle Upgrade Catalogue or Refresh Contract Board (`[R]`)** |
+| **`[H]` / `[J]`** | **Haggle** with Master Chen in Close-Up Shop Focus (`[H]`) / Open **Co-op Quest Journal Window** (`[J]`) |
+| **`[G]` / `[1–4]` / `[C]`** | Open Co-op Emote Bar (`[G]`) and trigger Wave, Point, Applaud, or Celebrate / **Open Illustrated Compendium Book (`[C]`)** |
 | **`[X]` / `[N]` / `[K]` / `[U]`** | **Curiosities Toys & Cosmetics**: Cycle Size Elixirs (`[X]`), Toggle `85m` Vivox Megaphone (`[N]`), Launch Jade Firework (`[K]`), Cycle Artisan Costume (`[U]`) |
 | **`[E]` / `[R]` / `[B]` (Handcart)** | Load Boulder / Push Cart (`[E]`), Unload Top Boulder (`[R]`), Hop In/Out when Shrunken `0.45x` (`[B]`) |
 | **`[M]`** | Mute / Unmute Vivox microphone (Open Mic default) |

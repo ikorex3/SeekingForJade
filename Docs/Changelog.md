@@ -2,6 +2,19 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-09] - Milestone 13: Quest Board & Journal Overhaul, Illustrated Compendium Book & Courtyard Hangouts
+**Branch**: `fannulain-branch`
+- **Exam-Only Zone Unlocks & Multi-Contract Co-op Quests (`ValleyZoneManager.cs`, `QuestManager.cs`, `GameMenuController.cs`, `PlayerInteraction.cs`, `SaveSlotManager.cs`)**:
+  - Removed standalone rank unlock bypasses in `ValleyZoneManager` so expansion zones unlock strictly upon finishing Promotion Exams I–III, adding each required rank (`Cutter`, `MasterAppraiser`, `JadeTycoon`) as the 4th explicit requirement step inside `QuestManager`.
+  - Replaced single-order cycling with 5 NGO-replicated `QuestContractState` board offers (`TimedRush`, `RareModifier`, `ChainOrder`) and up to 3 simultaneous active room contracts synced across peers, complete with `1.0s` rush countdowns, multi-stage chain progression (`Cut/Grind -> Carve/Polish -> Sell`), full `QuestBoardPanel` (`[E]`), and `[J]` `QuestJournalPanel` (with Pin/Abandon & HUD tracker toggle).
+- **Illustrated Compendium Hardcover Book & 3D Photo Studio (`CompendiumPhotoStudio.cs`, `JadeCompendiumManager.cs`, `JadeTraderNPC.cs`, `TrophyShowcaseStation.cs`, `GameMenuController.cs`)**:
+  - Added off-world `CompendiumPhotoStudio` capturing/caching `256×256` `RenderTexture` PNG snapshots to `Saves/Photos/<slotId>/` whenever exposed jade is sold on Master Chen's scale or mounted on `TrophyShowcaseStation` (up to `30` featured entries per slot, synced via scalar metadata without sending PNG bytes over NGO).
+  - Transformed `[C]` `CompendiumPanel` into a two-section book (`Page 1` Field Bestiary matrix + `Pages 2+` 6-card `RawImage` Photo Gallery spreads with page navigation).
+- **Courtyard Social Hangouts (`BazaarMirror.cs`, `StoneBasketballCourt.cs`, `CourtyardBenchSeat.cs`, `PlayerMovement.cs`, `PlayerVisuals.cs`, `RockImpactBreaker.cs`, `JadeFireworkLauncher.cs`, `SampleScene.unity`)**:
+  - Built `BazaarMirrorStation` beside `CuriositiesStall` with proximity-gated `512×768` `RenderTexture` capture (`<= 4.5m`, `0` cost beyond `4.5m`) and temporary mirror avatar capture helpers on `PlayerVisuals`.
+  - Built `StoneBasketballCourt` (`(10.60, 0, -10.80)`) with backboard, octagonal brass rim, `HoopRimTrigger`, NGO scoreboard + reset plaque, `5.6m` non-shattering throw guard in `RockImpactBreaker`, and `JadeFireworkLauncher.SpawnMiniCelebrationBurst` celebration bursts.
+  - Added 4-seat `CourtyardBenchSeat` around `Campfire_Hearth` supporting seated free-look (`PlayerMovement`), procedural seated leg/hip pose (`PlayerVisuals`), disconnect cleanup, and `[Space / E]` stand-up exit.
+
 ### [2026-12-09] - Milestone 12: Living Valley Events, Tiered Hotspots & Strategic Gold Sinks
 **Branch**: `fannulain-branch`
 - **Timed & Rarity-Tiered Hotspots (`MiningHotspotManager.cs`, `MiningPile.cs`, `ProceduralRock.cs`)**:
