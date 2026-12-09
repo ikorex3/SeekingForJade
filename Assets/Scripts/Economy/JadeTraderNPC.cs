@@ -546,6 +546,17 @@ namespace SeekingForJade.Economy
             CollectScaleRocks(scaleRockBuffer);
             QuestManager.Instance?.ServerEvaluateScaleSale(scaleRockBuffer, sellerClientId);
 
+            PlayerProgression sellerProg = IsSpawned
+                ? PlayerProgression.GetForClient(sellerClientId)
+                : PlayerProgression.LocalInstance;
+            float appraisalMult = sellerProg != null ? sellerProg.GetAppraisalMultiplier() : 1.0f;
+            int trophyBonusPct = TrophyShowcaseStation.GetActivePrestigeBonusPercent();
+            int relicBonusPct = TrophyShowcaseStation.GetRelicAppraisalBonusPercent();
+            bool isNight = SeekingForJade.Environment.DayNightCycleManager.Instance != null &&
+                           SeekingForJade.Environment.DayNightCycleManager.Instance.IsNightMarketActive;
+            int charmBonusPct = WorkshopUpgradeStation.GetCharmAppraisalBonusPercent(isNight);
+            appraisalMult += (trophyBonusPct + relicBonusPct + charmBonusPct) / 100f;
+
             int rawSubtotal = 0;
             foreach (var rock in scaleRockBuffer)
             {
@@ -553,6 +564,11 @@ namespace SeekingForJade.Economy
 
                 JadeCompendiumManager.Instance?.ServerRecordRockDiscovery(rock, true);
                 int value = rock.GetEstimatedValue();
+                JadeCompendiumManager.Instance?.ServerRecordGalleryMasterpiece(
+                    rock,
+                    Mathf.Max(1, Mathf.RoundToInt(value * appraisalMult)),
+                    isShowcased: false
+                );
                 rawSubtotal += value;
                 count++;
                 if (JadeRarityUtility.IsAtLeast(rock.Quality.rarity, JadeRarity.Lavender)) foundHighTierJade = true;
@@ -590,18 +606,6 @@ namespace SeekingForJade.Economy
 
             if (rawSubtotal > 0)
             {
-                PlayerProgression sellerProg = IsSpawned
-                    ? PlayerProgression.GetForClient(sellerClientId)
-                    : PlayerProgression.LocalInstance;
-
-                float appraisalMult = sellerProg != null ? sellerProg.GetAppraisalMultiplier() : 1.0f;
-                int trophyBonusPct = TrophyShowcaseStation.GetActivePrestigeBonusPercent();
-                int relicBonusPct = TrophyShowcaseStation.GetRelicAppraisalBonusPercent();
-                bool isNight = SeekingForJade.Environment.DayNightCycleManager.Instance != null &&
-                               SeekingForJade.Environment.DayNightCycleManager.Instance.IsNightMarketActive;
-                int charmBonusPct = WorkshopUpgradeStation.GetCharmAppraisalBonusPercent(isNight);
-                appraisalMult += (trophyBonusPct + relicBonusPct + charmBonusPct) / 100f;
-
                 rankBonusPct = (sellerProg != null ? sellerProg.GetAppraisalBonusPercent() : 0) + trophyBonusPct + relicBonusPct + charmBonusPct;
                 totalEarnings = Mathf.Max(1, Mathf.RoundToInt(rawSubtotal * appraisalMult));
 

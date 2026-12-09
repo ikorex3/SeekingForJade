@@ -310,10 +310,12 @@ namespace SeekingForJade.Economy
                 if (!player.ServerConsumeCarriedRock(out ProceduralRock carried) || carried == null || !carried.HasExposedJade) return;
 
                 RockNetworkState state = carried.CaptureNetworkState();
+                int estPrice = carried.GetEstimatedValue();
                 state.IsMarketDisplay = false;
                 Destroy(carried.gameObject);
                 ServerSetSlotState(slotIndex, state);
                 JadeCompendiumManager.Instance?.ServerRecordTrophyMounted();
+                JadeCompendiumManager.Instance?.ServerRecordGalleryMasterpiece(state, estPrice, isShowcased: true);
                 NotifyTrophyEventLocal(slotIndex, state, mounted: true);
             }
             else if (localSlots[slotIndex].IsInitialized)
@@ -349,6 +351,7 @@ namespace SeekingForJade.Economy
             }
 
             RockNetworkState captured = carried.CaptureNetworkState();
+            int estPrice = carried.GetEstimatedValue();
             captured.IsMarketDisplay = false;
             captured.MarketPrice = 0;
 
@@ -363,6 +366,7 @@ namespace SeekingForJade.Economy
 
             ServerSetSlotState(slotIndex, captured);
             JadeCompendiumManager.Instance?.ServerRecordTrophyMounted();
+            JadeCompendiumManager.Instance?.ServerRecordGalleryMasterpiece(captured, estPrice, isShowcased: true);
             BroadcastTrophyMountedClientRpc(slotIndex, FormatSlotTitle(captured), GetTotalPrestigeBonusPercent());
         }
 
