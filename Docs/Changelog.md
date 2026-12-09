@@ -2,6 +2,17 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-09] - Milestone 13 (QA Polish): UI Badge Unification, Live Mirror Camera, Court Collider & Photo Gallery Fix
+**Branch**: `fannulain-branch`
+- **Quest Board & Quest Journal UI Unification (`GameMenuController.cs`, `GameHUD.cs`)**:
+  - Unified category badge pills (`CreateCategoryBadgePill` `146×34`) and action buttons (`122×38`) across both `QuestBoardPanel` and `QuestJournalPanel`, fixed washed-out `disabledColor` on the `Pinned` state button, removed redundant prefix tags in journal headers, and updated the HUD tracker footer prompt to `[J] Quest Journal`.
+- **Dressing Mirror Reflection & Basketball Court Collider/Scoreboard Fix (`BazaarMirror.cs`, `SampleScene.unity`)**:
+  - Repositioned `MirrorCamera` cleanly in front of `MirrorSurfaceQuad` (`+anchor.forward * 0.08f`), temporarily disabled the surface renderer during mirror capture, bound URP `_BaseMap` UV scale/offset `(-1, 1) / (1, 0)`, and switched `ClearFlags` to `Skybox` so real-time reflections display the player avatar & courtyard properly.
+  - Replaced the inflated `CapsuleCollider` on `StoneBasketballCourt/CourtPad` with a flush convex `MeshCollider` (`topY = 0.075m`) and shortened `ScoreboardPost` (`Y = 0..0.88m`, tucked `Z = -2.07m`) below `ScoreboardPlaque` with forward-offset `ScoreboardText` so zero clipping occurs.
+- **Compendium Photo Gallery Layout & Studio Render Fix (`GameMenuController.cs`, `CompendiumPhotoStudio.cs`)**:
+  - Locked `CompendiumPanel` (`1160×680`), page containers (`520px`), spread columns (`512px`), and `PhotoCard_0..5` (`152px`) inside `128×128` gold-framed `RawImage` thumbnails so cards never overflow onto navigation buttons.
+  - Switched temporary studio capture cleanup in `CompendiumPhotoStudio` to `DestroyImmediate` (preventing same-frame ghost occlusion across batch renders), applied `_BaseColor` tint when falling back to `M_Jade_Internal.mat`, calibrated studio lights (`3.2f` / `1.8–2.6f`), tightened 3/4 camera framing, and bumped cached portrait prefix to `v3_`.
+
 ### [2026-12-09] - Milestone 13: Quest Board & Journal Overhaul, Illustrated Compendium Book & Courtyard Hangouts
 **Branch**: `fannulain-branch`
 - **Exam-Only Zone Unlocks & Multi-Contract Co-op Quests (`ValleyZoneManager.cs`, `QuestManager.cs`, `GameMenuController.cs`, `PlayerInteraction.cs`, `SaveSlotManager.cs`)**:
