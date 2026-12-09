@@ -41,6 +41,7 @@ namespace SeekingForJade.Economy
     public static class CompendiumPhotoStudio
     {
         public const int PortraitResolution = 256;
+        private const string PortraitFilePrefix = "v3_";
 
         private static readonly Vector3 StudioAnchorPos = new Vector3(0f, -120f, 0f);
         private static readonly Color VelvetBackdropColor = new Color(0.063f, 0.106f, 0.086f, 1f);
@@ -88,7 +89,7 @@ namespace SeekingForJade.Economy
                 return cached;
             }
 
-            string fileName = string.IsNullOrEmpty(entry.photoFileName) ? $"{entry.entryId}.png" : entry.photoFileName;
+            string fileName = PortraitFilePrefix + (string.IsNullOrEmpty(entry.photoFileName) ? $"{entry.entryId}.png" : entry.photoFileName);
             string dir = GetSlotPhotoDirectory(slotFolder);
             string fullPath = Path.Combine(dir, fileName);
 
@@ -184,6 +185,7 @@ namespace SeekingForJade.Economy
                     IsPositiveSide = entry.isPositiveSide
                 };
 
+                bool tintMat0 = isSolidJade;
                 if (isSolidJade)
                 {
                     mf.sharedMesh = LapidaryMeshGenerator.GenerateForForm(entry.form, entry.relicType);
@@ -197,31 +199,33 @@ namespace SeekingForJade.Economy
                         : null;
                     Material crustMat = data != null && data.crustMaterial != null ? data.crustMaterial : jadeMat;
                     mr.sharedMaterial = crustMat;
+                    tintMat0 = crustMat == jadeMat;
 
                     if (entry.isSliced && entry.sliceLocalNormal != Vector3.zero)
                     {
                         MeshSlicer.SliceSingleSideLocal(subject, entry.sliceLocalPoint, entry.sliceLocalNormal, jadeMat, entry.isPositiveSide);
                         if (subject.TryGetComponent<Collider>(out var col))
                         {
-                            UnityEngine.Object.Destroy(col);
+                            UnityEngine.Object.DestroyImmediate(col);
                         }
                     }
                 }
 
                 MaterialPropertyBlock block = new MaterialPropertyBlock();
-                ProceduralRock.ApplyJadeMaterialProperties(mr, 0, state, setBaseColor: isSolidJade, block);
+                ProceduralRock.ApplyJadeMaterialProperties(mr, 0, state, setBaseColor: tintMat0, block);
                 if (!isSolidJade && mr.sharedMaterials != null && mr.sharedMaterials.Length > 1)
                 {
                     ProceduralRock.ApplyJadeMaterialProperties(mr, 1, state, setBaseColor: true, block);
                 }
 
-                // Frame subject bounds cleanly
+                // Tighter 3/4 studio framing so pieces fill 70-80% of the portrait cleanly
                 Bounds bounds = mr.bounds;
                 Vector3 center = bounds.center;
-                float radius = Mathf.Max(0.28f, bounds.extents.magnitude);
-                float dist = radius / Mathf.Tan(15f * Mathf.Deg2Rad) * 1.18f;
+                float maxExtent = Mathf.Max(bounds.extents.x, bounds.extents.y, bounds.extents.z);
+                float radius = Mathf.Max(0.16f, maxExtent);
+                float dist = Mathf.Max(0.45f, (radius / Mathf.Tan(15f * Mathf.Deg2Rad)) * 1.25f);
 
-                camObj.transform.position = center + new Vector3(0.18f, 0.28f, -1f).normalized * dist;
+                camObj.transform.position = center + new Vector3(0.26f, 0.34f, -1f).normalized * dist;
                 camObj.transform.LookAt(center, Vector3.up);
 
                 Camera cam = camObj.AddComponent<Camera>();
@@ -238,7 +242,7 @@ namespace SeekingForJade.Economy
                 Light keyLight = keyLightObj.AddComponent<Light>();
                 keyLight.type = LightType.Point;
                 keyLight.range = 8f;
-                keyLight.intensity = 6.5f;
+                keyLight.intensity = 3.2f;
                 keyLight.color = new Color(1.0f, 0.96f, 0.88f, 1f);
                 keyLight.shadows = LightShadows.None;
 
@@ -246,7 +250,7 @@ namespace SeekingForJade.Economy
                 Light rimLight = rimLightObj.AddComponent<Light>();
                 rimLight.type = LightType.Point;
                 rimLight.range = 7f;
-                rimLight.intensity = entry.relicType != JadeDeityRelic.None ? 5.2f : 3.4f;
+                rimLight.intensity = entry.relicType != JadeDeityRelic.None ? 2.6f : 1.8f;
                 rimLight.color = entry.relicType != JadeDeityRelic.None
                     ? JadeRelicUtility.GetAuraLightColor(entry.relicType)
                     : new Color(0.45f, 0.92f, 0.72f, 1f);
@@ -272,12 +276,15 @@ namespace SeekingForJade.Economy
             }
             finally
             {
-                if (rt != null) rt.Release();
-                UnityEngine.Object.Destroy(rt);
-                UnityEngine.Object.Destroy(camObj);
-                UnityEngine.Object.Destroy(keyLightObj);
-                UnityEngine.Object.Destroy(rimLightObj);
-                UnityEngine.Object.Destroy(subject);
+                if (rt != null)
+                {
+                    rt.Release();
+                    UnityEngine.Object.DestroyImmediate(rt);
+                }
+                if (camObj != null) UnityEngine.Object.DestroyImmediate(camObj);
+                if (keyLightObj != null) UnityEngine.Object.DestroyImmediate(keyLightObj);
+                if (rimLightObj != null) UnityEngine.Object.DestroyImmediate(rimLightObj);
+                if (subject != null) UnityEngine.Object.DestroyImmediate(subject);
             }
         }
 
