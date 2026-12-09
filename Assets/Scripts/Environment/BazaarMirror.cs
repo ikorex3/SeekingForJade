@@ -93,10 +93,12 @@ namespace SeekingForJade.Environment
                 }
                 runtimeMirrorMat.SetTexture("_BaseMap", mirrorRt);
                 runtimeMirrorMat.SetTexture("_MainTex", mirrorRt);
-                runtimeMirrorMat.SetColor("_BaseColor", new Color(0.88f, 0.94f, 0.91f, 1f));
-                // Flip U axis so camera output reads as a natural mirror reflection
+                // Flip U axis in URP Unlit (_BaseMap) and legacy shader properties for natural mirror reflection
+                runtimeMirrorMat.SetTextureScale("_BaseMap", new Vector2(-1f, 1f));
+                runtimeMirrorMat.SetTextureOffset("_BaseMap", new Vector2(1f, 0f));
                 runtimeMirrorMat.mainTextureScale = new Vector2(-1f, 1f);
                 runtimeMirrorMat.mainTextureOffset = new Vector2(1f, 0f);
+                runtimeMirrorMat.SetColor("_BaseColor", Color.white);
                 mirrorSurfaceRenderer.sharedMaterial = runtimeMirrorMat;
             }
         }
@@ -142,15 +144,22 @@ namespace SeekingForJade.Environment
             EnsureRenderTextureAndMaterial();
 
             float playerScale = cachedLocalToys != null ? cachedLocalToys.CurrentScale : 1f;
-            float targetHeight = 1.05f * playerScale;
+            float camHeight = Mathf.Clamp(1.18f * playerScale, 0.72f, 1.48f);
+            float targetHeight = 1.02f * playerScale;
             Vector3 lookTarget = playerPos + Vector3.up * targetHeight;
 
-            Vector3 camOrigin = anchor.position + Vector3.up * 1.15f - anchor.forward * 0.22f;
+            // Place mirrorCamera cleanly IN FRONT of MirrorSurfaceQuad (+anchor.forward) so MirrorBacking never blocks it
+            Vector3 camOrigin = anchor.position + Vector3.up * camHeight + anchor.forward * 0.08f;
             mirrorCamera.transform.position = camOrigin;
             mirrorCamera.transform.LookAt(lookTarget, Vector3.up);
-            mirrorCamera.fieldOfView = Mathf.Clamp(42f / Mathf.Max(0.6f, playerScale * 0.9f), 28f, 52f);
+            mirrorCamera.clearFlags = CameraClearFlags.Skybox;
+            mirrorCamera.nearClipPlane = 0.05f;
+            mirrorCamera.farClipPlane = 45f;
+            mirrorCamera.fieldOfView = Mathf.Clamp(48f / Mathf.Max(0.75f, playerScale * 0.9f), 34f, 56f);
 
             bool prevHands = false;
+            bool prevMirrorSurface = mirrorSurfaceRenderer.enabled;
+            mirrorSurfaceRenderer.enabled = false;
             if (cachedLocalVisuals != null)
             {
                 cachedLocalVisuals.BeginMirrorCapture(out prevHands);
@@ -162,6 +171,7 @@ namespace SeekingForJade.Environment
             }
             finally
             {
+                mirrorSurfaceRenderer.enabled = prevMirrorSurface;
                 if (cachedLocalVisuals != null)
                 {
                     cachedLocalVisuals.EndMirrorCapture(prevHands);
