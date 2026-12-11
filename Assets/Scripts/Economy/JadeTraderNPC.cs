@@ -35,7 +35,7 @@ namespace SeekingForJade.Economy
 
         private ProceduralRock[] activeDisplayRocks;
         private float[] restockTimers;
-        private const float RESTOCK_DELAY = 12f;
+        private const float RESTOCK_DELAY = 45f;
 
         private readonly HashSet<ProceduralRock> scaleRockBuffer = new();
         private readonly Collider[] scaleOverlapBuffer = new Collider[32];
@@ -152,9 +152,23 @@ namespace SeekingForJade.Economy
             Transform slot = displaySlots[slotIndex];
             if (slot == null) return;
 
-            int catIdx = slotIndex % availableBoulders.Length;
+            int progressionTier = GetCurrentMarketProgressionTier();
+            int maxCatIndex = progressionTier switch
+            {
+                0 => Mathf.Min(2, availableBoulders.Length), // Apprentice: starter River / White Salt only
+                1 => Mathf.Min(3, availableBoulders.Length), // Cutter: adds Tape / Mountain
+                2 => Mathf.Min(4, availableBoulders.Length), // Master: adds Mo-Sha
+                _ => availableBoulders.Length
+            };
+
+            int catIdx = slotIndex % Mathf.Max(1, maxCatIndex);
             RockData data = availableBoulders[catIdx];
             int price = (boulderPrices != null && catIdx < boulderPrices.Length) ? boulderPrices[catIdx] : 200;
+            bool isApprenticeMysterySlot = progressionTier == 0 && slotIndex == displaySlots.Length - 1;
+            if (progressionTier == 0)
+            {
+                price = isApprenticeMysterySlot ? 160 : (slotIndex <= 1 ? 65 : 110);
+            }
 
             int seed = UnityEngine.Random.Range(100000, 999999);
             GameObject rockObj = ProceduralRockGenerator.CreateRockGameObject(data, seed, slot.position);
@@ -162,9 +176,47 @@ namespace SeekingForJade.Economy
 
             if (rockObj.TryGetComponent<ProceduralRock>(out var rock))
             {
+                if (isApprenticeMysterySlot)
+                {
+                    // Mystery tape-wrapped lot gets a +1 rarity nudge so blind gambling has real upside
+                    rock.ServerApplyHotspotBonus(raritySteps: 1, extraValueMultiplier: 1.15f, extraModifierLuck: 0.15f, guaranteeModifier: false);
+                }
+
+                JadeRarity maxRarity = progressionTier switch
+                {
+                    0 => isApprenticeMysterySlot ? JadeRarity.IceWhite : JadeRarity.AppleGreen,
+                    1 => JadeRarity.Lavender,
+                    2 => JadeRarity.ImperialGlass,
+                    _ => JadeRarity.CelestialEmerald
+                };
+                float maxWeight = progressionTier switch
+                {
+                    0 => isApprenticeMysterySlot ? 5.2f : 4.5f,
+                    1 => 7.0f,
+                    2 => 9.5f,
+                    _ => 13.0f
+                };
+                rock.ServerClampToProgressionCap(maxRarity, maxWeight);
+                if (isApprenticeMysterySlot)
+                {
+                    // Mystery high-tier candidate is tape-wrapped so players can't free X-ray it on Day 1
+                    rock.SetTapeWrapped(true);
+                }
                 rock.SetMarketDisplay(true, price);
                 activeDisplayRocks[slotIndex] = rock;
             }
+        }
+
+        private static int GetCurrentMarketProgressionTier()
+        {
+            var vz = SeekingForJade.Environment.ValleyZoneManager.Instance;
+            if (vz != null)
+            {
+                if (vz.IsZoneUnlocked(SeekingForJade.Environment.ValleyZoneId.OldMineLaoKeng)) return 3;
+                if (vz.IsZoneUnlocked(SeekingForJade.Environment.ValleyZoneId.HighlandMountainQuarry)) return 2;
+                if (vz.IsZoneUnlocked(SeekingForJade.Environment.ValleyZoneId.HpakantRiverbed)) return 1;
+            }
+            return 0;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
@@ -232,10 +284,12 @@ namespace SeekingForJade.Economy
                     $"Good eye! That {stoneName} is yours for ${price:N0}. Take it to the saw or inspect it closely!",
                     BuildClientRpcParams(buyerClientId)
                 );
+                NotifyTutorialTradeClientRpc(false, BuildClientRpcParams(buyerClientId));
             }
             else
             {
                 merchantAnimator?.TriggerReaction(TraderAnimReaction.Greet);
+                SeekingForJade.Core.TutorialManager.Instance?.NotifyTraderRockBought();
             }
 
             return true;
@@ -503,6 +557,7 @@ namespace SeekingForJade.Economy
                         methodMsg = $"Clean work! Paid ${totalEarnings:N0} for {count} precision-cut jade piece{(count > 1 ? "s" : "")}{rankNote}!";
                     }
                     ShowTraderDialogueClientRpc(methodMsg, BuildClientRpcParams(sellerClientId));
+                    NotifyTutorialTradeClientRpc(true, BuildClientRpcParams(sellerClientId));
                 }
             }
             else
@@ -976,6 +1031,19 @@ namespace SeekingForJade.Economy
         private void ShowTraderDialogueClientRpc(string message, ClientRpcParams rpcParams = default)
         {
             GameHUD.EnsureExists().ShowDialogue("Master Chen · Jade Merchant", message, 6.5f);
+        }
+
+        [ClientRpc]
+        private void NotifyTutorialTradeClientRpc(bool isSale, ClientRpcParams rpcParams = default)
+        {
+            if (isSale)
+            {
+                SeekingForJade.Core.TutorialManager.Instance?.NotifyJadeSold();
+            }
+            else
+            {
+                SeekingForJade.Core.TutorialManager.Instance?.NotifyTraderRockBought();
+            }
         }
     }
 }

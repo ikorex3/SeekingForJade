@@ -15,13 +15,17 @@ namespace SeekingForJade.Economy
         LuckyCicadaCharm = 4,
         LeylineCompassCharm = 5,
         EclipseDragonAmulet = 6,
-        MoonlitMerchantTalisman = 7
+        MoonlitMerchantTalisman = 7,
+        StationWindowGrinder = 8,
+        StationBuffingWheel = 9,
+        StationCoreDrill = 10,
+        StationCarvingLathe = 11
     }
 
     [RequireComponent(typeof(NetworkObject))]
     public class WorkshopUpgradeStation : NetworkBehaviour
     {
-        public const int TotalCatalogCount = 8;
+        public const int TotalCatalogCount = 12;
 
         public static WorkshopUpgradeStation Instance { get; private set; }
 
@@ -33,8 +37,14 @@ namespace SeekingForJade.Economy
 
         [Header("Upgrade Pricing")]
         [SerializeField] private int uvTorchCost = 450;
-        [SerializeField] private int laserWireSawCost = 950;
-        [SerializeField] private int hydraulicClampsCost = 1400;
+        [SerializeField] private int laserWireSawCost = 1100;
+        [SerializeField] private int hydraulicClampsCost = 1600;
+
+        [Header("Unlockable Workstation Pricing")]
+        [SerializeField] private int windowGrinderCost = 250;
+        [SerializeField] private int buffingWheelCost = 500;
+        [SerializeField] private int coreDrillCost = 900;
+        [SerializeField] private int carvingLatheCost = 1400;
 
         [Header("Bench Charm & Talisman Pricing")]
         [SerializeField] private int appraiserSealCost = 2200;
@@ -102,6 +112,15 @@ namespace SeekingForJade.Economy
         public static bool HasLeylineCompassCharm => Instance != null && Instance.IsOwned(WorkshopUpgradeType.LeylineCompassCharm);
         public static bool HasEclipseDragonAmulet => Instance != null && Instance.IsOwned(WorkshopUpgradeType.EclipseDragonAmulet);
         public static bool HasMoonlitMerchantTalisman => Instance != null && Instance.IsOwned(WorkshopUpgradeType.MoonlitMerchantTalisman);
+
+        private static bool IsStandaloneTutorialUnlocked =>
+            SeekingForJade.Core.TutorialManager.Instance != null &&
+            SeekingForJade.Core.TutorialManager.Instance.IsStandaloneTutorialMode;
+
+        public static bool HasWindowGrinder => IsStandaloneTutorialUnlocked || (Instance != null && Instance.IsOwned(WorkshopUpgradeType.StationWindowGrinder));
+        public static bool HasBuffingWheel => IsStandaloneTutorialUnlocked || (Instance != null && Instance.IsOwned(WorkshopUpgradeType.StationBuffingWheel));
+        public static bool HasCoreDrill => IsStandaloneTutorialUnlocked || (Instance != null && Instance.IsOwned(WorkshopUpgradeType.StationCoreDrill));
+        public static bool HasCarvingLathe => IsStandaloneTutorialUnlocked || (Instance != null && Instance.IsOwned(WorkshopUpgradeType.StationCarvingLathe));
 
         public static int GetCharmAppraisalBonusPercent(bool isNightMarket)
         {
@@ -288,6 +307,10 @@ namespace SeekingForJade.Economy
                 WorkshopUpgradeType.LeylineCompassCharm => "Ancient Geomantic Charm: +30% faster Hotspots, Motherlodes & Valley World Events.",
                 WorkshopUpgradeType.EclipseDragonAmulet => "Night Auction Exclusive: +15% Appraisal Value, +15% Trait Luck & 1.5x Relic odds.",
                 WorkshopUpgradeType.MoonlitMerchantTalisman => "Night Auction Exclusive: 50% off Time Bell ($200) & +15% Night Market Sale Value.",
+                WorkshopUpgradeType.StationWindowGrinder => "Unlocks the Kai Chuang Window Grinder: peek inside raw boulders and strip tape safely.",
+                WorkshopUpgradeType.StationBuffingWheel => "Unlocks the Diamond Buffing Wheel: polish any exposed jade for up to +35% appraisal value.",
+                WorkshopUpgradeType.StationCoreDrill => "Unlocks the Core Drilling Press: extract cylindrical jade cores (1.35x-1.75x) from cut slabs.",
+                WorkshopUpgradeType.StationCarvingLathe => "Unlocks the Master Carving Lathe: carve 6 heirloom jewelry forms (up to 3.3x net value).",
                 _ => "Co-op workshop equipment upgrade."
             };
         }
@@ -315,6 +338,10 @@ namespace SeekingForJade.Economy
                 WorkshopUpgradeType.LeylineCompassCharm => leylineCompassCost,
                 WorkshopUpgradeType.EclipseDragonAmulet => eclipseAmuletAuctionReserve,
                 WorkshopUpgradeType.MoonlitMerchantTalisman => moonlitTalismanAuctionReserve,
+                WorkshopUpgradeType.StationWindowGrinder => windowGrinderCost,
+                WorkshopUpgradeType.StationBuffingWheel => buffingWheelCost,
+                WorkshopUpgradeType.StationCoreDrill => coreDrillCost,
+                WorkshopUpgradeType.StationCarvingLathe => carvingLatheCost,
                 _ => 500
             };
         }
@@ -331,6 +358,10 @@ namespace SeekingForJade.Economy
                 WorkshopUpgradeType.LeylineCompassCharm => LapidaryRank.MasterAppraiser,
                 WorkshopUpgradeType.EclipseDragonAmulet => LapidaryRank.Apprentice,
                 WorkshopUpgradeType.MoonlitMerchantTalisman => LapidaryRank.Apprentice,
+                WorkshopUpgradeType.StationWindowGrinder => LapidaryRank.Apprentice,
+                WorkshopUpgradeType.StationBuffingWheel => LapidaryRank.Apprentice,
+                WorkshopUpgradeType.StationCoreDrill => LapidaryRank.Cutter,
+                WorkshopUpgradeType.StationCarvingLathe => LapidaryRank.Cutter,
                 _ => LapidaryRank.Apprentice
             };
         }
@@ -347,6 +378,10 @@ namespace SeekingForJade.Economy
                 WorkshopUpgradeType.LeylineCompassCharm => "Leyline Compass (+30% Events)",
                 WorkshopUpgradeType.EclipseDragonAmulet => "Eclipse Dragon Amulet (Night Exclusive)",
                 WorkshopUpgradeType.MoonlitMerchantTalisman => "Moonlit Talisman (Night Exclusive)",
+                WorkshopUpgradeType.StationWindowGrinder => "Station: Window Grinder (Kai Chuang)",
+                WorkshopUpgradeType.StationBuffingWheel => "Station: Diamond Buffing Wheel (+35%)",
+                WorkshopUpgradeType.StationCoreDrill => "Station: Core Drilling Press",
+                WorkshopUpgradeType.StationCarvingLathe => "Station: Master Carving Lathe",
                 _ => "Workshop Upgrade"
             };
         }

@@ -74,13 +74,13 @@ namespace SeekingForJade.Jade
             {
                 CraftedForm.RawBoulder => "Raw Windowed Boulder",
                 CraftedForm.CutSlab => "Precision Cut Slab",
-                CraftedForm.CylindricalCore => "Drilled Jade Core (1.8x-2.6x)",
-                CraftedForm.CarvedPendant => "Heirloom Jade Pendant (3x-5.5x)",
-                CraftedForm.CarvedRing => "Carved Signet Ring (4x-6.8x)",
-                CraftedForm.CarvedBangle => "Polished Jade Bangle (6x-10x)",
-                CraftedForm.CarvedNecklace => "Beaded Jade Necklace (7x-11.2x)",
-                CraftedForm.CarvedFigurine => "Guardian Lion Figurine (8.5x-12.8x)",
-                CraftedForm.CarvedCeremonialHat => "Ceremonial Jade Hat (9.5x-14x)",
+                CraftedForm.CylindricalCore => "Drilled Jade Core (1.35x-1.75x)",
+                CraftedForm.CarvedPendant => "Heirloom Jade Pendant (2.8x-3.8x)",
+                CraftedForm.CarvedRing => "Carved Signet Ring (3.8x-5.0x)",
+                CraftedForm.CarvedBangle => "Polished Jade Bangle (3.1x-4.2x)",
+                CraftedForm.CarvedNecklace => "Beaded Jade Necklace (3.5x-4.7x)",
+                CraftedForm.CarvedFigurine => "Guardian Lion Figurine (3.2x-4.3x)",
+                CraftedForm.CarvedCeremonialHat => "Ceremonial Jade Hat (3.4x-4.6x)",
                 CraftedForm.FlawedCarving => "Flawed Chisel Disaster (0.6x-0.85x)",
                 _ => GetDisplayName(form)
             };
@@ -91,13 +91,13 @@ namespace SeekingForJade.Jade
             float q = Mathf.Clamp01(craftQuality);
             return form switch
             {
-                CraftedForm.CylindricalCore => Mathf.Lerp(1.8f, 2.6f, q),
-                CraftedForm.CarvedPendant => Mathf.Lerp(3.0f, 5.5f, q),
-                CraftedForm.CarvedRing => Mathf.Lerp(4.0f, 6.8f, q),
-                CraftedForm.CarvedBangle => Mathf.Lerp(6.0f, 10.0f, q),
-                CraftedForm.CarvedNecklace => Mathf.Lerp(7.0f, 11.2f, q),
-                CraftedForm.CarvedFigurine => Mathf.Lerp(8.5f, 12.8f, q),
-                CraftedForm.CarvedCeremonialHat => Mathf.Lerp(9.5f, 14.0f, q),
+                CraftedForm.CylindricalCore => Mathf.Lerp(1.35f, 1.75f, q),
+                CraftedForm.CarvedPendant => Mathf.Lerp(2.8f, 3.8f, q),
+                CraftedForm.CarvedRing => Mathf.Lerp(3.8f, 5.0f, q),
+                CraftedForm.CarvedBangle => Mathf.Lerp(3.1f, 4.2f, q),
+                CraftedForm.CarvedNecklace => Mathf.Lerp(3.5f, 4.7f, q),
+                CraftedForm.CarvedFigurine => Mathf.Lerp(3.2f, 4.3f, q),
+                CraftedForm.CarvedCeremonialHat => Mathf.Lerp(3.4f, 4.6f, q),
                 CraftedForm.FlawedCarving => Mathf.Lerp(0.60f, 0.85f, q),
                 _ => 1.0f
             };

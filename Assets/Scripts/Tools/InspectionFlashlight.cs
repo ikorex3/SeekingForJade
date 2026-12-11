@@ -128,6 +128,7 @@ namespace SeekingForJade.Tools
                     GameHUD.Instance?.SetTorchInspection(null, currentMode, false);
                 }
                 ownerVisuals?.SetTorchStateLocal(spotLight.enabled, currentMode);
+                SeekingForJade.Core.TutorialManager.Instance?.NotifyFlashlightToggled(spotLight.enabled);
                 if (audioSource != null && clickSound != null)
                 {
                     audioSource.PlayOneShot(clickSound);
@@ -140,6 +141,7 @@ namespace SeekingForJade.Tools
             currentMode = (currentMode + 1) % 3;
             ApplyLightMode();
             ownerVisuals?.SetTorchStateLocal(IsOn, currentMode);
+            SeekingForJade.Core.TutorialManager.Instance?.NotifyFlashlightSpectrumCycled();
             if (audioSource != null && clickSound != null)
             {
                 audioSource.PlayOneShot(clickSound);

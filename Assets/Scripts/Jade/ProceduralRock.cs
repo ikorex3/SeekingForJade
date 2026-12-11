@@ -624,6 +624,41 @@ namespace SeekingForJade.Jade
             PushLocalStateToNetwork();
         }
 
+        public void ServerClampToProgressionCap(JadeRarity maxRarity, float maxWeightKg)
+        {
+            if (IsSpawned && !IsServer) return;
+
+            bool changed = false;
+
+            if (JadeRarityUtility.GetTierRank(quality.rarity) > JadeRarityUtility.GetTierRank(maxRarity))
+            {
+                quality = JadeQuality.Generate(maxRarity, rockSeed ^ 0x51C3);
+                changed = true;
+            }
+
+            if (maxWeightKg > 0.5f && weightKg > maxWeightKg)
+            {
+                weightKg = maxWeightKg;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                ApplyVisualProperties();
+                PushLocalStateToNetwork();
+            }
+        }
+
+        public void ServerForceRarityForAdmin(JadeRarity rarity, float weightOverride = 4.2f)
+        {
+            if (IsSpawned && !IsServer) return;
+
+            quality = JadeQuality.Generate(rarity, rockSeed ^ 0xA1D2);
+            weightKg = Mathf.Max(1.0f, weightOverride);
+            ApplyVisualProperties();
+            PushLocalStateToNetwork();
+        }
+
         public void ServerApplyHotspotBonus(bool boostRarity, float extraValueMultiplier)
         {
             ServerApplyHotspotBonus(boostRarity ? 1 : 0, extraValueMultiplier, boostRarity ? 0.35f : 0f, false);

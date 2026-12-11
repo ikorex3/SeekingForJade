@@ -27,6 +27,9 @@ namespace SeekingForJade.UI
         QuestBoard,
         QuestJournal,
         PauseMenu,
+        TutorialComplete,
+        GameOver,
+        Victory,
         InGame
     }
 
@@ -37,7 +40,7 @@ namespace SeekingForJade.UI
     public class GameMenuController : MonoBehaviour
     {
         public static GameMenuController Instance { get; private set; }
-        public static bool IsGameplayBlocked => Instance != null && Instance.CurrentState != MenuState.InGame;
+        public static bool IsGameplayBlocked => (Instance != null && Instance.CurrentState != MenuState.InGame) || AdminDemoPanel.IsOpen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -81,6 +84,14 @@ namespace SeekingForJade.UI
         private GameObject questBoardPanel;
         private GameObject questJournalPanel;
         private GameObject pausePanel;
+        private GameObject tutorialCompletePanel;
+        private TextMeshProUGUI tutorialCompleteHeaderText;
+        private TextMeshProUGUI tutorialCompleteSubtitleText;
+        private GameObject gameOverPanel;
+        private TextMeshProUGUI gameOverSummaryText;
+        private TextMeshProUGUI gameOverStatsText;
+        private GameObject victoryPanel;
+        private TextMeshProUGUI victoryStatsText;
 
         // Main Menu dynamic elements
         private GameObject continueButtonObj;
@@ -93,6 +104,9 @@ namespace SeekingForJade.UI
         private TMP_InputField newHostPortInput;
         private UnityEngine.UI.Image[] modeButtonImages;
         private int selectedStartingModeIndex = 0;
+        private bool newGameTutorialEnabled = true;
+        private UnityEngine.UI.Image newGameTutorialBtnBg;
+        private TextMeshProUGUI newGameTutorialBtnText;
         private TextMeshProUGUI newGameErrorText;
 
         // Load Game controls
@@ -215,10 +229,13 @@ namespace SeekingForJade.UI
         // Pause Menu dynamic controls
         private TextMeshProUGUI pauseSessionInfoText;
         private GameObject pauseSaveButtonObj;
+        private TextMeshProUGUI pauseTutorialBtnText;
         private TextMeshProUGUI pauseStatusText;
 
         // Session lifecycle tracking
         private bool isStartingHost = false;
+        private bool pendingStartTutorialOnSpawn = false;
+        private bool pendingTutorialStandalone = false;
         private bool isConnectingClient = false;
         private float connectTimer = 0f;
         private float sessionPlayTimeAccumulator = 0f;
@@ -247,6 +264,8 @@ namespace SeekingForJade.UI
 
             SetupUiAudio();
             BuildMenuHierarchy();
+            AdminDemoPanel.EnsureExists();
+            EscapeMinecartStation.EnsureExists();
         }
 
         private void Start()
@@ -322,6 +341,9 @@ namespace SeekingForJade.UI
             if (questBoardPanel != null) questBoardPanel.SetActive(newState == MenuState.QuestBoard);
             if (questJournalPanel != null) questJournalPanel.SetActive(newState == MenuState.QuestJournal);
             if (pausePanel != null) pausePanel.SetActive(newState == MenuState.PauseMenu);
+            if (tutorialCompletePanel != null) tutorialCompletePanel.SetActive(newState == MenuState.TutorialComplete);
+            if (gameOverPanel != null) gameOverPanel.SetActive(newState == MenuState.GameOver);
+            if (victoryPanel != null) victoryPanel.SetActive(newState == MenuState.Victory);
 
             bool inGame = newState == MenuState.InGame;
             if (backdropScrim != null)
@@ -395,6 +417,43 @@ namespace SeekingForJade.UI
             }
         }
 
+        public void ShowTutorialCompleteScreen(bool wasSkipped = false)
+        {
+            if (tutorialCompleteHeaderText != null)
+            {
+                tutorialCompleteHeaderText.text = wasSkipped ? "TUTORIAL SKIPPED" : "TUTORIAL COMPLETE!";
+            }
+            if (tutorialCompleteSubtitleText != null)
+            {
+                tutorialCompleteSubtitleText.text = wasSkipped
+                    ? "Standalone tutorial session ended"
+                    : "You're ready to master Jade Valley";
+            }
+            SetMenuState(MenuState.TutorialComplete);
+        }
+
+        public void ShowGameOverScreen(int requiredQuota, int hadCash, int daysSurvived, int quotasPaid, int lifetimeEarnings)
+        {
+            if (gameOverSummaryText != null)
+            {
+                gameOverSummaryText.text = $"You failed to pay the ${requiredQuota:N0} guild rent (had ${hadCash:N0}).\nYour workshop has been seized for debt and this hardcore save was closed.";
+            }
+            if (gameOverStatsText != null)
+            {
+                gameOverStatsText.text = $"Days Survived: {daysSurvived}   ·   Quotas Paid: {quotasPaid}   ·   Lifetime Earnings: ${lifetimeEarnings:N0}";
+            }
+            SetMenuState(MenuState.GameOver);
+        }
+
+        public void ShowVictoryScreen(int daysSurvived, int quotasPaid, int lifetimeEarnings, int relicsCount)
+        {
+            if (victoryStatsText != null)
+            {
+                victoryStatsText.text = $"Days Survived: {daysSurvived}   ·   Quotas Paid: {quotasPaid}\nLifetime Earnings: ${lifetimeEarnings:N0}   ·   Deity Relics: {relicsCount}";
+            }
+            SetMenuState(MenuState.Victory);
+        }
+
         public void ReturnToMainMenu()
         {
             PlayClick();
@@ -415,6 +474,8 @@ namespace SeekingForJade.UI
             }
 
             SaveSlotManager.ClearActiveSession();
+            TutorialManager.Instance?.StopAndReset();
+            AdminDemoPanel.Instance?.SetOpen(false);
             LobbyCameraController.SetLocalPlayerPresent(false);
             LobbyCameraController.RefreshActiveState();
 
@@ -454,6 +515,16 @@ namespace SeekingForJade.UI
             string modeLabel = modeIndex == 1 ? "Artisan" : (modeIndex == 2 ? "Hardcore" : "Standard");
 
             SaveSlotManager.CreateNewSave(saveName, startingCash, modeLabel);
+            pendingStartTutorialOnSpawn = newGameTutorialEnabled;
+            pendingTutorialStandalone = false;
+            StartHostSession(port);
+        }
+
+        public void StartTutorialHost(ushort port = 7777)
+        {
+            SaveSlotManager.ClearActiveSession();
+            pendingStartTutorialOnSpawn = true;
+            pendingTutorialStandalone = true;
             StartHostSession(port);
         }
 
@@ -465,6 +536,8 @@ namespace SeekingForJade.UI
                 return;
             }
 
+            pendingStartTutorialOnSpawn = false;
+            pendingTutorialStandalone = false;
             StartHostSession(port);
         }
 
@@ -576,6 +649,18 @@ namespace SeekingForJade.UI
                     lastObservedPlayerCount = nm.ConnectedClientsIds.Count;
                     UpdateSessionBadge(true, lastObservedPlayerCount);
                     SetMenuState(MenuState.InGame);
+
+                    if (pendingStartTutorialOnSpawn)
+                    {
+                        bool standalone = pendingTutorialStandalone;
+                        pendingStartTutorialOnSpawn = false;
+                        pendingTutorialStandalone = false;
+                        TutorialManager.EnsureExists().StartTutorial(standalone);
+                    }
+                    else
+                    {
+                        TutorialManager.Instance?.StopAndReset();
+                    }
                 }
                 return;
             }
@@ -621,6 +706,7 @@ namespace SeekingForJade.UI
             {
                 // Lost network session while in-game
                 SaveSlotManager.ClearActiveSession();
+                TutorialManager.Instance?.StopAndReset();
                 LobbyCameraController.SetLocalPlayerPresent(false);
                 LobbyCameraController.RefreshActiveState();
                 GameHUD hud = GameHUD.EnsureExists();
@@ -668,6 +754,11 @@ namespace SeekingForJade.UI
             switch (CurrentState)
             {
                 case MenuState.InGame:
+                    if (AdminDemoPanel.IsOpen)
+                    {
+                        AdminDemoPanel.Instance.SetOpen(false);
+                        return;
+                    }
                     if (SeekingForJade.Player.ShopCameraController.IsInShopFocus)
                     {
                         SeekingForJade.Player.ShopCameraController.LocalInstance.ExitShopFocus();
@@ -694,6 +785,13 @@ namespace SeekingForJade.UI
                 case MenuState.QuestJournal:
                     PlayClick();
                     SetMenuState(MenuState.InGame);
+                    break;
+                case MenuState.TutorialComplete:
+                case MenuState.GameOver:
+                    ReturnToMainMenu();
+                    break;
+                case MenuState.Victory:
+                    ResumeGame();
                     break;
                 case MenuState.NewGame:
                 case MenuState.LoadGame:
@@ -881,6 +979,9 @@ namespace SeekingForJade.UI
             BuildQuestBoardPanel(canvasObj.transform);
             BuildQuestJournalPanel(canvasObj.transform);
             BuildPausePanel(canvasObj.transform);
+            BuildTutorialCompletePanel(canvasObj.transform);
+            BuildGameOverPanel(canvasObj.transform);
+            BuildVictoryPanel(canvasObj.transform);
         }
 
         private void BuildMainMenuPanel(Transform parent)
@@ -917,6 +1018,12 @@ namespace SeekingForJade.UI
             {
                 PlayClick();
                 SetMenuState(MenuState.NewGame);
+            });
+
+            CreateButton(inner, "TutorialButton", "Tutorial (Guided)", SecondaryBtnNormal, JadeAccentColor, 46f, out _, () =>
+            {
+                PlayClick();
+                StartTutorialHost();
             });
 
             CreateButton(inner, "LoadGameButton", "Load Game", SecondaryBtnNormal, GoldBorderColor, 46f, out loadButtonLabel, () =>
@@ -985,6 +1092,14 @@ namespace SeekingForJade.UI
 
             CreateTMPText(inner, "PortLabel", "Host Port (NGO UDP)", 15f, FontStyles.Bold, CreamTextColor, TextAlignmentOptions.Left);
             newHostPortInput = CreateInputField(inner, "HostPortInput", "7777", TMP_InputField.ContentType.IntegerNumber, 42f);
+
+            GameObject tutToggleBtn = CreateButton(inner, "NewGameTutorialToggle", "Guided Tutorial: ON", PrimaryBtnNormal, JadeAccentColor, 42f, out newGameTutorialBtnText, () =>
+            {
+                PlayClick();
+                newGameTutorialEnabled = !newGameTutorialEnabled;
+                RefreshNewGameTutorialToggle();
+            });
+            newGameTutorialBtnBg = tutToggleBtn.GetComponent<UnityEngine.UI.Button>().targetGraphic as UnityEngine.UI.Image;
 
             newGameErrorText = CreateTMPText(inner, "ErrorText", "", 14f, FontStyles.Normal, WarningRedColor, TextAlignmentOptions.Left);
             newGameErrorText.gameObject.SetActive(false);
@@ -1406,6 +1521,26 @@ namespace SeekingForJade.UI
                 SetMenuState(MenuState.ControlsGuide);
             });
 
+            CreateButton(inner, "TutorialToggleBtn", "Replay Guided Tutorial", SecondaryBtnNormal, JadeAccentColor, 46f, out pauseTutorialBtnText, () =>
+            {
+                PlayClick();
+                TutorialManager tm = TutorialManager.EnsureExists();
+                if (tm.IsActive)
+                {
+                    bool standalone = tm.IsStandaloneTutorialMode;
+                    tm.SkipTutorial();
+                    if (!standalone)
+                    {
+                        ResumeGame();
+                    }
+                }
+                else
+                {
+                    tm.StartTutorial(tm.IsStandaloneTutorialMode);
+                    ResumeGame();
+                }
+            });
+
             CreateButton(inner, "CompendiumBtn", "Jade Compendium  [C]", SecondaryBtnNormal, JadeAccentColor, 46f, out _, () =>
             {
                 PlayClick();
@@ -1418,6 +1553,119 @@ namespace SeekingForJade.UI
 
             pauseStatusText = CreateTMPText(inner, "PauseStatusText", "", 14f, FontStyles.Bold, PositiveGreenColor, TextAlignmentOptions.Center);
             pauseStatusText.gameObject.SetActive(false);
+        }
+
+        private void BuildTutorialCompletePanel(Transform parent)
+        {
+            tutorialCompletePanel = CreateFramedCard(parent, "TutorialCompletePanel", out RectTransform rt, out RectTransform inner, 520f, 360f, PanelBgDeepColor, GoldBorderColor, 2.5f);
+            CenterRect(rt);
+            AddPreferredVerticalFitter(tutorialCompletePanel);
+
+            ConfigureInnerVlg(inner, new RectOffset(32, 32, 28, 26), 14f);
+
+            tutorialCompleteHeaderText = CreateTMPText(inner, "Header", "TUTORIAL COMPLETE!", 28f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Center);
+            tutorialCompleteSubtitleText = CreateTMPText(inner, "Subtitle", "You're ready to master Jade Valley", 16f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Center);
+            CreateDivider(inner, 2f);
+
+            TextMeshProUGUI body = CreateTMPText(
+                inner,
+                "BodyText",
+                "You've learned the core bazaar loop: foraging, optical torch inspection, saw cutting, polishing, appraisal, trading, workshop upgrades, curiosities, and guild exams.\n\nThis standalone tutorial session is not saved — ready to start your own workshop?",
+                15f,
+                FontStyles.Normal,
+                CreamTextColor,
+                TextAlignmentOptions.Center
+            );
+            body.textWrappingMode = TextWrappingModes.Normal;
+
+            CreateButton(inner, "StartNewGameBtn", "Start New Game", PrimaryBtnNormal, GoldBorderColor, 48f, out _, () =>
+            {
+                ReturnToMainMenu();
+                SetMenuState(MenuState.NewGame);
+            });
+
+            CreateButton(inner, "ReturnMainMenuBtn", "Return to Main Menu", SecondaryBtnNormal, JadeAccentColor, 46f, out _, ReturnToMainMenu);
+        }
+
+        private void BuildGameOverPanel(Transform parent)
+        {
+            gameOverPanel = CreateFramedCard(parent, "GameOverPanel", out RectTransform rt, out RectTransform inner, 560f, 380f, PanelBgDeepColor, WarningRedColor, 2.5f);
+            CenterRect(rt);
+            AddPreferredVerticalFitter(gameOverPanel);
+
+            ConfigureInnerVlg(inner, new RectOffset(32, 32, 28, 26), 14f);
+
+            CreateTMPText(inner, "Header", "WORKSHOP SEIZED", 30f, FontStyles.Bold, WarningRedColor, TextAlignmentOptions.Center);
+            CreateTMPText(inner, "Subtitle", "HARDCORE RENT QUOTA MISSED", 15f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Center);
+            CreateDivider(inner, 2f);
+
+            gameOverSummaryText = CreateTMPText(
+                inner,
+                "SummaryText",
+                "You failed to pay the guild rent on time. Your workshop has been seized for debt.",
+                15f,
+                FontStyles.Normal,
+                CreamTextColor,
+                TextAlignmentOptions.Center
+            );
+            gameOverSummaryText.textWrappingMode = TextWrappingModes.Normal;
+
+            gameOverStatsText = CreateTMPText(
+                inner,
+                "StatsText",
+                "Days Survived: 3 · Quotas Paid: 0 · Lifetime Earnings: $0",
+                14f,
+                FontStyles.Bold,
+                JadeAccentColor,
+                TextAlignmentOptions.Center
+            );
+            gameOverStatsText.textWrappingMode = TextWrappingModes.Normal;
+
+            CreateButton(inner, "GameOverNewGameBtn", "Start New Workshop", PrimaryBtnNormal, GoldBorderColor, 48f, out _, () =>
+            {
+                ReturnToMainMenu();
+                SetMenuState(MenuState.NewGame);
+            });
+
+            CreateButton(inner, "GameOverMainMenuBtn", "Return to Main Menu", SecondaryBtnNormal, WarningRedColor, 46f, out _, ReturnToMainMenu);
+        }
+
+        private void BuildVictoryPanel(Transform parent)
+        {
+            victoryPanel = CreateFramedCard(parent, "VictoryPanel", out RectTransform rt, out RectTransform inner, 580f, 410f, PanelBgDeepColor, GoldBorderColor, 3f);
+            CenterRect(rt);
+            AddPreferredVerticalFitter(victoryPanel);
+
+            ConfigureInnerVlg(inner, new RectOffset(32, 32, 28, 26), 14f);
+
+            CreateTMPText(inner, "Header", "ESCAPED JADE VALLEY!", 30f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Center);
+            CreateTMPText(inner, "Subtitle", "VICTORY · LEGEND OF THE OLD MINE", 16f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Center);
+            CreateDivider(inner, 2f);
+
+            TextMeshProUGUI body = CreateTMPText(
+                inner,
+                "BodyText",
+                "With $25,000 in passage gold and a Mythic Relic of the Jade Deity secured aboard the Old Mine Escape Cart, you rode the hidden rails out of Jade Valley into legend!",
+                15f,
+                FontStyles.Normal,
+                CreamTextColor,
+                TextAlignmentOptions.Center
+            );
+            body.textWrappingMode = TextWrappingModes.Normal;
+
+            victoryStatsText = CreateTMPText(
+                inner,
+                "StatsText",
+                "Days Survived: 1 · Quotas Paid: 0\nLifetime Earnings: $0 · Deity Relics: 1",
+                14.5f,
+                FontStyles.Bold,
+                PositiveGreenColor,
+                TextAlignmentOptions.Center
+            );
+            victoryStatsText.textWrappingMode = TextWrappingModes.Normal;
+
+            CreateButton(inner, "VictoryContinueBtn", "Continue in Freeplay", PrimaryBtnNormal, JadeAccentColor, 48f, out _, ResumeGame);
+            CreateButton(inner, "VictoryMainMenuBtn", "Return to Main Menu", SecondaryBtnNormal, GoldBorderColor, 46f, out _, ReturnToMainMenu);
         }
 
         // =========================================================================
@@ -1460,6 +1708,22 @@ namespace SeekingForJade.UI
                 newGameErrorText.gameObject.SetActive(false);
             }
             SelectStartingMode(selectedStartingModeIndex);
+            newGameTutorialEnabled = !TutorialManager.HasCompletedBefore;
+            RefreshNewGameTutorialToggle();
+        }
+
+        private void RefreshNewGameTutorialToggle()
+        {
+            if (newGameTutorialBtnText != null)
+            {
+                newGameTutorialBtnText.text = newGameTutorialEnabled
+                    ? "Guided Tutorial: ON  (Recommended for new players)"
+                    : "Guided Tutorial: OFF";
+            }
+            if (newGameTutorialBtnBg != null)
+            {
+                newGameTutorialBtnBg.color = newGameTutorialEnabled ? PrimaryBtnNormal : SecondaryBtnNormal;
+            }
         }
 
         private void SelectStartingMode(int index)
@@ -2576,7 +2840,11 @@ namespace SeekingForJade.UI
 
             if (pauseSessionInfoText != null)
             {
-                if (isHost)
+                if (TutorialManager.Instance != null && TutorialManager.Instance.IsStandaloneTutorialMode)
+                {
+                    pauseSessionInfoText.text = "Guided Tutorial Session (Unsaved)";
+                }
+                else if (isHost)
                 {
                     int pCount = nm.ConnectedClientsIds.Count;
                     string saveTitle = SaveSlotManager.ActiveSave != null ? SaveSlotManager.ActiveSave.saveName : "Host Session";
@@ -2586,6 +2854,12 @@ namespace SeekingForJade.UI
                 {
                     pauseSessionInfoText.text = "Connected as Client";
                 }
+            }
+
+            if (pauseTutorialBtnText != null)
+            {
+                bool tutActive = TutorialManager.Instance != null && TutorialManager.Instance.IsActive;
+                pauseTutorialBtnText.text = tutActive ? "Skip Guided Tutorial" : "Replay Guided Tutorial";
             }
 
             if (pauseStatusText != null)

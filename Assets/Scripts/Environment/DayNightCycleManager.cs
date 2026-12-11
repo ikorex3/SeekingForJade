@@ -12,7 +12,7 @@ namespace SeekingForJade.Environment
     /// and a courtyard Time Bell that peers can ring to jump between Day and Night Lantern Market.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
-    public class DayNightCycleManager : NetworkBehaviour
+    public partial class DayNightCycleManager : NetworkBehaviour
     {
         public static DayNightCycleManager Instance { get; private set; }
 
@@ -24,8 +24,8 @@ namespace SeekingForJade.Environment
 
         private const float DaySegmentStart = 0.25f;   // 06:00
         private const float DaySegmentEnd = 0.77f;     // 18:28
-        private const float DayDurationSeconds = 300f; // 5 min Day
-        private const float NightDurationSeconds = 180f; // 3 min Dusk + Night
+        private const float DayDurationSeconds = 150f; // 2.5 min Day
+        private const float NightDurationSeconds = 90f; // 1.5 min Dusk + Night (4 min total/day)
 
         [Header("Scene Lighting References")]
         [SerializeField] private Light sunLight;
@@ -96,6 +96,7 @@ namespace SeekingForJade.Environment
                 localTimeOfDay01 = netTimeOfDay01.Value;
             }
 
+            OnQuotaNetworkSpawn();
             CacheLightsOnce();
             ApplyAtmosphereForTime(localTimeOfDay01);
         }
@@ -103,6 +104,7 @@ namespace SeekingForJade.Environment
         public override void OnNetworkDespawn()
         {
             netTimeOfDay01.OnValueChanged -= HandleNetTimeChanged;
+            OnQuotaNetworkDespawn();
             if (Instance == this) Instance = null;
         }
 
@@ -197,10 +199,20 @@ namespace SeekingForJade.Environment
                 ? (DaySegmentEnd - DaySegmentStart) / DayDurationSeconds
                 : (1f - (DaySegmentEnd - DaySegmentStart)) / NightDurationSeconds;
 
-            localTimeOfDay01 = Mathf.Repeat(localTimeOfDay01 + dt * speedPerSecond, 1f);
+            float prevTime01 = localTimeOfDay01;
+            bool pauseClock = IsQuotaClockPaused();
+            if (!pauseClock)
+            {
+                localTimeOfDay01 = Mathf.Repeat(localTimeOfDay01 + dt * speedPerSecond, 1f);
+            }
 
             if (IsSpawned && IsServer)
             {
+                if (!pauseClock && CrossedMidnight(prevTime01, localTimeOfDay01))
+                {
+                    ServerAdvanceNewDay();
+                }
+
                 netSyncTimer += dt;
                 if (netSyncTimer >= 1.0f)
                 {
@@ -208,9 +220,14 @@ namespace SeekingForJade.Environment
                     netTimeOfDay01.Value = localTimeOfDay01;
                 }
             }
+            else if (!IsSpawned && !pauseClock && CrossedMidnight(prevTime01, localTimeOfDay01))
+            {
+                ServerAdvanceNewDay();
+            }
 
             ApplyAtmosphereForTime(localTimeOfDay01);
             PushClockToHud();
+            PushQuotaToHudThrottled(dt);
         }
 
         private void ApplyAtmosphereForTime(float t)
@@ -376,8 +393,14 @@ namespace SeekingForJade.Environment
 
         private void ServerToggleDayNight()
         {
+            float prevTime = localTimeOfDay01;
             bool shiftToNight = !IsNightMarketActive;
             localTimeOfDay01 = shiftToNight ? 0.835f : 0.34f; // 20:02 Night Market or 08:10 Morning
+
+            if (!shiftToNight && prevTime >= 0.5f)
+            {
+                ServerAdvanceNewDay();
+            }
 
             if (IsSpawned)
             {

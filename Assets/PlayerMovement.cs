@@ -5,6 +5,14 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : NetworkBehaviour
 {
+    public static PlayerMovement LocalInstance { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        LocalInstance = null;
+    }
+
     [Header("Movement Speeds")]
     [SerializeField] private float walkSpeed = 5f;
     [SerializeField] private float sprintSpeed = 8.5f;
@@ -38,6 +46,19 @@ public class PlayerMovement : NetworkBehaviour
     public bool IsSprinting { get; private set; }
     public float LookPitch => xRotation;
     public bool IsSeated => isSeated;
+    public bool IsFlyMode => isFlyMode;
+
+    private bool isFlyMode = false;
+
+    public void SetFlyMode(bool enabled)
+    {
+        isFlyMode = enabled;
+        verticalVelocity = Vector3.zero;
+        if (controller != null && !isSeated)
+        {
+            controller.enabled = !isFlyMode;
+        }
+    }
 
     public void EnterSeatedState(Vector3 seatPos, Quaternion seatRot, SeekingForJade.Environment.CourtyardBenchSeat benchSeat)
     {
@@ -118,6 +139,8 @@ public class PlayerMovement : NetworkBehaviour
             }
             return;
         }
+
+        LocalInstance = this;
 
         ApplySettings();
         SeekingForJade.Environment.LobbyCameraController.SetLocalPlayerPresent(true);
@@ -208,6 +231,35 @@ public class PlayerMovement : NetworkBehaviour
             IsSprinting = false;
             IsGrounded = true;
             verticalVelocity.y = 0f;
+            return;
+        }
+
+        if (isFlyMode && keyboard != null)
+        {
+            bool fast = keyboard.leftShiftKey.isPressed;
+            float flySpeed = fast ? 26f : 12f;
+            Vector3 fwd = playerCamera != null ? playerCamera.forward : transform.forward;
+            Vector3 right = playerCamera != null ? playerCamera.right : transform.right;
+
+            Vector3 dir = Vector3.zero;
+            if (keyboard.wKey.isPressed) dir += fwd;
+            if (keyboard.sKey.isPressed) dir -= fwd;
+            if (keyboard.dKey.isPressed) dir += right;
+            if (keyboard.aKey.isPressed) dir -= right;
+            if (keyboard.spaceKey.isPressed) dir += Vector3.up;
+            if (keyboard.leftCtrlKey.isPressed || keyboard.cKey.isPressed) dir += Vector3.down;
+
+            if (dir.sqrMagnitude > 0.001f)
+            {
+                transform.position += dir.normalized * (flySpeed * Time.deltaTime);
+            }
+
+            verticalVelocity = Vector3.zero;
+            LocalMoveX = 0f;
+            LocalMoveZ = 0f;
+            HorizontalSpeed = 0f;
+            IsGrounded = false;
+            IsSprinting = fast;
             return;
         }
 

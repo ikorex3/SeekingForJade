@@ -2,6 +2,33 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-11] - Economy Progression Rebalance, Unlockable Workstations & Hardcore 3-Day Rent Quota
+- **Zone/Trader Progression Ceilings & Balanced Crafting (`JadeQuality.cs`, `LapidaryMeshGenerator.cs`, `ProceduralRock.cs`, `MiningPile.cs`, `JadeTraderNPC.cs`)**:
+  - Rebalanced jade rarity base prices (`$5` to `$2,800/kg`) and restrained carving/core multipliers (`1.35x–4.6x`, yielding `~1.3x–3.3x` net profit after weight retention) so crafting remains lucrative without breaking progression math.
+  - Added `ProceduralRock.ServerClampToProgressionCap` and enforced per-zone rarity/weight ceilings (`StarterCourtyard`: max `BeanGreen` `4.5kg`, `0%` Relics; `HpakantRiverbed`: max `IceWhite` `7.5kg`, `0%` Relics; `HighlandMountainQuarry`: max `HoneyAmber` `10.5kg`; `OldMineLaoKeng`: uncapped) plus progression-scaled Master Chen market stock and pricing.
+- **Unlockable Lapidary Workstations (`WorkshopUpgradeStation.cs`, `PlayerInteraction.cs`, `TutorialManager.cs`)**:
+  - Players start with only the `CuttingWorkbench` (Cutting Saw) unlocked to reduce early-game overwhelm; expanded `UpgradeBenchStation` to 12 catalog items adding `Window Grinder ($250)`, `Diamond Buffing Wheel ($500)`, `Core Drilling Press ($900, Cutter)`, and `Master Carving Lathe ($1,400, Cutter)`, synced via NGO `netCharmMask` and persisted in `SaveSlotManager`.
+  - Gated station prompts and server mount RPCs behind unlock checks (auto-unlocked in Standalone Tutorial Mode; gracefully skipped in New Game tutorial if locked).
+- **Final Endgame Objective — Old Mine Escape Minecart (`EscapeMinecartStation.cs`, `PlayerInteraction.cs`, `GameMenuController.cs`, `AdminDemoPanel.cs`)**:
+  - Added procedural golden-trimmed `EscapeMinecartStation` with floating emerald beacon inside Zone 4 (*Old Mine Lao Keng* at `(42.0, 0.08, 2.8)`).
+  - Boarding the cart requires **`$25,000`** plus **at least 1 Mythic Deity Relic** (carried in hand or mounted on `TrophyShowcaseStation`), triggering a Victory fanfare and the **`ESCAPED JADE VALLEY!`** victory screen with full run stats and Freeplay / Main Menu options.
+  - Added a 1-click **`Teleport to Escape Minecart`** button to the `[F8]` Admin Demo Panel for fast defense presentations.
+- **Admin / Demo Presentation Panel (`AdminDemoPanel.cs`, `PlayerMovement.cs`, `ProceduralRock.cs`, `DayNightCycleManager.Quota.cs`)**:
+  - Added `[F8]`-toggleable right-side Admin Demo Panel for quick live showcases: Noclip Fly Mode (`WASD` + `Space`/`Ctrl` + `Shift`), `+$1,000` / `+$100,000` cash grants, Unlock All 4 Biomes, Unlock All Stations & Upgrades, Max Rank (`Jade Tycoon`), on-demand boulder spawner by rarity (`Bean Green` through `Celestial Emerald` + `Deity Relic`), Day/Night toggle, `+1 Day` advance, and Hardcore Quota Fail demo trigger.
+- **Hardcore 3-Day Rent Quota System (`DayNightCycleManager.cs`, `DayNightCycleManager.Quota.cs`, `GameHUD.cs`, `GameMenuController.cs`, `SaveSlotManager.cs`)**:
+  - Added NGO-synced Day tracking and an escalating `×3` 3-day rent quota (`$450 → $1,350 → $4,050 → $12,150...`) that automatically deducts from team/player balances at dawn after Day 3.
+  - Added top-right `QuotaBadgePanel` on `GameHUD` (green when ready, gold normally, red on Day 3 if short), hardcore `WORKSHOP SEIZED` Game Over screen (deletes failed hardcore save slot and shows run stats), and full save/load persistence.
+
+### [2026-12-11] - Hybrid Guided Onboarding Tutorial & 3D Waypoint Guide
+- **Guided Tutorial System (`Assets/Scripts/Core/TutorialManager.cs`)**:
+  - Added client-local, multiplayer-safe `TutorialManager` with a 9-step English onboarding flow covering the core bazaar loop: foraging a free boulder (`MiningPile`), gemological flashlight & spectrum inspection (`[F]`/`[T]`), precision saw cutting (`CuttingSawStation`), polishing (`BuffingWheelStation`), scale appraisal & selling (`AppraisalSideCounter`), browsing/haggling at Master Chen's stall (`TraderStall`), exploring workshop tools & charms (`WorkshopUpgradeStation`), touring fun gear & co-op gold sinks (`CuriositiesShop`), and opening Guild Exams & Contracts (`QuestManager` / `[J]`).
+  - Built a procedural flat-shaded URP golden 3D downward waypoint arrow (`TutorialWaypointArrow`) that floats and rotates above each active target station, paired with zero-GC directional compass/distance updates on the HUD (`↑ Straight ahead`, `→ Turn right`, `← Turn left`, `↓ Behind you`) and synthesized completion chimes.
+- **Hybrid Menu Entry Points & HUD Card (`GameMenuController.cs`, `GameHUD.cs`)**:
+  - Added a standalone **`Tutorial (Guided)`** button on the Main Menu (launches a clean, unsaved local Host session directly into Step 1) and a **`Guided Tutorial: ON / OFF`** toggle in the New Game panel (auto-enabled for first-time players via `PlayerPrefs`).
+  - Added a top-center `TutorialCardPanel` on `GameHUD` with automatic stacking below Auction/World Event banners, `[F1]` quick skip, and a Pause Menu **`Skip / Replay Guided Tutorial`** toggle.
+- **Gameplay Step Hooks (`PlayerInteraction.cs`, `InspectionFlashlight.cs`, `CuttingSawStation.cs`, `BuffingWheelStation.cs`, `JadeTraderNPC.cs`)**:
+  - Wired clean client-targeted tutorial notifications for mining, flashlight power/spectrum cycling, saw slicing, buffing completion, and Master Chen trades without affecting multiplayer authority.
+
 ### [2026-12-09] - Milestone 13 (QA Polish): UI Badge Unification, Live Mirror Camera, Court Collider & Photo Gallery Fix
 **Branch**: `fannulain-branch`
 - **Quest Board & Quest Journal UI Unification (`GameMenuController.cs`, `GameHUD.cs`)**:
