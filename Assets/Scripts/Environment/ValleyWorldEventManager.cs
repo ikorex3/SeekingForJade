@@ -519,8 +519,8 @@ namespace SeekingForJade.Environment
             lr.positionCount = 8;
             lr.startWidth = 0.22f;
             lr.endWidth = 0.08f;
-            Shader s = Shader.Find("Universal Render Pipeline/Unlit");
-            if (s == null) s = Shader.Find("Universal Render Pipeline/Lit");
+            Shader s = SeekingForJade.Core.RuntimeAssetRegistry.GetShader("Universal Render Pipeline/Unlit")
+                ?? SeekingForJade.Core.RuntimeAssetRegistry.GetShader("Universal Render Pipeline/Lit");
             Material mat = new Material(s);
             mat.SetColor("_BaseColor", new Color(0.74f, 0.68f, 1.0f, 1.0f));
             lr.material = mat;

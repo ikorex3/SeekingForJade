@@ -17,8 +17,8 @@ namespace SeekingForJade.VFX
         {
             if (particleMat == null)
             {
-                Shader s = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-                if (s == null) s = Shader.Find("Universal Render Pipeline/Lit");
+                Shader s = SeekingForJade.Core.RuntimeAssetRegistry.GetShader("Universal Render Pipeline/Particles/Unlit")
+                    ?? SeekingForJade.Core.RuntimeAssetRegistry.GetShader("Universal Render Pipeline/Lit");
                 particleMat = new Material(s);
                 particleMat.name = "M_VFX_StoneParticle";
                 particleMat.SetColor("_BaseColor", new Color(0.7f, 0.65f, 0.6f, 0.8f));

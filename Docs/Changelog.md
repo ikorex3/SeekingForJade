@@ -2,6 +2,16 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-13] - Standalone Windows 64-bit Build Pipeline & Runtime Asset Registry
+- **Runtime Asset Registry (`Assets/Scripts/Core/RuntimeAssetRegistry.cs`, `Assets/Resources/RuntimeAssetRegistry.asset`, `Assets/Scripts/Editor/BuildAssetRegistryPreprocessor.cs`)**:
+  - Added `RuntimeAssetRegistry` ScriptableObject in `Assets/Resources/` holding direct serialized references to `Assets/ProceduralRockNetwork.prefab` (preserving its NGO `GlobalObjectIdHash` in `DefaultNetworkPrefabs.asset`), `Assets/Materials/M_Jade_Internal.mat`, `Assets/Audio/SFX_RockImpactSmash.wav`, all 8 `RockData` boulder assets in `Assets/Settings/`, and core URP shaders (`Universal Render Pipeline/Lit`, `Universal Render Pipeline/Unlit`, `Universal Render Pipeline/Particles/Unlit`, `SeekingForJade/JadeInternalURP`).
+  - Added `BuildAssetRegistryPreprocessor` (`IPreprocessBuildWithReport` + `SeekingForJade/Build/Refresh Runtime Asset Registry` menu item) to automatically populate and validate `RuntimeAssetRegistry.asset` prior to player builds.
+- **Standalone Asset & Shader Fallback Fixes (`ProceduralRockGenerator.cs`, `ProceduralRock.cs`, `RockImpactBreaker.cs`, `MeshSlicer.cs`, `CompendiumPhotoStudio.cs`, `TrophyShowcaseStation.cs`, `VipAuctionHouse.cs`, `BazaarHandcart.cs`, `BazaarMirror.cs`, `RockVFXManager.cs`, `JadeFireworkLauncher.cs`, `ValleyWorldEventManager.cs`)**:
+  - Updated runtime loaders to resolve `ProceduralRockNetwork`, `RockData`, `M_Jade_Internal`, `SFX_RockImpactSmash`, and URP shaders via `RuntimeAssetRegistry` before Editor/Resources fallbacks, fixing missing runtime fallbacks in `MeshSlicer.Slice` and `RockImpactBreaker.PlaySmashAudio`.
+- **Multiplayer PlayerSettings & Build Verification (`ProjectSettings/ProjectSettings.asset`, `Builds/SeekingForJade_Win64/SeekingForJade.exe`)**:
+  - Enabled `runInBackground = true` (preventing NGO/Vivox disconnects when alt-tabbing) and updated `productName` to `SeekingForJade`.
+  - Produced and smoke-tested the release `StandaloneWindows64` build (`Builds/SeekingForJade_Win64/SeekingForJade.exe`); verified clean startup in `Player.log` with zero runtime exceptions.
+
 ### [2026-12-12] - Unity Multiplayer Services (Relay Join Code) Co-op Support
 - **Package & Session Management (`Packages/manifest.json`, `Assets/Scripts/Core/MultiplayerSessionManager.cs`, `Assets/Scripts/Audio/ProximityVoiceManager.cs`)**:
   - Added `com.unity.services.multiplayer` (`2.5.1`) to enable Relay-backed online sessions without VPN or port forwarding.

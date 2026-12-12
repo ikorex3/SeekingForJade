@@ -87,7 +87,8 @@ namespace SeekingForJade.Environment
             {
                 if (runtimeMirrorMat == null)
                 {
-                    Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Texture");
+                    Shader unlit = SeekingForJade.Core.RuntimeAssetRegistry.GetShader("Universal Render Pipeline/Unlit")
+                        ?? Shader.Find("Unlit/Texture");
                     runtimeMirrorMat = new Material(unlit);
                     runtimeMirrorMat.name = "RuntimeMirrorSurface";
                 }

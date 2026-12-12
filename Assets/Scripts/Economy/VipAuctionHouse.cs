@@ -762,13 +762,16 @@ namespace SeekingForJade.Economy
 
             MeshFilter mf = preview.AddComponent<MeshFilter>();
             MeshRenderer mr = preview.AddComponent<MeshRenderer>();
-            Material jadeMat = null;
+            Material jadeMat = SeekingForJade.Core.RuntimeAssetRegistry.GetJadeInternalMaterial();
+            if (jadeMat == null)
+            {
 #if UNITY_EDITOR
-            jadeMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
+                jadeMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
 #else
-            jadeMat = Resources.Load<Material>("M_Jade_Internal");
+                jadeMat = Resources.Load<Material>("M_Jade_Internal");
 #endif
-            if (jadeMat == null) jadeMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            }
+            if (jadeMat == null) jadeMat = new Material(SeekingForJade.Core.RuntimeAssetRegistry.GetShader("Universal Render Pipeline/Lit"));
             mr.sharedMaterial = jadeMat;
 
             MaterialPropertyBlock mpb = new MaterialPropertyBlock();

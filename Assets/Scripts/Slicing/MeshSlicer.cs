@@ -162,8 +162,17 @@ namespace SeekingForJade.Slicing
             Material effectiveCapMat = capMaterial;
             if (effectiveCapMat == null)
             {
+                effectiveCapMat = SeekingForJade.Core.RuntimeAssetRegistry.GetJadeInternalMaterial();
 #if UNITY_EDITOR
-                effectiveCapMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
+                if (effectiveCapMat == null)
+                {
+                    effectiveCapMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
+                }
+#else
+                if (effectiveCapMat == null)
+                {
+                    effectiveCapMat = Resources.Load<Material>("M_Jade_Internal");
+                }
 #endif
                 if (effectiveCapMat == null && origMaterials != null && origMaterials.Length > 0)
                 {
@@ -320,11 +329,15 @@ namespace SeekingForJade.Slicing
             Material effectiveCapMat = capMaterial;
             if (effectiveCapMat == null)
             {
+                effectiveCapMat = SeekingForJade.Core.RuntimeAssetRegistry.GetJadeInternalMaterial();
+                if (effectiveCapMat == null)
+                {
 #if UNITY_EDITOR
-                effectiveCapMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
+                    effectiveCapMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
 #else
-                effectiveCapMat = Resources.Load<Material>("M_Jade_Internal");
+                    effectiveCapMat = Resources.Load<Material>("M_Jade_Internal");
 #endif
+                }
                 if (effectiveCapMat == null && origMaterials != null && origMaterials.Length > 0)
                 {
                     effectiveCapMat = origMaterials[0];
