@@ -2,6 +2,16 @@
 
 All changes made to the codebase are tracked here in chronological order:
 
+### [2026-12-12] - Unity Multiplayer Services (Relay Join Code) Co-op Support
+- **Package & Session Management (`Packages/manifest.json`, `Assets/Scripts/Core/MultiplayerSessionManager.cs`, `Assets/Scripts/Audio/ProximityVoiceManager.cs`)**:
+  - Added `com.unity.services.multiplayer` (`2.5.1`) to enable Relay-backed online sessions without VPN or port forwarding.
+  - Added `MultiplayerSessionManager` wrapping `MultiplayerService.Instance.CreateSessionAsync(...).WithRelayNetwork()`, `JoinSessionByCodeAsync(...)`, and clean session teardown (`DeleteAsync` / `LeaveAsync`).
+  - Unified Unity Gaming Services initialization and anonymous authentication (`EnsureServicesReadyAsync`) so Vivox proximity voice and Relay sessions never race during startup.
+- **Join Code & Direct IP Menu Integration (`Assets/Scripts/UI/GameMenuController.cs`)**:
+  - Added **Online (Relay Join Code)** vs **LAN / Direct IP** toggle to New Game (defaulting to Online Relay for New/Load Game; Standalone Tutorial remains instant local LAN).
+  - Updated **Join Multiplayer** with a **Join Code (Online)** / **Direct IP (LAN)** mode switcher and 6-character code input.
+  - Displayed the active **Room Join Code** in the HUD session badge and added a **Room Code + Copy** bar to the Pause Menu (`[Esc]`).
+
 ### [2026-12-11] - Economy Progression Rebalance, Unlockable Workstations & Hardcore 3-Day Rent Quota
 - **Zone/Trader Progression Ceilings & Balanced Crafting (`JadeQuality.cs`, `LapidaryMeshGenerator.cs`, `ProceduralRock.cs`, `MiningPile.cs`, `JadeTraderNPC.cs`)**:
   - Rebalanced jade rarity base prices (`$5` to `$2,800/kg`) and restrained carving/core multipliers (`1.35x–4.6x`, yielding `~1.3x–3.3x` net profit after weight retention) so crafting remains lucrative without breaking progression math.
