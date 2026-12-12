@@ -60,7 +60,20 @@ namespace SeekingForJade.Environment
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server
         );
+        private const int MaxExtractionsPerCycle = 3;
+        private const float VeinRechargeSeconds = 35f;
+
         private readonly NetworkVariable<float> netLightningRemaining = new(
+            0f,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+        private readonly NetworkVariable<int> netExtractionsRemaining = new(
+            MaxExtractionsPerCycle,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+        private readonly NetworkVariable<float> netRechargeRemaining = new(
             0f,
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server
@@ -70,6 +83,8 @@ namespace SeekingForJade.Environment
         private HotspotTier localHotspotTier = HotspotTier.None;
         private float localHotspotRemaining;
         private float localLightningRemaining;
+        private int localExtractionsRemaining = MaxExtractionsPerCycle;
+        private float localRechargeRemaining;
         private MaterialPropertyBlock crystalPropertyBlock;
         private Vector3 beaconBaseLocalPos;
         private Vector3 beaconBaseLocalScale = Vector3.one;
@@ -83,8 +98,9 @@ namespace SeekingForJade.Environment
         public float LightningRemainingSeconds => IsSpawned ? netLightningRemaining.Value : localLightningRemaining;
         public bool IsLightningInfused => LightningRemainingSeconds > 0.05f;
         public bool IsZoneUnlocked => ValleyZoneManager.Instance == null || ValleyZoneManager.Instance.IsZoneUnlocked(zoneId);
-        public bool IsReady => IsZoneUnlocked;
-        public float RemainingCooldown => 0f;
+        public int ExtractionsRemaining => IsSpawned ? netExtractionsRemaining.Value : localExtractionsRemaining;
+        public float RemainingCooldown => IsSpawned ? netRechargeRemaining.Value : localRechargeRemaining;
+        public bool IsReady => IsZoneUnlocked && RemainingCooldown <= 0.05f;
 
         public event Action OnMined;
 
@@ -112,6 +128,8 @@ namespace SeekingForJade.Environment
                 netHotspotTier.Value = localHotspotTier;
                 netHotspotRemaining.Value = localHotspotRemaining;
                 netLightningRemaining.Value = localLightningRemaining;
+                netExtractionsRemaining.Value = localExtractionsRemaining;
+                netRechargeRemaining.Value = localRechargeRemaining;
             }
             else
             {
@@ -119,6 +137,8 @@ namespace SeekingForJade.Environment
                 localHotspotTier = netHotspotTier.Value;
                 localHotspotRemaining = netHotspotRemaining.Value;
                 localLightningRemaining = netLightningRemaining.Value;
+                localExtractionsRemaining = netExtractionsRemaining.Value;
+                localRechargeRemaining = netRechargeRemaining.Value;
             }
 
             ApplyHotspotVisual(ActiveHotspot, ActiveHotspotTier, IsLightningInfused);
@@ -165,6 +185,17 @@ namespace SeekingForJade.Environment
                     {
                         ApplyHotspotVisual(ActiveHotspot, ActiveHotspotTier, false);
                     }
+                }
+
+                if (localRechargeRemaining > 0f)
+                {
+                    localRechargeRemaining = Mathf.Max(0f, localRechargeRemaining - dt);
+                    if (localRechargeRemaining <= 0f)
+                    {
+                        localExtractionsRemaining = MaxExtractionsPerCycle;
+                        if (IsSpawned) netExtractionsRemaining.Value = localExtractionsRemaining;
+                    }
+                    if (IsSpawned) netRechargeRemaining.Value = localRechargeRemaining;
                 }
             }
 
@@ -281,7 +312,15 @@ namespace SeekingForJade.Environment
         public bool TryMineRock(out GameObject spawnedRock)
         {
             spawnedRock = null;
-            if (!IsZoneUnlocked) return false;
+            if (!IsReady) return false;
+
+            localExtractionsRemaining = Mathf.Max(0, ExtractionsRemaining - 1);
+            if (localExtractionsRemaining <= 0)
+            {
+                localRechargeRemaining = VeinRechargeSeconds;
+                if (IsSpawned) netRechargeRemaining.Value = localRechargeRemaining;
+            }
+            if (IsSpawned) netExtractionsRemaining.Value = localExtractionsRemaining;
 
             if (audioSource != null && mineSound != null)
             {
@@ -337,6 +376,20 @@ namespace SeekingForJade.Environment
                         JadeModifier mistMod = UnityEngine.Random.value < 0.60f ? JadeModifier.Moonlit : JadeModifier.FrostCore;
                         rockComp.ServerAddModifier(mistMod);
                     }
+                }
+
+                // Enforce strict per-zone progression ceiling so early zones cannot drop endgame jackpots
+                switch (zoneId)
+                {
+                    case ValleyZoneId.StarterCourtyard:
+                        rockComp.ServerClampToProgressionCap(JadeRarity.BeanGreen, 2.5f);
+                        break;
+                    case ValleyZoneId.HpakantRiverbed:
+                        rockComp.ServerClampToProgressionCap(JadeRarity.IceWhite, 5.5f);
+                        break;
+                    case ValleyZoneId.HighlandMountainQuarry:
+                        rockComp.ServerClampToProgressionCap(JadeRarity.HoneyAmber, 8.5f);
+                        break;
                 }
 
                 float relicMult = (rawRockData != null ? rawRockData.relicChanceMultiplier : 1.0f) * relicChanceMult;
@@ -409,7 +462,12 @@ namespace SeekingForJade.Environment
                 _ => ""
             };
 
-            return $"[E] Mine {NodeDisplayName}{tierTag}{lightningTag}";
+            if (RemainingCooldown > 0.05f)
+            {
+                return $"{NodeDisplayName} Depleted — Recharging in {Mathf.CeilToInt(RemainingCooldown)}s";
+            }
+
+            return $"[E] Mine {NodeDisplayName} ({ExtractionsRemaining}/{MaxExtractionsPerCycle}){tierTag}{lightningTag}";
         }
     }
 }

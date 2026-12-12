@@ -152,6 +152,11 @@ namespace SeekingForJade.Workstations
                 StopCuttingFeedback();
             }
 
+            if (newValue == SawState.CutComplete)
+            {
+                SeekingForJade.Core.TutorialManager.Instance?.NotifyRockSliced();
+            }
+
             if (newValue == SawState.Idle)
             {
                 clampedRock = null;

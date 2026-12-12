@@ -242,15 +242,11 @@ namespace SeekingForJade.Audio
             try
             {
                 StatusSummary = "Initializing UGS...";
-                if (UnityServices.State == ServicesInitializationState.Uninitialized)
+                bool servicesReady = await MultiplayerSessionManager.EnsureServicesReadyAsync();
+                if (!servicesReady)
                 {
-                    await UnityServices.InitializeAsync();
-                }
-
-                if (!AuthenticationService.Instance.IsSignedIn)
-                {
-                    StatusSummary = "Signing in...";
-                    await AuthenticationService.Instance.SignInAnonymouslyAsync();
+                    StatusSummary = "UGS unavailable";
+                    return false;
                 }
 
                 if (VivoxService.Instance == null)

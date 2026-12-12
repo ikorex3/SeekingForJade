@@ -369,6 +369,7 @@ namespace SeekingForJade.Workstations
         private void PlayCompleteClientRpc()
         {
             StopBuffFeedback();
+            SeekingForJade.Core.TutorialManager.Instance?.NotifyRockPolished();
             if (audioSource != null && completeSound != null)
             {
                 audioSource.PlayOneShot(completeSound);

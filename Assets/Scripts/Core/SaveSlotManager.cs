@@ -183,6 +183,9 @@ namespace SeekingForJade.Core
             public List<SavedContractRecord> questBoardContracts = new List<SavedContractRecord>();
             public bool zoneRiverbedUnlocked;
             public bool zoneQuarryUnlocked;
+            public int currentDayNumber = 1;
+            public int quotaCycleIndex = 1;
+            public int quotasPaidCount = 0;
             public bool zoneLaoKengUnlocked;
             public int compendiumOriginMask;
             public int compendiumRarityMask;
@@ -400,6 +403,11 @@ namespace SeekingForJade.Core
             if (DayNightCycleManager.Instance != null)
             {
                 DayNightCycleManager.Instance.CaptureSaveData(out ActiveSave.timeOfDay01);
+                DayNightCycleManager.Instance.CaptureQuotaSaveData(
+                    out ActiveSave.currentDayNumber,
+                    out ActiveSave.quotaCycleIndex,
+                    out ActiveSave.quotasPaidCount
+                );
             }
 
             if (CuriositiesShop.Instance != null)
@@ -541,9 +549,17 @@ namespace SeekingForJade.Core
                 JadeCompendiumManager.Instance.ServerRestoreGallery(ActiveSave.compendiumGallery);
             }
 
-            if (DayNightCycleManager.Instance != null && ActiveSave.timeOfDay01 > 0.001f)
+            if (DayNightCycleManager.Instance != null)
             {
-                DayNightCycleManager.Instance.ServerRestoreState(ActiveSave.timeOfDay01);
+                if (ActiveSave.timeOfDay01 > 0.001f)
+                {
+                    DayNightCycleManager.Instance.ServerRestoreState(ActiveSave.timeOfDay01);
+                }
+                DayNightCycleManager.Instance.ServerRestoreQuotaState(
+                    ActiveSave.currentDayNumber > 0 ? ActiveSave.currentDayNumber : 1,
+                    ActiveSave.quotaCycleIndex > 0 ? ActiveSave.quotaCycleIndex : 1,
+                    ActiveSave.quotasPaidCount
+                );
             }
 
             if (CuriositiesShop.Instance != null)

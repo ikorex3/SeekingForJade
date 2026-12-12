@@ -15,7 +15,9 @@ namespace SeekingForJade.Jade
         {
             rockNetworkPrefab = null;
             rockDataCache = null;
+#if UNITY_EDITOR
             cachedRockPackMeshes = null;
+#endif
         }
 
         public static RockData GetRockDataByName(string name)

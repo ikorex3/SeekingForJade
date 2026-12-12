@@ -253,7 +253,11 @@ namespace SeekingForJade.Player
                         WindowGrindingStation grinder = hit.collider.GetComponentInParent<WindowGrindingStation>();
                         if (grinder != null)
                         {
-                            if (grinder.State == GrinderState.Idle)
+                            if (!WorkshopUpgradeStation.HasWindowGrinder)
+                            {
+                                currentPrompt = "[LOCKED] Buy Window Grinder ($250) at Upgrade Bench";
+                            }
+                            else if (grinder.State == GrinderState.Idle)
                             {
                                 if (carriedRock.IsSliced || carriedRock.HasWindow || carriedRock.Form != CraftedForm.RawBoulder)
                                 {
@@ -282,7 +286,11 @@ namespace SeekingForJade.Player
                         CoreDrillingStation drill = hit.collider.GetComponentInParent<CoreDrillingStation>();
                         if (drill != null)
                         {
-                            if (drill.State == DrillState.Idle)
+                            if (!WorkshopUpgradeStation.HasCoreDrill)
+                            {
+                                currentPrompt = "[LOCKED] Buy Core Drilling Press ($900 · Cutter) at Upgrade Bench";
+                            }
+                            else if (drill.State == DrillState.Idle)
                             {
                                 if (!carriedRock.IsSliced || carriedRock.Form != CraftedForm.CutSlab)
                                 {
@@ -315,7 +323,11 @@ namespace SeekingForJade.Player
                         CarvingLatheStation lathe = hit.collider.GetComponentInParent<CarvingLatheStation>();
                         if (lathe != null)
                         {
-                            if (lathe.State == LatheState.Idle)
+                            if (!WorkshopUpgradeStation.HasCarvingLathe)
+                            {
+                                currentPrompt = "[LOCKED] Buy Master Carving Lathe ($1,400 · Cutter) at Upgrade Bench";
+                            }
+                            else if (lathe.State == LatheState.Idle)
                             {
                                 if (carriedRock.Form != CraftedForm.CutSlab && carriedRock.Form != CraftedForm.CylindricalCore)
                                 {
@@ -344,7 +356,11 @@ namespace SeekingForJade.Player
                         BuffingWheelStation buff = hit.collider.GetComponentInParent<BuffingWheelStation>();
                         if (buff != null)
                         {
-                            if (buff.State == BuffState.Idle)
+                            if (!WorkshopUpgradeStation.HasBuffingWheel)
+                            {
+                                currentPrompt = "[LOCKED] Buy Diamond Buffing Wheel ($500) at Upgrade Bench";
+                            }
+                            else if (buff.State == BuffState.Idle)
                             {
                                 if (!carriedRock.HasExposedJade)
                                 {
@@ -425,6 +441,21 @@ namespace SeekingForJade.Player
                             else
                             {
                                 currentPrompt = "Cut or grind a Kai Chuang window before selling on the Appraisal Scale";
+                            }
+                        }
+                    }
+
+                    // 6d. Check Escape Minecart (Final Objective in Old Mine Lao Keng)
+                    if (string.IsNullOrEmpty(currentPrompt))
+                    {
+                        EscapeMinecartStation escapeCart = hit.collider.GetComponentInParent<EscapeMinecartStation>();
+                        if (escapeCart != null)
+                        {
+                            currentPrompt = escapeCart.GetPromptText(carriedRock);
+                            if (interactPressed)
+                            {
+                                escapeCart.TryTriggerEscape(this, carriedRock);
+                                return;
                             }
                         }
                     }
@@ -525,7 +556,11 @@ namespace SeekingForJade.Player
                     // Check Kai Chuang Window Grinder
                     if (grinder != null)
                     {
-                        if (grinder.State == GrinderState.Loaded || grinder.State == GrinderState.Grinding)
+                        if (!WorkshopUpgradeStation.HasWindowGrinder)
+                        {
+                            currentPrompt = "[LOCKED] Buy Window Grinder ($250) at Upgrade Bench";
+                        }
+                        else if (grinder.State == GrinderState.Loaded || grinder.State == GrinderState.Grinding)
                         {
                             bool holdingE = keyboard.eKey.isPressed;
                             if (holdingE)
@@ -588,7 +623,11 @@ namespace SeekingForJade.Player
                     // Check Core Drilling Press
                     if (drill != null)
                     {
-                        if (drill.State == DrillState.Loaded || drill.State == DrillState.Drilling)
+                        if (!WorkshopUpgradeStation.HasCoreDrill)
+                        {
+                            currentPrompt = "[LOCKED] Buy Core Drilling Press ($900 · Cutter) at Upgrade Bench";
+                        }
+                        else if (drill.State == DrillState.Loaded || drill.State == DrillState.Drilling)
                         {
                             bool holdingE = keyboard.eKey.isPressed;
                             if (holdingE)
@@ -648,7 +687,11 @@ namespace SeekingForJade.Player
                     // Check Carving Lathe
                     if (lathe != null)
                     {
-                        if (lathe.State == LatheState.Loaded || lathe.State == LatheState.Carving)
+                        if (!WorkshopUpgradeStation.HasCarvingLathe)
+                        {
+                            currentPrompt = "[LOCKED] Buy Master Carving Lathe ($1,400 · Cutter) at Upgrade Bench";
+                        }
+                        else if (lathe.State == LatheState.Loaded || lathe.State == LatheState.Carving)
                         {
                             lathe.GetSweetZone(out float sweetMin, out float sweetMax);
                             float cursor = lathe.GetCurrentCursor01();
@@ -717,7 +760,11 @@ namespace SeekingForJade.Player
                     // Check Diamond Buffing Wheel
                     if (buff != null)
                     {
-                        if (buff.State == BuffState.Loaded || buff.State == BuffState.Buffing)
+                        if (!WorkshopUpgradeStation.HasBuffingWheel)
+                        {
+                            currentPrompt = "[LOCKED] Buy Diamond Buffing Wheel ($500) at Upgrade Bench";
+                        }
+                        else if (buff.State == BuffState.Loaded || buff.State == BuffState.Buffing)
                         {
                             bool holdingE = keyboard.eKey.isPressed;
                             if (holdingE)
@@ -981,6 +1028,18 @@ namespace SeekingForJade.Player
                         }
                     }
 
+                    // Check Escape Minecart (Final Objective in Old Mine Lao Keng)
+                    EscapeMinecartStation escapeCartEmpty = hit.collider.GetComponentInParent<EscapeMinecartStation>();
+                    if (escapeCartEmpty != null)
+                    {
+                        currentPrompt = escapeCartEmpty.GetPromptText(null);
+                        if (interactPressed)
+                        {
+                            escapeCartEmpty.TryTriggerEscape(this, null);
+                            return;
+                        }
+                    }
+
                     // Check Mining Pile
                     MiningPile mine = hit.collider.GetComponentInParent<MiningPile>();
                     if (mine != null)
@@ -999,6 +1058,7 @@ namespace SeekingForJade.Player
                                     RequestMineRockPositionServerRpc(mine.transform.position);
                                 }
 
+                                SeekingForJade.Core.TutorialManager.Instance?.NotifyBoulderMined();
                                 PlayerVisuals vis = GetComponent<PlayerVisuals>();
                                 if (vis != null) vis.TriggerMiningAnimation();
                             }
@@ -1006,6 +1066,7 @@ namespace SeekingForJade.Player
                             {
                                 if (mine.TryMineRock(out _))
                                 {
+                                    SeekingForJade.Core.TutorialManager.Instance?.NotifyBoulderMined();
                                     SeekingForJade.VFX.RockVFXManager.SpawnSmashImpactVFX(mine.transform.position + Vector3.up * 0.8f, Vector3.up);
                                     PlayerVisuals vis = GetComponent<PlayerVisuals>();
                                     if (vis != null) vis.TriggerMiningAnimation();
@@ -1622,6 +1683,7 @@ namespace SeekingForJade.Player
             if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
 
             if (Vector3.Distance(transform.position, grinder.transform.position) > reachDistance + 2.5f) return;
+            if (!WorkshopUpgradeStation.HasWindowGrinder) return;
             if (grinder.State != GrinderState.Idle || rock.IsSliced || rock.HasWindow || rock.IsStationMounted || rock.Form != CraftedForm.RawBoulder) return;
 
             netCarriedRock.Value = default;
@@ -1638,6 +1700,7 @@ namespace SeekingForJade.Player
             if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
 
             if (Vector3.Distance(transform.position, drill.transform.position) > reachDistance + 2.5f) return;
+            if (!WorkshopUpgradeStation.HasCoreDrill) return;
             if (drill.State != DrillState.Idle || !rock.IsSliced || rock.HasCoreDrilled || rock.IsStationMounted || rock.Form != CraftedForm.CutSlab) return;
 
             netCarriedRock.Value = default;
@@ -1654,6 +1717,7 @@ namespace SeekingForJade.Player
             if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
 
             if (Vector3.Distance(transform.position, lathe.transform.position) > reachDistance + 2.5f) return;
+            if (!WorkshopUpgradeStation.HasCarvingLathe) return;
             if (lathe.State != LatheState.Idle || rock.IsStationMounted || (rock.Form != CraftedForm.CutSlab && rock.Form != CraftedForm.CylindricalCore)) return;
 
             netCarriedRock.Value = default;
@@ -1670,6 +1734,7 @@ namespace SeekingForJade.Player
             if (!rockNetObj.TryGetComponent<ProceduralRock>(out var rock)) return;
 
             if (Vector3.Distance(transform.position, buff.transform.position) > reachDistance + 2.5f) return;
+            if (!WorkshopUpgradeStation.HasBuffingWheel) return;
             if (buff.State != BuffState.Idle || !rock.HasExposedJade || rock.IsStationMounted || rock.PolishLevel >= 0.99f) return;
 
             netCarriedRock.Value = default;

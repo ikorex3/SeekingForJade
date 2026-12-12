@@ -350,11 +350,12 @@ namespace SeekingForJade.Jade
 
         public static JadeDeityRelic TryRollRelicDiscovery(int seed, int zoneTier, bool isHotspot, float relicLuckBonus, float dataMultiplier = 1f)
         {
+            // No Mythic Relics in Starter Courtyard (zone 0) or Riverbed (zone 1) to protect early-game economy
+            if (zoneTier <= 1) return JadeDeityRelic.None;
+
             float baseChance = zoneTier switch
             {
-                <= 0 => 0.005f,
-                1 => 0.008f,
-                2 => 0.011f,
+                2 => 0.008f,
                 _ => 0.015f
             };
 
@@ -485,7 +486,7 @@ namespace SeekingForJade.Jade
                     quality.crackSeverity = Mathf.Lerp(0.2f, 0.8f, c);
                     quality.primaryColor = new Color(0.72f, 0.70f, 0.65f); // Ash grey/chalk
                     quality.veinColor = new Color(0.55f, 0.52f, 0.48f);
-                    quality.basePricePerKg = 5f;
+                    quality.basePricePerKg = 4f;
                     break;
 
                 case JadeRarity.BeanGreen:
@@ -494,7 +495,7 @@ namespace SeekingForJade.Jade
                     quality.crackSeverity = Mathf.Lerp(0.1f, 0.5f, c);
                     quality.primaryColor = new Color(0.38f, 0.65f, 0.35f); // Muted pea green
                     quality.veinColor = new Color(0.25f, 0.48f, 0.22f);
-                    quality.basePricePerKg = 80f;
+                    quality.basePricePerKg = 26f;
                     break;
 
                 case JadeRarity.AppleGreen:
@@ -503,7 +504,7 @@ namespace SeekingForJade.Jade
                     quality.crackSeverity = Mathf.Lerp(0.05f, 0.4f, c);
                     quality.primaryColor = new Color(0.15f, 0.78f, 0.32f); // Fresh vibrant green
                     quality.veinColor = new Color(0.08f, 0.55f, 0.20f);
-                    quality.basePricePerKg = 450f;
+                    quality.basePricePerKg = 95f;
                     break;
 
                 case JadeRarity.IceWhite:
@@ -512,7 +513,7 @@ namespace SeekingForJade.Jade
                     quality.crackSeverity = Mathf.Lerp(0.02f, 0.24f, c);
                     quality.primaryColor = new Color(0.76f, 0.81f, 0.79f); // Mutton-fat glacial white (<= 0.82 luminance)
                     quality.veinColor = new Color(0.54f, 0.68f, 0.69f);
-                    quality.basePricePerKg = 620f;
+                    quality.basePricePerKg = 150f;
                     break;
 
                 case JadeRarity.Lavender:
@@ -521,7 +522,7 @@ namespace SeekingForJade.Jade
                     quality.crackSeverity = Mathf.Lerp(0.05f, 0.35f, c);
                     quality.primaryColor = new Color(0.65f, 0.45f, 0.78f); // Soft violet
                     quality.veinColor = new Color(0.45f, 0.25f, 0.60f);
-                    quality.basePricePerKg = 900f;
+                    quality.basePricePerKg = 240f;
                     break;
 
                 case JadeRarity.HoneyAmber:
@@ -530,7 +531,7 @@ namespace SeekingForJade.Jade
                     quality.crackSeverity = Mathf.Lerp(0.03f, 0.28f, c);
                     quality.primaryColor = new Color(0.80f, 0.56f, 0.18f); // Warm honey amber
                     quality.veinColor = new Color(0.58f, 0.30f, 0.08f);
-                    quality.basePricePerKg = 1450f;
+                    quality.basePricePerKg = 420f;
                     break;
 
                 case JadeRarity.ImperialGlass:
@@ -539,7 +540,7 @@ namespace SeekingForJade.Jade
                     quality.crackSeverity = Mathf.Lerp(0.0f, 0.2f, c);
                     quality.primaryColor = new Color(0.05f, 0.80f, 0.42f); // Glowing emerald
                     quality.veinColor = new Color(0.04f, 0.82f, 0.52f);
-                    quality.basePricePerKg = 3500f;
+                    quality.basePricePerKg = 950f;
                     break;
 
                 case JadeRarity.CelestialEmerald:
@@ -548,7 +549,7 @@ namespace SeekingForJade.Jade
                     quality.crackSeverity = Mathf.Lerp(0.0f, 0.12f, c);
                     quality.primaryColor = new Color(0.04f, 0.72f, 0.38f); // Deep mythic celestial emerald
                     quality.veinColor = new Color(0.14f, 0.80f, 0.58f);
-                    quality.basePricePerKg = 4800f;
+                    quality.basePricePerKg = 1500f;
                     break;
             }
 

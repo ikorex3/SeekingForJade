@@ -93,6 +93,9 @@ namespace SeekingForJade.UI
         private GameObject timeBadgeRoot;
         private UnityEngine.UI.Image timeBadgeBorder;
         private TextMeshProUGUI timeBadgeText;
+        private GameObject quotaBadgeRoot;
+        private UnityEngine.UI.Image quotaBadgeBorder;
+        private TextMeshProUGUI quotaBadgeText;
         private GameObject toastRoot;
         private CanvasGroup toastGroup;
         private TextMeshProUGUI toastText;
@@ -123,6 +126,14 @@ namespace SeekingForJade.UI
         private TextMeshProUGUI worldEventHeaderText;
         private TextMeshProUGUI worldEventTimerText;
         private TextMeshProUGUI worldEventDetailsText;
+
+        // Guided Tutorial Card
+        private GameObject tutorialCardRoot;
+        private RectTransform tutorialCardRt;
+        private TextMeshProUGUI tutorialBadgeText;
+        private TextMeshProUGUI tutorialTitleText;
+        private TextMeshProUGUI tutorialBodyText;
+        private TextMeshProUGUI tutorialNavText;
 
         // Expressive Emote Wheel Bar ([G])
         private GameObject emoteWheelRoot;
@@ -614,6 +625,22 @@ namespace SeekingForJade.UI
             }
         }
 
+        public void SetQuotaBadge(bool visible, string label, Color accentColor)
+        {
+            InitializeIfNeeded();
+            if (quotaBadgeRoot == null || quotaBadgeText == null) return;
+
+            quotaBadgeRoot.SetActive(visible);
+            if (!visible) return;
+
+            quotaBadgeText.text = label ?? "";
+            quotaBadgeText.color = accentColor;
+            if (quotaBadgeBorder != null)
+            {
+                quotaBadgeBorder.color = new Color(accentColor.r, accentColor.g, accentColor.b, 0.85f);
+            }
+        }
+
         public void ShowToast(string message, bool isPositive = true, float duration = 3.2f)
         {
             if (string.IsNullOrEmpty(message) || toastRoot == null || toastText == null) return;
@@ -667,6 +694,7 @@ namespace SeekingForJade.UI
             {
                 auctionBannerRoot.SetActive(false);
                 if (worldEventBannerRt != null) worldEventBannerRt.anchoredPosition = new Vector2(0f, -24f);
+                UpdateTutorialCardPosition();
                 return;
             }
 
@@ -675,6 +703,7 @@ namespace SeekingForJade.UI
                 auctionBannerRoot.SetActive(true);
             }
             if (worldEventBannerRt != null) worldEventBannerRt.anchoredPosition = new Vector2(0f, -110f);
+            UpdateTutorialCardPosition();
 
             if (auctionHeaderText != null) auctionHeaderText.text = header ?? "VIP JADE AUCTION";
             if (auctionDetailsText != null) auctionDetailsText.text = details ?? "";
@@ -697,6 +726,7 @@ namespace SeekingForJade.UI
             if (!visible)
             {
                 worldEventBannerRoot.SetActive(false);
+                UpdateTutorialCardPosition();
                 return;
             }
 
@@ -710,6 +740,7 @@ namespace SeekingForJade.UI
                 bool auctionShowing = auctionBannerRoot != null && auctionBannerRoot.activeSelf;
                 worldEventBannerRt.anchoredPosition = new Vector2(0f, auctionShowing ? -110f : -24f);
             }
+            UpdateTutorialCardPosition();
 
             if (worldEventHeaderText != null)
             {
@@ -726,6 +757,54 @@ namespace SeekingForJade.UI
             {
                 worldEventBannerBorder.color = accentColor;
             }
+        }
+
+        public void SetTutorialCard(bool visible, string stepBadge, string title, string body, string navHint)
+        {
+            InitializeIfNeeded();
+            if (tutorialCardRoot == null) return;
+
+            if (!visible)
+            {
+                tutorialCardRoot.SetActive(false);
+                return;
+            }
+
+            if (!tutorialCardRoot.activeSelf)
+            {
+                tutorialCardRoot.SetActive(true);
+            }
+
+            if (tutorialBadgeText != null) tutorialBadgeText.text = stepBadge ?? "";
+            if (tutorialTitleText != null) tutorialTitleText.text = title ?? "";
+            if (tutorialBodyText != null) tutorialBodyText.text = FormatKeyBadges(body ?? "");
+            if (tutorialNavText != null)
+            {
+                bool hasNav = !string.IsNullOrEmpty(navHint);
+                tutorialNavText.gameObject.SetActive(hasNav);
+                if (hasNav) tutorialNavText.text = navHint;
+            }
+
+            UpdateTutorialCardPosition();
+        }
+
+        public void UpdateTutorialNav(string navHint)
+        {
+            if (tutorialNavText == null || tutorialCardRoot == null || !tutorialCardRoot.activeSelf) return;
+            bool hasNav = !string.IsNullOrEmpty(navHint);
+            tutorialNavText.gameObject.SetActive(hasNav);
+            if (hasNav) tutorialNavText.text = navHint;
+        }
+
+        private void UpdateTutorialCardPosition()
+        {
+            if (tutorialCardRt == null) return;
+            bool auctionShowing = auctionBannerRoot != null && auctionBannerRoot.activeSelf;
+            bool eventShowing = worldEventBannerRoot != null && worldEventBannerRoot.activeSelf;
+            float yOffset = -22f;
+            if (auctionShowing && eventShowing) yOffset = -192f;
+            else if (auctionShowing || eventShowing) yOffset = -106f;
+            tutorialCardRt.anchoredPosition = new Vector2(0f, yOffset);
         }
 
         public void SetEmoteWheelVisible(bool visible)
@@ -823,7 +902,8 @@ namespace SeekingForJade.UI
                 .Replace("[Esc]", "<color=#F2CB63><b>[Esc]</b></color>")
                 .Replace("[Space]", "<color=#F2CB63><b>[Space]</b></color>")
                 .Replace("[L-Click]", "<color=#F2CB63><b>[L-Click]</b></color>")
-                .Replace("[R-Click]", "<color=#F2CB63><b>[R-Click]</b></color>");
+                .Replace("[R-Click]", "<color=#F2CB63><b>[R-Click]</b></color>")
+                .Replace("[Done]", "<color=#6EEB82><b>[Done]</b></color>");
         }
 
         private void BuildCanvasHierarchy()
@@ -840,6 +920,7 @@ namespace SeekingForJade.UI
             BuildTorchInspectionPanel(hudCanvas.transform);
             BuildAuctionBannerPanel(hudCanvas.transform);
             BuildWorldEventBannerPanel(hudCanvas.transform);
+            BuildTutorialCardPanel(hudCanvas.transform);
             BuildEmoteWheelPanel(hudCanvas.transform);
             BuildShopFocusPanel(hudCanvas.transform);
             BuildQuestTrackerPanel(hudCanvas.transform);
@@ -1369,7 +1450,32 @@ namespace SeekingForJade.UI
             timeBadgeText.textWrappingMode = TextWrappingModes.NoWrap;
             timeBadgeRoot.SetActive(false);
 
-            // Floating Transaction Toast below TimeBadgePanel
+            // Compact Hardcore 3-Day Rent Quota Badge beneath TimeBadgePanel
+            GameObject quotaBorder = CreateFramedPanel(staticParent, "QuotaBadgePanel", out RectTransform quotaRt, out RectTransform quotaInner, PanelBgDeepColor, GoldBorderColor, 1.8f);
+            quotaBadgeRoot = quotaBorder;
+            quotaBadgeBorder = quotaBorder.GetComponent<UnityEngine.UI.Image>();
+            quotaRt.anchorMin = new Vector2(1f, 1f);
+            quotaRt.anchorMax = new Vector2(1f, 1f);
+            quotaRt.pivot = new Vector2(1f, 1f);
+            quotaRt.anchoredPosition = new Vector2(-28f, -184f);
+            quotaRt.sizeDelta = new Vector2(280f, 34f);
+
+            UnityEngine.UI.VerticalLayoutGroup qbWrapVlg = quotaBorder.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            qbWrapVlg.padding = new RectOffset(2, 2, 2, 2);
+            qbWrapVlg.childControlWidth = true;
+            qbWrapVlg.childControlHeight = true;
+
+            UnityEngine.UI.HorizontalLayoutGroup qbHlg = quotaInner.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            qbHlg.padding = new RectOffset(10, 10, 4, 4);
+            qbHlg.childAlignment = TextAnchor.MiddleCenter;
+            qbHlg.childControlWidth = true;
+            qbHlg.childControlHeight = true;
+
+            quotaBadgeText = CreateTMPText(quotaInner, "QuotaBadgeText", "RENT #1: $450 · Day 1/3", 12.5f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Center);
+            quotaBadgeText.textWrappingMode = TextWrappingModes.NoWrap;
+            quotaBadgeRoot.SetActive(false);
+
+            // Floating Transaction Toast below QuotaBadgePanel
             GameObject toastBorder = CreateFramedPanel(dynamicParent, "TransactionToast", out RectTransform toastRt, out RectTransform toastInner, PanelBgDeepColor, new Color(GoldBorderColor.r, GoldBorderColor.g, GoldBorderColor.b, 0.55f), 1.5f);
             toastRoot = toastBorder;
             toastGroup = toastBorder.AddComponent<CanvasGroup>();
@@ -1380,7 +1486,7 @@ namespace SeekingForJade.UI
             toastRt.anchorMin = new Vector2(1f, 1f);
             toastRt.anchorMax = new Vector2(1f, 1f);
             toastRt.pivot = new Vector2(1f, 1f);
-            toastRt.anchoredPosition = new Vector2(-28f, -186f);
+            toastRt.anchoredPosition = new Vector2(-28f, -226f);
             toastRt.sizeDelta = new Vector2(360f, 38f);
 
             UnityEngine.UI.VerticalLayoutGroup tbVlg = toastBorder.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
@@ -1602,6 +1708,65 @@ namespace SeekingForJade.UI
             worldEventDetailsText.textWrappingMode = TextWrappingModes.NoWrap;
 
             worldEventBannerRoot.SetActive(false);
+        }
+
+        private void BuildTutorialCardPanel(Transform parent)
+        {
+            GameObject borderObj = CreateFramedPanel(parent, "TutorialCardPanel", out RectTransform borderRt, out RectTransform innerRt, PanelBgDeepColor, GoldBorderColor, 2.5f);
+            tutorialCardRoot = borderObj;
+            tutorialCardRt = borderRt;
+
+            borderRt.anchorMin = new Vector2(0.5f, 1f);
+            borderRt.anchorMax = new Vector2(0.5f, 1f);
+            borderRt.pivot = new Vector2(0.5f, 1f);
+            borderRt.anchoredPosition = new Vector2(0f, -22f);
+            borderRt.sizeDelta = new Vector2(560f, 120f);
+
+            UnityEngine.UI.ContentSizeFitter fitter = borderObj.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            fitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            UnityEngine.UI.VerticalLayoutGroup borderVlg = borderObj.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            borderVlg.padding = new RectOffset(2, 2, 2, 2);
+            borderVlg.childControlWidth = true;
+            borderVlg.childControlHeight = true;
+            borderVlg.childForceExpandWidth = true;
+            borderVlg.childForceExpandHeight = true;
+
+            UnityEngine.UI.VerticalLayoutGroup innerVlg = innerRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            innerVlg.padding = new RectOffset(16, 16, 10, 10);
+            innerVlg.spacing = 5f;
+            innerVlg.childControlWidth = true;
+            innerVlg.childControlHeight = true;
+            innerVlg.childForceExpandWidth = true;
+            innerVlg.childForceExpandHeight = false;
+
+            GameObject headerRow = new GameObject("TutorialHeaderRow");
+            headerRow.transform.SetParent(innerRt, false);
+            UnityEngine.UI.HorizontalLayoutGroup hlg = headerRow.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            hlg.spacing = 10f;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+
+            tutorialBadgeText = CreateTMPText(headerRow.transform, "TutorialBadge", "GUIDE 1/9", 13f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Left);
+            tutorialBadgeText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            tutorialTitleText = CreateTMPText(headerRow.transform, "TutorialTitle", "FORAGE A FREE BOULDER", 15f, FontStyles.Bold, GoldBorderColor, TextAlignmentOptions.Left);
+            tutorialTitleText.textWrappingMode = TextWrappingModes.NoWrap;
+            tutorialTitleText.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
+
+            TextMeshProUGUI skipHint = CreateTMPText(headerRow.transform, "SkipHint", "[F1] Skip", 12f, FontStyles.Normal, MutedTextColor, TextAlignmentOptions.Right);
+            skipHint.textWrappingMode = TextWrappingModes.NoWrap;
+
+            tutorialBodyText = CreateTMPText(innerRt, "TutorialBody", "", 14f, FontStyles.Normal, CreamTextColor, TextAlignmentOptions.Left);
+            tutorialBodyText.richText = true;
+            tutorialBodyText.textWrappingMode = TextWrappingModes.Normal;
+
+            tutorialNavText = CreateTMPText(innerRt, "TutorialNav", "", 13.5f, FontStyles.Bold, JadeAccentColor, TextAlignmentOptions.Left);
+            tutorialNavText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            tutorialCardRoot.SetActive(false);
         }
 
         private void BuildEmoteWheelPanel(Transform parent)
