@@ -744,8 +744,12 @@ namespace SeekingForJade.Environment
         {
             if (cachedJadeInternalMat == null)
             {
+                cachedJadeInternalMat = SeekingForJade.Core.RuntimeAssetRegistry.GetJadeInternalMaterial();
 #if UNITY_EDITOR
-                cachedJadeInternalMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
+                if (cachedJadeInternalMat == null)
+                {
+                    cachedJadeInternalMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
+                }
 #endif
                 if (cachedJadeInternalMat == null)
                 {

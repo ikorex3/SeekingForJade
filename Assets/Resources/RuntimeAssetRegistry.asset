@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f056ed25480632546b71274dd0b3f7f1, type: 3}
+  m_Name: RuntimeAssetRegistry
+  m_EditorClassIdentifier: Assembly-CSharp::SeekingForJade.Core.RuntimeAssetRegistry
+  proceduralRockNetworkPrefab: {fileID: 1000000000000001, guid: 4a819b1836f849b292e811c759de8110, type: 3}
+  jadeInternalMaterial: {fileID: 2100000, guid: cc964e74fb15c3f4db02b606823010dc, type: 2}
+  rockImpactSmashClip: {fileID: 8300000, guid: 05893a6377f916843875d2ed20723cfd, type: 3}
+  rockDataEntries:
+  - {fileID: 11400000, guid: fda78bc85dfc9ee42abb814bdad3bde8, type: 2}
+  - {fileID: 11400000, guid: 5302b7b64c8015442bb814f11ec75fa6, type: 2}
+  - {fileID: 11400000, guid: d52e7fb77f0ffa542bd85dd867696062, type: 2}
+  - {fileID: 11400000, guid: 377213b70346ffc4789ce9617dac6c4e, type: 2}
+  - {fileID: 11400000, guid: 70a92c1c3d417f04280f34a1b77aa506, type: 2}
+  - {fileID: 11400000, guid: 1c6ef9d9392595d49b6597262a044809, type: 2}
+  - {fileID: 11400000, guid: f468819f635fc76448b86c465806abd0, type: 2}
+  - {fileID: 11400000, guid: dfedf7748b8647a4caa578e68694e55a, type: 2}
+  urpLitShader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  urpUnlitShader: {fileID: 4800000, guid: 650dd9526735d5b46b79224bc6e94025, type: 3}
+  urpParticlesUnlitShader: {fileID: 4800000, guid: 0406db5a14f94604a8c57ccfbc9f3b46, type: 3}
+  jadeInternalShader: {fileID: 4800000, guid: 8b4f884f274dfb04cacfa699ee6df5b1, type: 3}

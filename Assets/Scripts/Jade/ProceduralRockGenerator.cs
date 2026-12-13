@@ -24,30 +24,47 @@ namespace SeekingForJade.Jade
         {
             if (string.IsNullOrEmpty(name)) return null;
 
+            RockData registryHit = SeekingForJade.Core.RuntimeAssetRegistry.GetRockDataByName(name);
+            if (registryHit != null)
+            {
+                return registryHit;
+            }
+
             if (rockDataCache == null)
             {
                 rockDataCache = new Dictionary<string, RockData>();
+                RockData[] registryAll = SeekingForJade.Core.RuntimeAssetRegistry.GetAllRockData();
+                foreach (var data in registryAll)
+                {
+                    if (data != null && !rockDataCache.ContainsKey(data.name))
+                    {
+                        rockDataCache.Add(data.name, data);
+                    }
+                }
+                if (rockDataCache.Count == 0)
+                {
 #if UNITY_EDITOR
-                string[] guids = UnityEditor.AssetDatabase.FindAssets("t:RockData");
-                foreach (string guid in guids)
-                {
-                    string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
-                    RockData data = UnityEditor.AssetDatabase.LoadAssetAtPath<RockData>(path);
-                    if (data != null && !rockDataCache.ContainsKey(data.name))
+                    string[] guids = UnityEditor.AssetDatabase.FindAssets("t:RockData");
+                    foreach (string guid in guids)
                     {
-                        rockDataCache.Add(data.name, data);
+                        string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+                        RockData data = UnityEditor.AssetDatabase.LoadAssetAtPath<RockData>(path);
+                        if (data != null && !rockDataCache.ContainsKey(data.name))
+                        {
+                            rockDataCache.Add(data.name, data);
+                        }
                     }
-                }
 #else
-                RockData[] loaded = Resources.LoadAll<RockData>("");
-                foreach (var data in loaded)
-                {
-                    if (data != null && !rockDataCache.ContainsKey(data.name))
+                    RockData[] loaded = Resources.LoadAll<RockData>("");
+                    foreach (var data in loaded)
                     {
-                        rockDataCache.Add(data.name, data);
+                        if (data != null && !rockDataCache.ContainsKey(data.name))
+                        {
+                            rockDataCache.Add(data.name, data);
+                        }
                     }
-                }
 #endif
+                }
             }
 
             if (rockDataCache.TryGetValue(name, out RockData result))
@@ -61,11 +78,15 @@ namespace SeekingForJade.Jade
         {
             if (rockNetworkPrefab == null)
             {
+                rockNetworkPrefab = SeekingForJade.Core.RuntimeAssetRegistry.GetProceduralRockNetworkPrefab();
+                if (rockNetworkPrefab == null)
+                {
 #if UNITY_EDITOR
-                rockNetworkPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ProceduralRockNetwork.prefab");
+                    rockNetworkPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ProceduralRockNetwork.prefab");
 #else
-                rockNetworkPrefab = Resources.Load<GameObject>("ProceduralRockNetwork");
+                    rockNetworkPrefab = Resources.Load<GameObject>("ProceduralRockNetwork");
 #endif
+                }
             }
             return rockNetworkPrefab;
         }
@@ -101,7 +122,7 @@ namespace SeekingForJade.Jade
 
             Material crustMat = rockData != null && rockData.crustMaterial != null 
                 ? rockData.crustMaterial 
-                : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                : new Material(SeekingForJade.Core.RuntimeAssetRegistry.GetShader("Universal Render Pipeline/Lit"));
 
             renderer.sharedMaterial = crustMat;
 
@@ -131,11 +152,15 @@ namespace SeekingForJade.Jade
 
             RockImpactBreaker breaker = rockObj.GetComponent<RockImpactBreaker>();
             if (breaker == null) breaker = rockObj.AddComponent<RockImpactBreaker>();
+            breaker.JadeCapMaterial = SeekingForJade.Core.RuntimeAssetRegistry.GetJadeInternalMaterial();
+            if (breaker.JadeCapMaterial == null)
+            {
 #if UNITY_EDITOR
-            breaker.JadeCapMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
+                breaker.JadeCapMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
 #else
-            breaker.JadeCapMaterial = Resources.Load<Material>("M_Jade_Internal");
+                breaker.JadeCapMaterial = Resources.Load<Material>("M_Jade_Internal");
 #endif
+            }
 
             if (Application.isPlaying && NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening && NetworkManager.Singleton.IsServer && !netObj.IsSpawned)
             {

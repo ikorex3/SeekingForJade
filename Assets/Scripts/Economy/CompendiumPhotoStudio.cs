@@ -292,14 +292,19 @@ namespace SeekingForJade.Economy
         {
             if (cachedJadeInternalMat == null)
             {
-#if UNITY_EDITOR
-                cachedJadeInternalMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
-#else
-                cachedJadeInternalMat = Resources.Load<Material>("M_Jade_Internal");
-#endif
+                cachedJadeInternalMat = SeekingForJade.Core.RuntimeAssetRegistry.GetJadeInternalMaterial();
                 if (cachedJadeInternalMat == null)
                 {
-                    Shader s = Shader.Find("SeekingForJade/JadeInternalURP") ?? Shader.Find("Universal Render Pipeline/Lit");
+#if UNITY_EDITOR
+                    cachedJadeInternalMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
+#else
+                    cachedJadeInternalMat = Resources.Load<Material>("M_Jade_Internal");
+#endif
+                }
+                if (cachedJadeInternalMat == null)
+                {
+                    Shader s = SeekingForJade.Core.RuntimeAssetRegistry.GetShader("SeekingForJade/JadeInternalURP")
+                        ?? SeekingForJade.Core.RuntimeAssetRegistry.GetShader("Universal Render Pipeline/Lit");
                     cachedJadeInternalMat = new Material(s);
                 }
             }

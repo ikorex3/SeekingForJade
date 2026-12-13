@@ -163,8 +163,8 @@ namespace SeekingForJade.VFX
                 return existing;
             }
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit")
-                ?? Shader.Find("Universal Render Pipeline/Particles/Unlit")
+            Shader shader = SeekingForJade.Core.RuntimeAssetRegistry.GetShader("Universal Render Pipeline/Unlit")
+                ?? SeekingForJade.Core.RuntimeAssetRegistry.GetShader("Universal Render Pipeline/Particles/Unlit")
                 ?? Shader.Find("Sprites/Default");
 
             Material mat = shader != null ? new Material(shader) : null;

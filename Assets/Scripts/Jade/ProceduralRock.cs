@@ -1195,6 +1195,8 @@ namespace SeekingForJade.Jade
 
         private static Material LoadJadeInternalMaterial()
         {
+            Material regMat = SeekingForJade.Core.RuntimeAssetRegistry.GetJadeInternalMaterial();
+            if (regMat != null) return regMat;
 #if UNITY_EDITOR
             return UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
 #else

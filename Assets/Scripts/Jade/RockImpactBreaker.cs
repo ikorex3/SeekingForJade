@@ -76,6 +76,10 @@ namespace SeekingForJade.Jade
         public void PlaySmashAudio(Vector3 position)
         {
             AudioClip clip = smashImpactSound;
+            if (clip == null)
+            {
+                clip = SeekingForJade.Core.RuntimeAssetRegistry.GetRockImpactSmashClip();
+            }
 #if UNITY_EDITOR
             if (clip == null)
             {
@@ -111,11 +115,15 @@ namespace SeekingForJade.Jade
 
             if (jadeCapMaterial == null)
             {
+                jadeCapMaterial = SeekingForJade.Core.RuntimeAssetRegistry.GetJadeInternalMaterial();
+                if (jadeCapMaterial == null)
+                {
 #if UNITY_EDITOR
-                jadeCapMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
+                    jadeCapMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/M_Jade_Internal.mat");
 #else
-                jadeCapMaterial = Resources.Load<Material>("M_Jade_Internal");
+                    jadeCapMaterial = Resources.Load<Material>("M_Jade_Internal");
 #endif
+                }
             }
 
             // Spawn dust & pebble impact burst VFX safely
